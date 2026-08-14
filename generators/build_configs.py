@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Generate the lmd-v0.0.1 miao pretraining configs from their inputs.
+
+Produces both variants from one rule set:
+
+  lmvd_pretraining.yaml              multi-scale 8/16/32 nm  — MAE / MUViT
+  lmvd_pretraining_singlescale.yaml  single scale 8 nm       — SimMIM / DINOv3
+
+Inputs (all repo-relative; nothing outside this repo is read or written):
+
+  source/lmvd_pretraining_source.yaml   the config as received, untouched
+  source/normalize_windows.yaml         per-volume intensity windows
+
+The normalize windows are NOT derived here. They come from an exact integer-histogram
+pass over 206-528 M level-0 voxels per volume, which takes hours of I/O; they are
+committed as an input. See the README for their derivation.
+
+Usage
+    python generators/build_configs.py                 # write both configs
+    python generators/build_configs.py --variant multiscale
+    python generators/build_configs.py --check         # CI: regenerate and diff, never write
+
+`--check` exits non-zero if the committed configs differ semantically from a fresh
+generation, which is the guard against a config drifting away from its generator.
+
+Requires miao >= 0.3.0 on the import path (pip install miao-io, or PYTHONPATH=<miao>/src).
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import io
+import sys
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+REPO = Path(__file__).resolve().parents[1]
+SOURCE = REPO / "source" / "lmvd_pretraining_source.yaml"
+WINDOWS = REPO / "source" / "normalize_windows.yaml"
+
+# --- rules -----------------------------------------------------------------
+
+# Stored czyx with C=3, so they return (L, 3, ...) while every other volume returns
+# (L, 1, ...). Any batch mixing them fails in default_collate. The channels are
+# unrelated stains, so they cannot be averaged; they need re-exporting per channel.
+DROP_CHANNEL = {
+    "exm-mouse-liconn-ExPID71-synapse-20260407_GFAP_CnX43_Pan/crop-001_40XW001",
+    "exm-mouse-liconn-ExPID71-synapse-20260407_GFAP_CnX43_Pan/crop-002_40XW002",
+    "exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-001_40XW008",
+    "exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-002_40XW009",
+    "exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-003_40XW010",
+}
+
+# 20 z-slices x 29 nm = 580 nm. Cannot hold an isotropic patch at the multi-scale ladder
+# in any meaningful sense. It does fit at a single scale, so it is kept there.
+DROP_THIN = {"em-mouse-Kasthuri15-ac3ac4-cortex/crop-004_ac4val_20slices"}
+
+# Search margin. Used both to seed the coarsest resolution and as the step when backing
+# off, so every axis ends strictly wider than the patch and no volume is left with a
+# single valid patch centre (which would return one identical patch forever).
+MARGIN = 1.25
+
+# Default volume-sampling exponent. It changes no volume and no ladder, but it changes the
+# distribution the model sees more than almost anything else here (the largest dataset goes
+# from 73% of an epoch at 0.0 to 17% at 0.4), so it is encoded in the filename.
+DEFAULT_SIZE_WEIGHTING_EXPONENT = 0.4
+
+# Default output patch, overriding whatever the source config carried. Override with
+# --patch. This is the single most consequential knob for which volumes survive: the
+# coarsest rung needs patch * coarsest_resolution nm of extent on every axis, so doubling
+# the patch doubles the size a volume must be to qualify, and halves the ladders assigned
+# to those that fall short. It is encoded in the output filename.
+DEFAULT_PATCH = 256
+
+VARIANTS = {
+    "multiscale": {
+        "resolutions": [[8, 8, 8], [16, 16, 16], [32, 32, 32]],
+        "drop_thin": True,
+        "blurb": "multi-scale (8/16/32 nm) — MAE / MUViT",
+    },
+    "singlescale": {
+        "resolutions": [[8.0, 8.0, 8.0]],
+        "drop_thin": False,
+        "blurb": "single scale (8 nm) — SimMIM / DINOv3",
+    },
+}
+
+# Global keys emitted before the volume list, most-consulted first.
+GLOBAL_ORDER = [
+    "size_weighting_exponent", "resolutions", "resolution_sampling", "patch_size",
+    "output_axes", "samples_per_epoch", "sampling", "overlap", "sample_windows",
+    "chunk_aligned", "bbox_mode", "image_dtype", "cache_bytes", "file_io_concurrency",
+]
+
+
+def out_name(variant: str, patch: int, size_exp: float) -> str:
+    """Output filename.
+
+    Encodes every setting that changes what a model trains on, so that grabbing a config
+    by name tells you what you are getting: the scale ladder (variant), the patch size
+    (which volumes fit and what ladder the rest get), and the sampling exponent (which
+    shifts the largest dataset's share of an epoch from 73% at 0.0 to 17% at 0.4).
+
+    Deliberately NOT encoded: samples_per_epoch and cache_bytes, which are bookkeeping and
+    infrastructure and change nothing about the distribution the model sees.
+
+    "sizeexp" rather than "exp" because `exp_factor` means expansion factor throughout
+    this corpus and the two must not be confused.
+    """
+    return f"lmvd_pretraining_{variant}_patch{patch}_sizeexp{size_exp:g}.yaml"
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def miao_version() -> str:
+    """Version of the miao that is actually imported.
+
+    Deliberately prefers the pyproject.toml next to the imported package over
+    importlib.metadata, because miao is commonly used from a source checkout via
+    PYTHONPATH while an older copy is pip-installed — in which case the installed
+    metadata reports the wrong version.
+    """
+    import re
+
+    import miao
+
+    root = Path(miao.__file__).resolve().parents[2]
+    pyproject = root / "pyproject.toml"
+    if pyproject.exists():
+        m = re.search(r'^version\s*=\s*"([^"]+)"', pyproject.read_text(), re.M)
+        if m:
+            return m.group(1)
+    try:
+        from importlib.metadata import version
+
+        return version("miao-io")
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
+def try_build(vol: dict, globals_: dict) -> tuple[bool, np.ndarray | None, str | None]:
+    """Construct one volume alone. Returns (ok, per-axis centre span, stored dtype)."""
+    from miao.config import MiaoConfig
+    from miao.dataset import VolumeDataset
+
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            ds = VolumeDataset(MiaoConfig(volumes=[vol], **globals_))
+    except Exception:  # noqa: BLE001 — any failure means "does not fit"
+        return False, None, None
+    vi = ds._volumes[0]
+    return True, vi.max_center - vi.min_center, str(vi.image_dtype)
+
+
+def effective_extent(vol: dict) -> np.ndarray | None:
+    """Level-0 physical extent per spatial axis in nm, as miao resolves it.
+
+    Only a seed for the search below; the search itself is what decides.
+    """
+    from miao.axes import spatial_indices
+    from miao.zarr_meta import read_ome_metadata
+
+    try:
+        m = read_ome_metadata(vol["path"], vol["image_key"], vol["zarr_version"], None)
+    except Exception:  # noqa: BLE001
+        return None
+    idx = spatial_indices("".join(m.axis_names))
+    shape = np.array(m.scales[0].shape, dtype=np.float64)[idx]
+    voxel = np.array(m.scales[0].scale_factors, dtype=np.float64)[idx]
+    return shape * voxel
+
+
+def ladder(coarsest: float, n_scales: int) -> list[list[float]]:
+    """Octave ladder ending at `coarsest`: [r/2^(n-1), ..., r/2, r], isotropic."""
+    return [[round(coarsest / 2 ** (n_scales - 1 - i), 6)] * 3 for i in range(n_scales)]
+
+
+def ladder_for(vol: dict, globals_: dict, patch: int) -> list[list[float]] | None:
+    """Coarsest octave ladder that fits with a strictly positive centre span everywhere."""
+    n = len(globals_["resolutions"])
+    limit = float(max(max(r) for r in globals_["resolutions"]))
+    ext = effective_extent(vol)
+    r = limit if ext is None else min(limit, float(ext.min()) / patch / MARGIN)
+    for _ in range(60):
+        if r <= 1e-6:
+            return None
+        cand = ladder(r, n)
+        ok, span, _ = try_build(dict(vol, resolutions=cand), globals_)
+        if ok and np.all(span > 0):
+            return cand
+        r /= MARGIN
+    return None
+
+
+def build(variant: str, patch_size: int, size_weighting_exponent: float) -> tuple[str, dict]:
+    """Return (yaml text, stats) for one variant."""
+    spec = VARIANTS[variant]
+    cfg = yaml.safe_load(SOURCE.read_text())
+    windows = yaml.safe_load(WINDOWS.read_text())
+
+    globals_ = {k: v for k, v in cfg.items() if k != "volumes"}
+    globals_["resolutions"] = spec["resolutions"]
+    globals_["size_weighting_exponent"] = size_weighting_exponent
+    globals_["patch_size"] = [patch_size] * 3
+    patch = int(globals_["patch_size"][0])
+
+    # `resolutions` is the only global the per-volume search varies; keep the rest fixed.
+    probe_globals = {k: v for k, v in globals_.items() if k != "size_weighting_exponent"}
+
+    kept: list[dict] = []
+    dropped: list[tuple[str, str]] = []
+    overridden: list[str] = []
+    unwindowed: list[tuple[str, str]] = []
+
+    for src_vol in cfg["volumes"]:
+        # exp_factor: the zarrs encode the expansion in their group-level OME transform,
+        # which miao >= 0.3.0 applies itself. Keeping it here would apply it twice.
+        vol = {k: v for k, v in src_vol.items() if k != "exp_factor"}
+
+        if vol["name"] in DROP_CHANNEL:
+            dropped.append((vol["name"], "3-channel (C=3), breaks default_collate"))
+            continue
+        if spec["drop_thin"] and vol["name"] in DROP_THIN:
+            dropped.append((vol["name"], "too thin for an isotropic patch at this ladder"))
+            continue
+
+        ok, span, dtype = try_build(vol, probe_globals)
+        if not (ok and np.all(span > 0)):
+            lad = ladder_for(vol, probe_globals, patch)
+            if lad is None:
+                dropped.append((vol["name"], "no feasible ladder"))
+                continue
+            vol["resolutions"] = lad
+            overridden.append(vol["name"])
+            _, _, dtype = try_build(vol, probe_globals)
+
+        if vol["name"] in windows:
+            vol.update(windows[vol["name"]])
+        elif dtype is not None and dtype != "uint8":
+            # miao's default path divides by iinfo(dtype).max. That is only correct for
+            # data that fills its container; 16-bit volumes here hold ~9-13 bits, so it
+            # crushes them ~122x relative to the uint8 volumes. Refuse rather than ship
+            # a silently mis-scaled volume.
+            unwindowed.append((vol["name"], dtype))
+        kept.append(vol)
+
+    if unwindowed:
+        lines = "\n".join(f"    {n}  ({d})" for n, d in unwindowed)
+        raise SystemExit(
+            f"{len(unwindowed)} volume(s) are not uint8 but have no entry in "
+            f"{WINDOWS.relative_to(REPO)}:\n{lines}\n\n"
+            "miao would normalize these by dividing by the dtype maximum, which for a "
+            "16-bit container holding ~9-13 bits of signal crushes contrast by ~100x "
+            "relative to the uint8 volumes. Derive a [p0.1, p99.9] window for each (see "
+            "README) and add it, or drop the volume."
+        )
+
+    ordered = {k: globals_[k] for k in GLOBAL_ORDER if k in globals_}
+    ordered.update({k: v for k, v in globals_.items() if k not in ordered})
+
+    header = [
+        f"# lmd-v0.0.1 miao pretraining config — {spec['blurb']}",
+        "#",
+        "# GENERATED FILE — do not edit by hand. Regenerate with:",
+        f"#   python generators/build_configs.py --variant {variant} --patch {patch_size}"
+        f" --size-weighting-exponent {size_weighting_exponent:g}",
+        "# and verify a committed config still matches its generator with:",
+        "#   python generators/build_configs.py --check",
+        "#",
+        f"# generator     generators/build_configs.py  sha256:{sha256(Path(__file__))}",
+        f"# source        source/lmvd_pretraining_source.yaml  sha256:{sha256(SOURCE)}",
+        f"# windows       source/normalize_windows.yaml  sha256:{sha256(WINDOWS)}",
+        f"# miao          {miao_version()}",
+        "#",
+        f"# {len(kept)} volumes, {len(overridden)} with a per-volume `resolutions` override,",
+        f"# {sum(1 for v in kept if 'normalize_min' in v)} with an intensity window,"
+        f" {len(dropped)} dropped.",
+        "# See README.md for what each transformation does and why.",
+    ]
+    body = (
+        "\n".join(header) + "\n\n"
+        + "# ---------------------------------------------------------------------------\n"
+        + "# Global settings — apply to every volume unless overridden per volume below.\n"
+        + "# ---------------------------------------------------------------------------\n"
+        + yaml.safe_dump(ordered, sort_keys=False, default_flow_style=False)
+        + "\n# ---------------------------------------------------------------------------\n"
+        + f"# Volumes ({len(kept)}). Per-volume keys override the globals above.\n"
+        + "# ---------------------------------------------------------------------------\n"
+        + yaml.safe_dump({"volumes": kept}, sort_keys=False, default_flow_style=False)
+    )
+    return body, {"kept": len(kept), "dropped": dropped, "overridden": len(overridden)}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--variant", choices=[*VARIANTS, "all"], default="all")
+    ap.add_argument("--patch", type=int, default=DEFAULT_PATCH,
+                    help=f"cubic output patch size in voxels (default {DEFAULT_PATCH}). "
+                         "Decides which volumes fit and what ladder the rest get, so it "
+                         "is encoded in the output filename.")
+    ap.add_argument("--size-weighting-exponent", type=float,
+                    default=DEFAULT_SIZE_WEIGHTING_EXPONENT,
+                    help=f"volume-sampling exponent (default {DEFAULT_SIZE_WEIGHTING_EXPONENT}). "
+                         "Changes no volume or ladder, but strongly changes the sampled "
+                         "distribution, so it is encoded in the output filename.")
+    ap.add_argument("--outdir", type=Path, default=REPO)
+    ap.add_argument("--check", action="store_true",
+                    help="regenerate and compare against the committed files; write nothing")
+    args = ap.parse_args()
+
+    variants = list(VARIANTS) if args.variant == "all" else [args.variant]
+    failed = False
+
+    for variant in variants:
+        text, stats = build(variant, args.patch, args.size_weighting_exponent)
+        out = args.outdir / out_name(variant, args.patch, args.size_weighting_exponent)
+
+        if args.check:
+            if not out.exists():
+                print(f"MISSING  {out}")
+                failed = True
+                continue
+            # Compare parsed content, so header/formatting churn is not a failure.
+            same = yaml.safe_load(out.read_text()) == yaml.safe_load(text)
+            print(f"{'OK      ' if same else 'DRIFTED '} {out.name}"
+                  f"  ({stats['kept']} volumes, {stats['overridden']} overrides)")
+            failed |= not same
+        else:
+            out.write_text(text)
+            print(f"wrote {out}  ({stats['kept']} volumes, {stats['overridden']} overrides,"
+                  f" {len(stats['dropped'])} dropped)")
+            for name, why in stats["dropped"]:
+                print(f"    dropped  {name[:64]:66s} {why}")
+
+    if args.check and failed:
+        print("\nA committed config no longer matches its generator.", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
