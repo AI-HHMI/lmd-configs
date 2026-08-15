@@ -3,8 +3,11 @@
 
 Produces both variants from one rule set:
 
-  lmvd_pretraining.yaml              multi-scale 8/16/32 nm  — MAE / MUViT
-  lmvd_pretraining_singlescale.yaml  single scale 8 nm       — SimMIM / DINOv3
+  lmvd_pretraining_multiscale_patch<N>_sizeexp<A>.yaml    8/16/32 nm  — MAE / MUViT
+  lmvd_pretraining_singlescale_patch<N>_sizeexp<A>.yaml   8 nm        — SimMIM / DINOv3
+
+The filename encodes every setting that changes what a model trains on, so a config can
+be identified without opening it.
 
 Inputs (all repo-relative; nothing outside this repo is read or written):
 
@@ -16,14 +19,18 @@ pass over 206-528 M level-0 voxels per volume, which takes hours of I/O; they ar
 committed as an input. See the README for their derivation.
 
 Usage
-    python generators/build_configs.py                 # write both configs
+    python generators/build_configs.py                     # write both, at the defaults
     python generators/build_configs.py --variant multiscale
-    python generators/build_configs.py --check         # CI: regenerate and diff, never write
+    python generators/build_configs.py --patch 128
+    python generators/build_configs.py --size-weighting-exponent 0.5
+    python generators/build_configs.py --check             # CI: regenerate and diff, never write
 
 `--check` exits non-zero if the committed configs differ semantically from a fresh
 generation, which is the guard against a config drifting away from its generator.
 
 Requires miao >= 0.3.0 on the import path (pip install miao-io, or PYTHONPATH=<miao>/src).
+This is asserted at startup: an older miao would silently emit a wrong config rather than
+fail, because it ignores the group-level OME transform and drops size_weighting_exponent.
 """
 
 from __future__ import annotations
@@ -142,6 +149,39 @@ def miao_version() -> str:
         return version("miao-io")
     except Exception:  # noqa: BLE001
         return "unknown"
+
+
+def require_miao() -> str:
+    """Fail fast unless the imported miao can produce a correct config.
+
+    An old miao does not error on this corpus -- it silently ignores the group-level
+    OME transform (so every ExM volume resolves 15-32x too coarse and gets a different
+    ladder) and drops `size_weighting_exponent` as an unknown key. The result is a
+    plausible, wrong config.
+
+    This is easy to hit by accident: Python silently ignores a PYTHONPATH entry that
+    does not exist, so pointing at a checkout on another machine, a deleted directory,
+    or node-local /tmp falls back to whatever is pip-installed, with no warning.
+
+    `size_weighting_exponent` landed after outer-transform support, so its presence
+    implies both.
+    """
+    import miao
+    from miao.config import MiaoConfig
+
+    version = miao_version()
+    if "size_weighting_exponent" not in MiaoConfig.model_fields:
+        raise SystemExit(
+            f"miao at {miao.__file__} (version {version}) is too old to generate these "
+            "configs: MiaoConfig has no `size_weighting_exponent`, which means it also "
+            "predates group-level OME transform support.\n\n"
+            "Generating anyway would silently produce a wrong config -- every ExM volume "
+            "would resolve 15-32x too coarse and be given a different ladder.\n\n"
+            "Install miao >= 0.3.0, or point PYTHONPATH at a 0.3.0+ checkout. Note that "
+            "Python ignores a PYTHONPATH entry that does not exist, so check that the "
+            "path above is the one you intended."
+        )
+    return version
 
 
 def try_build(vol: dict, globals_: dict) -> tuple[bool, np.ndarray | None, str | None]:
@@ -313,6 +353,10 @@ def main() -> int:
     ap.add_argument("--check", action="store_true",
                     help="regenerate and compare against the committed files; write nothing")
     args = ap.parse_args()
+
+    version = require_miao()
+    if not args.check:
+        print(f"miao {version}")
 
     variants = list(VARIANTS) if args.variant == "all" else [args.variant]
     failed = False
