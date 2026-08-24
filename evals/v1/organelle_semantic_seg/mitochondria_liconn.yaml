@@ -1,0 +1,36 @@
+# Eval config — Mitochondria Semantic Segmentation — FlyLICONN FlyID25 (Drosophila ExM)
+#
+# Dataset:    exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003
+# Modality:   Expansion Microscopy (Spinning Disk, 40× water objective)
+# Organism:   Drosophila melanogaster
+# Voxel size: 162.5 × 162.5 × 400 nm (XYZ, microscope/post-expansion)
+#             Effective tissue voxel: ~9 × 9 × 22 nm (XYZ) at expansion factor 18×
+#             Outer CT (inverse ef): 1/18 ≈ 0.0556 — stored in OME-NGFF metadata, read automatically by miao
+# Task:       Mitochondria semantic segmentation (binary: mito vs background)
+# Label:      manual_gt-mitochondria-crop001 — single-channel annotation crop
+#             Note: manual_gt-mitochondria-combined is 2-channel and excluded.
+# Provenance: manual_gt — FlyLICONN lab (Lila Bhatt / Moe Tavakoli), ef=18× confirmed Jakob Aug 5 2026
+#
+# DRAFT — label_key / split / task fields are placeholders; confirm miao eval API names.
+
+task: semantic_segmentation
+label_class: mitochondria
+metric: mIoU                   # placeholder — binary mIoU (mito vs bg) or Dice
+
+resolutions:
+- - 9.0
+  - 9.0
+  - 22.0
+patch_size:
+- 128
+- 128
+- 128
+output_axes: lcxyz
+
+volumes:
+- name: exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001.zarr
+  image_key: raw
+  label_key: labels/manual_gt-mitochondria-crop001
+  zarr_version: zarr3
+  split: test

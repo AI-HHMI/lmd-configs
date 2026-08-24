@@ -1,0 +1,282 @@
+{
+ "em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0": {
+  "label": "proofread-cell-seg230927",
+  "bbox_xyz": [
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    1364
+   ]
+  ],
+  "fg": 0.585013216374269,
+  "gvox": 5.456,
+  "instances": 5363,
+  "level": 1,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2000,
+   2000,
+   1364
+  ]
+ },
+ "em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0": {
+  "label": "proofread-cell-seg230927",
+  "bbox_xyz": [
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    2112
+   ]
+  ],
+  "fg": 0.48900859090909093,
+  "gvox": 8.448,
+  "instances": 11690,
+  "level": 1,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2000,
+   2000,
+   2120
+  ]
+ },
+ "em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices": {
+  "label": "public_gt-cell-kasthuri15",
+  "bbox_xyz": [
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    100
+   ]
+  ],
+  "fg": 0.924418592453003,
+  "gvox": 0.1048576,
+  "instances": 333,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   100,
+   1024,
+   1024
+  ]
+ },
+ "em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices": {
+  "label": "public_gt-cell-kasthuri15",
+  "bbox_xyz": [
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    100
+   ]
+  ],
+  "fg": 0.8978286552429199,
+  "gvox": 0.1048576,
+  "instances": 400,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   100,
+   1024,
+   1024
+  ]
+ },
+ "exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    0,
+    1744
+   ],
+   [
+    0,
+    1760
+   ],
+   [
+    0,
+    277
+   ]
+  ],
+  "fg": 0.1082532806115408,
+  "gvox": 0.85023488,
+  "instances": 297,
+  "level": 2,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2304,
+   2304,
+   277
+  ]
+ },
+ "exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    1416,
+    1892
+   ],
+   [
+    516,
+    996
+   ],
+   [
+    83,
+    276
+   ]
+  ],
+  "fg": 0.6272853933239962,
+  "gvox": 0.04409664,
+  "instances": 141,
+  "level": 2,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2304,
+   2304,
+   393
+  ]
+ },
+ "exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    496,
+    976
+   ],
+   [
+    496,
+    976
+   ],
+   [
+    44,
+    236
+   ]
+  ],
+  "fg": 0.5574305555555555,
+  "gvox": 0.0442368,
+  "instances": 266,
+  "level": 3,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2304,
+   2304,
+   1060
+  ]
+ },
+ "exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized": {
+  "label": "manual_gt-cell-combined",
+  "bbox_xyz": [
+   [
+    224,
+    2248
+   ],
+   [
+    320,
+    2264
+   ],
+   [
+    96,
+    735
+   ]
+  ],
+  "fg": 0.017258130070696535,
+  "gvox": 2.514245184,
+  "instances": 184,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   735,
+   2304,
+   2304
+  ]
+ },
+ "em-mouse-MICrONS-minnie65/crop-001": {
+  "label": "proofread-cell-seg_m1300",
+  "bbox_xyz": [
+   [
+    0,
+    8192
+   ],
+   [
+    0,
+    8192
+   ],
+   [
+    0,
+    1024
+   ]
+  ],
+  "fg": 0.9567777514457703,
+  "gvox": 68.719476736,
+  "instances": 244143,
+  "level": 4,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   8192,
+   8192,
+   1024
+  ]
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-002_sub": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    15,
+    6963
+   ],
+   [
+    15,
+    8615
+   ],
+   [
+    15,
+    1066
+   ]
+  ],
+  "fg": 0.38978284317343415,
+  "gvox": 62.8001928,
+  "instances": 54047,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1066,
+   8615,
+   6963
+  ]
+ }
+}

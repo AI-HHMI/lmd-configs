@@ -104,7 +104,8 @@ GLOBAL_ORDER = [
 ]
 
 
-def out_name(variant: str, patch: int, size_exp: float) -> str:
+def out_name(variant: str, patch: int, size_exp: float, *,
+             prefix: str = "lmvd_pretraining", min_voxels: int = 0) -> str:
     """Output filename.
 
     Encodes every setting that changes what a model trains on, so that grabbing a config
@@ -117,8 +118,12 @@ def out_name(variant: str, patch: int, size_exp: float) -> str:
 
     "sizeexp" rather than "exp" because `exp_factor` means expansion factor throughout
     this corpus and the two must not be confused.
+
+    `prefix` and `min_voxels` default to the values that reproduce the original two configs
+    verbatim, so adding them did not rename anything already committed.
     """
-    return f"lmvd_pretraining_{variant}_patch{patch}_sizeexp{size_exp:g}.yaml"
+    floor = f"_min{min_voxels / 1e9:g}Gvox" if min_voxels else ""
+    return f"{prefix}_{variant}{floor}_patch{patch}_sizeexp{size_exp:g}.yaml"
 
 
 def sha256(path: Path) -> str:
@@ -198,6 +203,32 @@ def try_build(vol: dict, globals_: dict) -> tuple[bool, np.ndarray | None, str |
     return True, vi.max_center - vi.min_center, str(vi.image_dtype)
 
 
+def volume_metrics(vol: dict) -> tuple[int, int, str] | None:
+    """(level-0 spatial voxel count, channel count, spatial-axis string) from OME metadata.
+
+    Measured rather than looked up in a name list. The hand-maintained DROP_CHANNEL set below
+    predates this and only covers the volumes that were known in August 2026; a source file that
+    widens to the whole of data/ brings in stores nobody enumerated, and a 3-channel one slipping
+    through does not fail at config time -- it fails at a random early training step inside
+    default_collate, pointing at the collate function rather than the config.
+    """
+    from miao.axes import spatial_indices
+    from miao.zarr_meta import read_ome_metadata
+
+    try:
+        m = read_ome_metadata(vol["path"], vol["image_key"], vol["zarr_version"], None)
+    except Exception:  # noqa: BLE001
+        return None
+    axes = "".join(m.axis_names)
+    shape = list(m.scales[0].shape)
+    idx = spatial_indices(axes)
+    nvox = 1
+    for i in idx:
+        nvox *= int(shape[i])
+    nch = int(shape[axes.index("c")]) if "c" in axes else 1
+    return nvox, nch, "".join(axes[i] for i in idx)
+
+
 def effective_extent(vol: dict) -> np.ndarray | None:
     """Level-0 physical extent per spatial axis in nm, as miao resolves it.
 
@@ -238,11 +269,13 @@ def ladder_for(vol: dict, globals_: dict, patch: int) -> list[list[float]] | Non
     return None
 
 
-def build(variant: str, patch_size: int, size_weighting_exponent: float) -> tuple[str, dict]:
+def build(variant: str, patch_size: int, size_weighting_exponent: float,
+          source: Path = SOURCE, windows_path: Path = WINDOWS,
+          min_voxels: int = 0) -> tuple[str, dict]:
     """Return (yaml text, stats) for one variant."""
     spec = VARIANTS[variant]
-    cfg = yaml.safe_load(SOURCE.read_text())
-    windows = yaml.safe_load(WINDOWS.read_text())
+    cfg = yaml.safe_load(source.read_text())
+    windows = yaml.safe_load(windows_path.read_text())
 
     globals_ = {k: v for k, v in cfg.items() if k != "volumes"}
     globals_["resolutions"] = spec["resolutions"]
@@ -263,8 +296,24 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float) -> tupl
         # which miao >= 0.3.0 applies itself. Keeping it here would apply it twice.
         vol = {k: v for k, v in src_vol.items() if k != "exp_factor"}
 
-        if vol["name"] in DROP_CHANNEL:
-            dropped.append((vol["name"], "3-channel (C=3), breaks default_collate"))
+        metrics = volume_metrics(vol)
+        if metrics is None:
+            dropped.append((vol["name"], "OME metadata unreadable"))
+            continue
+        nvox, nch, sp_axes = metrics
+
+        if nch != 1 or vol["name"] in DROP_CHANNEL:
+            dropped.append((vol["name"], f"{nch}-channel (C={nch}), breaks default_collate"))
+            continue
+        if set(sp_axes) != set("xyz"):
+            # miao's SPATIAL_CHARS is set("xyzt"), so a singleton OME time axis is treated as a
+            # fourth spatial axis and `compute_permutation` then refuses it against an xyz
+            # output_axes. Nothing in the config can override this -- VolumeConfig has no axes
+            # field -- so it is a data-side fix (drop the length-1 t axis from the OME metadata).
+            dropped.append((vol["name"], f"spatial axes {sp_axes!r}, not xyz -- miao cannot map it"))
+            continue
+        if nvox < min_voxels:
+            dropped.append((vol["name"], f"{nvox / 1e9:.3f} G voxels < floor"))
             continue
         if spec["drop_thin"] and vol["name"] in DROP_THIN:
             dropped.append((vol["name"], "too thin for an isotropic patch at this ladder"))
@@ -314,8 +363,11 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float) -> tupl
         "#   python generators/build_configs.py --check",
         "#",
         f"# generator     generators/build_configs.py  sha256:{sha256(Path(__file__))}",
-        f"# source        source/lmvd_pretraining_source.yaml  sha256:{sha256(SOURCE)}",
-        f"# windows       source/normalize_windows.yaml  sha256:{sha256(WINDOWS)}",
+        f"# source        {source.relative_to(REPO) if REPO in source.parents else source}"
+        f"  sha256:{sha256(source)}",
+        f"# windows       {windows_path.relative_to(REPO) if REPO in windows_path.parents else windows_path}"
+        f"  sha256:{sha256(windows_path)}",
+        f"# size floor    {min_voxels / 1e9:g} G level-0 spatial voxels" if min_voxels else "# size floor    none",
         f"# miao          {miao_version()}",
         "#",
         f"# {len(kept)} volumes, {len(overridden)} with a per-volume `resolutions` override,",
@@ -349,6 +401,15 @@ def main() -> int:
                     help=f"volume-sampling exponent (default {DEFAULT_SIZE_WEIGHTING_EXPONENT}). "
                          "Changes no volume or ladder, but strongly changes the sampled "
                          "distribution, so it is encoded in the output filename.")
+    ap.add_argument("--source", type=Path, default=SOURCE,
+                    help=f"volume list to select from (default {SOURCE.name})")
+    ap.add_argument("--windows", type=Path, default=WINDOWS,
+                    help=f"per-volume intensity window registry (default {WINDOWS.name})")
+    ap.add_argument("--min-voxels", type=float, default=0,
+                    help="drop volumes with fewer than this many level-0 spatial voxels "
+                         "(e.g. 1e9). Encoded in the output filename.")
+    ap.add_argument("--prefix", default="lmvd_pretraining",
+                    help="output filename prefix (default lmvd_pretraining)")
     ap.add_argument("--outdir", type=Path, default=REPO)
     ap.add_argument("--check", action="store_true",
                     help="regenerate and compare against the committed files; write nothing")
@@ -362,8 +423,11 @@ def main() -> int:
     failed = False
 
     for variant in variants:
-        text, stats = build(variant, args.patch, args.size_weighting_exponent)
-        out = args.outdir / out_name(variant, args.patch, args.size_weighting_exponent)
+        text, stats = build(variant, args.patch, args.size_weighting_exponent,
+                            source=args.source, windows_path=args.windows,
+                            min_voxels=int(args.min_voxels))
+        out = args.outdir / out_name(variant, args.patch, args.size_weighting_exponent,
+                                     prefix=args.prefix, min_voxels=int(args.min_voxels))
 
         if args.check:
             if not out.exists():

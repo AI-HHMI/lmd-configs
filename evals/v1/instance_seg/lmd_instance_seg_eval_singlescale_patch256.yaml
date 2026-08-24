@@ -1,0 +1,172 @@
+# lmd-v0.0.1 — instance-segmentation evaluation set (cells / neurons) — single scale (8 nm) -- SimMIM / DINOv3
+#
+# GENERATED FILE — do not edit by hand. Regenerate with:
+#   python generators/build_eval_config.py --variant singlescale --patch 256
+#   python generators/build_eval_config.py --check      # verify, write nothing
+#
+# generator     generators/build_eval_config.py  sha256:3e83cb2bdc8b3410
+# regions       source/gt_regions.json  sha256:8d8326299b996d5f
+# subboxes      source/gt_subboxes.json  sha256:9db03c06f649a343
+# miao          0.3.0
+#
+# 8 volumes, 15.8 G level-0 voxels total, 0 with a per-volume ladder override.
+#
+# Every entry carries a `bounding_box`: it is the MEASURED non-zero extent of the label,
+# in image level-0 voxels, xyz order. It is not a crop for speed — several volumes
+# annotate an offset sub-box, and LICONN DG and hippocampus have 0.0% GT foreground in
+# their own central 256^3 block. Without the box the eval scores unannotated space as
+# background and returns a plausible-looking number that means nothing.
+#
+# There are deliberately NO task / metric / split keys. miao 0.3.0 sets extra="forbid",
+# so a config carrying them raises on load rather than being ignored.
+#
+# Contents:
+#   kasthuri15_ac3                 0.105 G   92.4% GT      333 instances  ~82 per patch
+#     mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
+#   kasthuri15_ac4                 0.105 G   89.8% GT      400 instances  ~83 per patch
+#     mouse cortex, ATUM-ssTEM 6x6x29 nm. Second Kasthuri block.
+#   zebrafish_fish2_quadcube1      5.456 G   58.5% GT    5,363 instances  ~84 per patch
+#     zebrafish brain EM, 8x8x7.5 nm, near-isotropic.
+#   zebrafish_fish2_doublecube1    8.448 G   48.9% GT   11,690 instances  ~116 per patch
+#     zebrafish brain EM, 8x8x7.5 nm. Densest instance count.
+#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~33 per patch
+#     mouse dentate gyrus LICONN ExM. Annotation is an offset sub-box.
+#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~35 per patch
+#     mouse hippocampus CA1 LICONN ExM. Annotation is an offset sub-box.
+#   hemibrain_ellipsoid_body       1.074 G   97.2% GT    4,186 instances  ~130 per patch
+#     Drosophila central brain EM, 8 nm isotropic. The corpus is Drosophila-heavy for pretraining, and this is the only Drosophila instance GT dense enough to score.
+#   liconn_expid82                 0.560 G   57.5% GT    5,839 instances  ~51 per patch
+#     mouse LICONN ExM at connectomic scale, dense agglomerated GT.
+#
+# Excluded by the generator's own gates:
+#   liconn_mouse_cortex          GT only 10.8% dense inside the region (threshold 30%)
+#   microns_minnie65             miao delivers a median of 1 instance(s) per patch (need 5) despite 32,039 measured in the region -- see try_build's docstring; labels are being destroyed in transit, not missing from the store
+#
+# Excluded by hand, with cause:
+#   exm-drosophila-flyliconn-FlyID10-.../crop-001_normalized
+#     manual_gt-cell-combined is only 1.7% dense inside its own bounding box -- a handful of
+#     traced neurons in a large box, not a dense segmentation. Excellent for inter-annotator
+#     agreement (three independent annotators ship alongside), unusable for a dense instance score
+#     without a validity mask.
+#   em-various-CellMap-jrc-cos7-1b, jrc-cos7-1a, jrc-mus-nacc-1
+#     public_gt-cell-*_whole_cell_mask is a semantic whole-cell mask: jrc-cos7-1b holds ONE label
+#     over 99.2% of the volume. Not an instance task.
+#   em-hydra-zhang2025 (3 crops), em-drosophila-flyem-hemibrain crop-002/crop-003
+#     190-1331 G voxels each. Affordable only as sub-boxes; hemibrain is already represented by
+#     crop-001, and Hydra would add a fourth specimen at a cost the budget does not allow.
+#   volumes carrying only auto_pred-cell-* labels
+#     model output, not ground truth: scoring against it measures agreement with another
+#     segmentation, not with an annotator.
+
+resolutions:
+- - 8.0
+  - 8.0
+  - 8.0
+patch_size:
+- 256
+- 256
+- 256
+output_axes: lcxyz
+samples_per_epoch: 1000
+
+volumes:
+- name: kasthuri15_ac3
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices.zarr
+  image_key: raw
+  label_key: labels/public_gt-cell-kasthuri15
+  zarr_version: zarr3
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 1024
+  - - 0
+    - 100
+- name: kasthuri15_ac4
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
+  image_key: raw
+  label_key: labels/public_gt-cell-kasthuri15
+  zarr_version: zarr3
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 1024
+  - - 0
+    - 100
+- name: zebrafish_fish2_quadcube1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr
+  image_key: raw
+  label_key: labels/proofread-cell-seg230927
+  zarr_version: zarr3
+  bounding_box:
+  - - 0
+    - 2000
+  - - 0
+    - 2000
+  - - 0
+    - 1364
+- name: zebrafish_fish2_doublecube1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
+  image_key: raw
+  label_key: labels/proofread-cell-seg230927
+  zarr_version: zarr3
+  bounding_box:
+  - - 0
+    - 2000
+  - - 0
+    - 2000
+  - - 0
+    - 2112
+- name: liconn_mouse_dg
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
+  image_key: raw
+  label_key: labels/manual_gt-cell-final
+  zarr_version: zarr3
+  bounding_box:
+  - - 1416
+    - 1892
+  - - 516
+    - 996
+  - - 83
+    - 276
+  normalize_min: 301
+  normalize_max: 1130
+- name: liconn_mouse_hippocampus
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
+  image_key: raw
+  label_key: labels/manual_gt-cell-final
+  zarr_version: zarr3
+  bounding_box:
+  - - 496
+    - 976
+  - - 496
+    - 976
+  - - 44
+    - 236
+  normalize_min: 219
+  normalize_max: 919
+- name: hemibrain_ellipsoid_body
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000.zarr
+  image_key: raw
+  label_key: labels/proofread-cell-hemibrain-v1.2
+  zarr_version: zarr3
+  bounding_box:
+  - - 1988
+    - 3012
+  - - 1988
+    - 3012
+  - - 1988
+    - 3012
+- name: liconn_expid82
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
+  image_key: raw
+  label_key: labels/proofread-cell-agglom-dense-v20240123
+  zarr_version: zarr3
+  bounding_box:
+  - - 1229
+    - 2253
+  - - 1642
+    - 2666
+  - - 0
+    - 534

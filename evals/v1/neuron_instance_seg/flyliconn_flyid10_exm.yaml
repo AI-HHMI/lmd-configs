@@ -1,0 +1,48 @@
+# Eval config — Cell Instance Segmentation — FlyLICONN FlyID10 (Drosophila ExM)
+#
+# Dataset:    exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002
+# Modality:   Expansion Microscopy (Spinning Disk, 40× water objective)
+# Organism:   Drosophila melanogaster
+# Voxel size: 162.5 × 162.5 × 400 nm (XYZ, microscope/post-expansion)
+#             Effective tissue voxel: ~10 × 10 × 25 nm (XYZ) at expansion factor 16×
+#             Outer CT (inverse ef): 1/16 = 0.0625 — stored in OME-NGFF metadata, read automatically by miao
+# Task:       Cell instance segmentation (dense manual GT, multi-annotator)
+# Crop:       crop-001_normalized.zarr (intensity-normalized; raw crop excluded — compressor issue)
+# zarr_format: zarr2 (not yet converted to zarr3)
+#
+# Labels (all are on the same zarr):
+#   manual_gt-cell-BY_production_1  — Brie Yarbrough annotations
+#   manual_gt-cell-CM_FlyLICONN     — Cat Mori annotations
+#   manual_gt-cell-Tiffany_Green    — Tiffany Tran annotations
+#   manual_gt-cell-combined         — merged result from all three annotators (use for eval)
+#
+# Provenance: manual_gt — FlyLICONN lab (ef=16× confirmed by Moe Tavakoli Jul 30 2026)
+#             Annotators: Brie Yarbrough, Cat Mori, Tiffany Tran
+#
+# Split rationale:
+#   Only one crop. Using combined label for eval (test).
+#   Individual annotator labels available for inter-annotator agreement analysis.
+#
+# DRAFT — label_key / split / task fields are placeholders; confirm miao eval API names.
+
+task: instance_segmentation
+label_class: cell
+metric: mAP_IoU               # placeholder — confirm with miao eval API
+
+resolutions:
+- - 10.0
+  - 10.0
+  - 25.0
+patch_size:
+- 128
+- 128
+- 128
+output_axes: lcxyz
+
+volumes:
+- name: exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized.zarr
+  image_key: raw
+  label_key: labels/manual_gt-cell-combined
+  zarr_version: zarr2          # not yet converted to zarr3
+  split: test

@@ -99,3 +99,67 @@
 'exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001':
   normalize_min: 219
   normalize_max: 919
+
+# ---------------------------------------------------------------------------
+# Batch 2 (2026-08-24): the non-uint8 volumes brought in by source/lmd_all_source.yaml,
+# i.e. present in data/ but absent from the original 275-volume source. Same method as
+# batch 1 -- exact integer bincount over 150 seeded, chunk-aligned 128^3 level-0 blocks,
+# normalize_min = p0.1, normalize_max = p99.9 -- via generators/derive_windows.py.
+# ---------------------------------------------------------------------------
+em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0:
+  normalize_min: 0
+  normalize_max: 33742
+exm-drosophila-flyliconn-ExPID06B-Brain2-PFA-AA-epox/crop-001_fullvol:
+  normalize_min: 123
+  normalize_max: 478
+exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_raw:
+  normalize_min: 135
+  normalize_max: 523
+exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B2_Atto488_40XW_002/crop-001_fullvol:
+  normalize_min: 146
+  normalize_max: 526
+exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_PIPES_B2_Atto488_40XW_002/crop-001_fullvol:
+  normalize_min: 119
+  normalize_max: 456
+exm-drosophila-flyliconn-FlyID22-20260203_2ndGel_0.0655BIS_40XW004/crop-001_fullvol:
+  normalize_min: 277
+  normalize_max: 1486
+exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW003/crop-001_fullvol:
+  normalize_min: 198
+  normalize_max: 891
+exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW/crop-001_fullvol:
+  normalize_min: 181
+  normalize_max: 953
+exm-drosophila-flyliconn-FlyID25-20260216_MOPS_2ndGel_B1_40XW/crop-001_fullvol:
+  normalize_min: 237
+  normalize_max: 1164
+exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW003/crop-001_fullvol:
+  normalize_min: 207
+  normalize_max: 919
+exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW004/crop-001_fullvol:
+  normalize_min: 318
+  normalize_max: 1713
+exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW/crop-001_fullvol:
+  normalize_min: 215
+  normalize_max: 954
+exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_clahe:
+  normalize_min: 356
+  normalize_max: 2512
+exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_clahe:
+  normalize_min: 20
+  normalize_max: 170
+exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_clahe:
+  normalize_min: 181
+  normalize_max: 879
+exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_clahe:
+  normalize_min: 189
+  normalize_max: 1121
+exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol:
+  normalize_min: 221
+  normalize_max: 1489
+exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central:
+  normalize_min: 0
+  normalize_max: 4323
+exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
+  normalize_min: 0
+  normalize_max: 4498

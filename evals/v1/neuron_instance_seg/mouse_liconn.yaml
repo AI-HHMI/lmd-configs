@@ -1,0 +1,59 @@
+# Eval config — Neuron/Cell Instance Segmentation — MammalianLICONN Mouse (DG, Cortex, Hippocampus)
+#
+# Datasets:   exm-mouse-liconn-DG-*, exm-mouse-liconn-cortex-*, exm-mouse-liconn-hippocampus-*
+# Modality:   Expansion Microscopy (Spinning Disk, 40× water objective)
+# Organism:   Mouse (Mus musculus), hippocampus DG / cortex / hippocampus CA1
+# Voxel size: 159.989 × 159.989 × 400 nm (XYZ, microscope/post-expansion)
+#             Effective tissue voxel: ~10 × 10 × 25 nm (XYZ) at expansion factor 16×
+#             Outer CT (inverse ef): 1/16 ≈ 0.0625 — stored in OME-NGFF metadata, read automatically by miao
+# Task:       Cell instance segmentation (dense, expert proofread)
+# Label:      manual_gt-cell-final  (Paintera-annotated, proofreading_status: expert_reviewed)
+# Provenance: Tavakoli et al. 2025, Nature doi:10.1038/s41586-025-08226-5
+#
+# Annotators:
+#   DG        — Brie Yarbrough (Paintera), ~158 labels
+#   Cortex    — Tiffany Tran  (Paintera), ~303 labels, full volume offset [0,0,0]
+#   Hippocampus — Cat Mori    (Paintera), ~285 labels, offset XYZ [496,495,44] vox
+#
+# Split rationale (DRAFT — discuss with Jakob before finalising):
+#   All three volumes are small GT crops used for evaluation, not pretraining.
+#   Proposed: DG=train (fine-tuning probe), Cortex=val, Hippocampus=test.
+#   Alternatively, treat all three as test and skip train entirely.
+#
+# DRAFT — label_key / split / task fields are placeholders; confirm miao eval API names.
+
+task: instance_segmentation
+label_class: cell
+metric: mAP_IoU               # placeholder — confirm with miao eval API
+
+resolutions:
+- - 10.0
+  - 10.0
+  - 25.0
+patch_size:
+- 128
+- 128
+- 128
+output_axes: lcxyz
+
+volumes:
+- name: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
+  image_key: raw
+  label_key: labels/manual_gt-cell-final
+  zarr_version: zarr3
+  split: train           # DRAFT — arbitrary; discuss with Jakob
+
+- name: exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001.zarr
+  image_key: raw
+  label_key: labels/manual_gt-cell-final
+  zarr_version: zarr3
+  split: val             # DRAFT — arbitrary; discuss with Jakob
+
+- name: exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
+  image_key: raw
+  label_key: labels/manual_gt-cell-final
+  zarr_version: zarr3
+  split: test            # DRAFT — arbitrary; discuss with Jakob
