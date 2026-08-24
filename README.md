@@ -1,501 +1,141 @@
 # lmd-configs
 
-`miao` dataset configs for the `lmd-v0.0.1` corpus at `/groups/miaai/miaai/lmd-v0.0.1/data`.
+`miao` dataset configs for the `lmd-v0.0.1` corpus in the sibling `../data` directory. Checked out
+in place, so paths inside the configs resolve.
 
-Checked out in place at `/groups/miaai/miaai/lmd-v0.0.1/configs`, so paths inside the configs resolve
-against the sibling `data/` directory.
+Everything here is **generated**. Don't edit a config by hand — change the generator or its inputs
+and regenerate. Each file carries a provenance header with the sha256 of its inputs and the miao
+version used.
 
-| file | purpose | volumes |
+## Which config do I want?
+
+| file | ladder | volumes |
 | --- | --- | --- |
-| `lmvd_pretraining_multiscale_patch256_sizeexp0.4.yaml` | multi-scale config: 8/16/32 nm, for MAE / MUViT | 269 |
-| `lmvd_pretraining_singlescale_patch256_sizeexp0.4.yaml` | single-scale config: 8 nm scale, for SimMIM / DINOv3 | 270 |
-| `source/lmvd_pretraining_source.yaml` | the original source config (generator input) | 275 |
-| `source/normalize_windows.yaml` | per-volume intensity windows (generator input) | 24 |
-| `generators/build_configs.py` | produces both configs from the two source files | — |
-| `generators/derive_windows.py` | derives a window for a volume that lacks one | — |
+| `lmd_pretraining_singlescale_min1Gvox_patch256_sizeexp0.4.yaml` | 8 nm | 97 |
+| `lmd_pretraining_multiscale_min1Gvox_patch256_sizeexp0.4.yaml` | 8/16/32 nm | 97 |
+| `evals/v1/instance_seg/lmd_instance_seg_eval_singlescale_patch256.yaml` | 8 nm | 8 |
+| `evals/v1/instance_seg/lmd_instance_seg_eval_multiscale_patch256.yaml` | 8/16/32 nm | 8 |
 
-The filename encodes the most important arguments in the config, so grabbing a config by
-name tells you what you are getting:
+Single-scale for SimMIM / DINOv3, multi-scale for MAE / MUViT. **Match the eval variant to the
+pretraining variant** — a multi-scale model cannot be run by a single-scale loader at all.
 
-    lmvd_pretraining_<variant>_patch<N>_sizeexp<A>.yaml
+Filenames encode everything that changes what a model sees:
+`<prefix>_<variant>[_min<N>Gvox]_patch<N>_sizeexp<A>.yaml`.
 
-- **variant:** the scale ladder: `multiscale` (8/16/32 nm) or `singlescale` (8 nm)
-- **patch:** decides which volumes fit and what ladder the rest are given
-- **sizeexp:** `size_weighting_exponent`; shifts the largest dataset's share of an epoch from
-  73.6% at `0.0` to 17.5% at `0.4`
+The older `lmvd_pretraining_*` pair is built from a 275-volume list that predates most of `data/`.
+Superseded by the `lmd_*` configs; kept because published runs used them.
 
-## The `lmd_*` configs (2026-08-24): everything in `data/`, filtered by size
+## Pretraining set
 
-The `lmvd_*` configs above are built from `source/lmvd_pretraining_source.yaml`, a 275-volume list
-that predates much of `data/`. The `lmd_*` configs are built from `source/lmd_all_source.yaml`,
-which is a census of **all 440 `.zarr` stores actually present**, and select from it by a size floor
-rather than by a hand-maintained list.
+**97 volumes, 14.3 T level-0 voxels** — every volume in `data/` at or above 1 G voxels that miao can
+load. Both variants hold the same volumes; only the ladder differs.
 
-| file | purpose | volumes |
+- Samples: `(1, 1, 256, 256, 256)` or `(3, 1, 256, 256, 256)`, float32 in `[0, 1]`, std ~0.24.
+- Ladder overrides: **0** single-scale, **31** multi-scale (median coarsest rung 22 nm against the
+  32 nm default). The 1 G floor is what keeps this small — the `lmvd_` configs needed 137 and 224.
+- Sampling at `size_weighting_exponent = 0.4`: volume ESS 48 of 97, largest volume 4.9% of an epoch.
+
+Excluded, largest first:
+
+| what | cost | why |
 | --- | --- | --- |
-| `lmd_pretraining_singlescale_min1Gvox_patch256_sizeexp0.4.yaml` | 8 nm — SimMIM / DINOv3 | 104 |
-| `lmd_pretraining_multiscale_min1Gvox_patch256_sizeexp0.4.yaml` | 8/16/32 nm — MAE / MUViT | 104 |
-| `source/lmd_all_source.yaml` | superset: all 440 stores (generator input) | 440 |
-| `source/data_census.csv` | per-store shape / dtype / voxel size / labels | 440 |
-| `generators/census_data_tree.py` | metadata-only census of `data/` -> the CSV | — |
-| `generators/make_source.py` | CSV -> `source/lmd_all_source.yaml` | — |
+| 2 `tczyx` ExM volumes | 35.4 T | miao cannot map a singleton OME time axis |
+| 7 CellMap datasets | 2.60 T | not finished ingesting (see below) |
+| 120 multi-channel stores | small | non-singleton `C` breaks `default_collate` |
+| 264 stores under the floor | 0.08% | too small to hold a 256³ patch usefully |
 
-    python generators/build_configs.py --source source/lmd_all_source.yaml \
-        --min-voxels 1e9 --prefix lmd_pretraining --variant all
+The two `tczyx` volumes are the single biggest win available: they are real data (78% / 59%
+non-zero) and dropping their length-1 `t` axis would take the corpus from 14.3 T to 49.7 T. See
+[NOTES.md](NOTES.md).
 
-`--source`, `--windows`, `--min-voxels` and `--prefix` all default to the values that reproduce the
-two original `lmvd_*` configs byte-for-byte, so adding them renamed and changed nothing;
-`--check` still passes on both.
+## Instance-segmentation eval set
 
-### What the size floor buys
-
-**104 volumes, 16.9 T level-0 voxels** (both variants; the size floor decides membership, the
-ladder does not). The size floor itself is nearly free: of the 440 stores in
-`data/`, the 328 below 1 G voxels hold 0.08% of the corpus between them. The 106 shipped are what
-survives *after* the multi-channel and axis gates as well — in particular the two `tczyx`
-mirrorscope volumes, which alone hold 35.4 T (67% of everything above the floor) and are described
-under "Two data-side defects" below. Making those two loadable would take the set from 16.9 T to
-52.3 T.
-
-The floor is not mainly a size decision, though:
-
-- **Zero per-volume `resolutions` overrides** in the single-scale variant and **32** in the
-  multi-scale one, against 137 and 224 for the corresponding `lmvd_` configs. Those overrides existed because the small crops cannot hold a 256^3
-  patch at 8 nm, so the generator shifted their ladders finer and upsampled heavily. Every volume
-  above 1 G voxels fits natively, so that whole mechanism goes unused.
-- **Sampling spreads out.** Volume ESS 52.8 of 106, top volume 4.3% of an epoch. The old config
-  sent 17.5% of every epoch to one parent dataset at the same `size_weighting_exponent`, because
-  198 of its 275 entries were crops of a single dataset holding 0.19% of the content.
-- 96 of 106 volumes read pyramid level 0; 8 read level 1 and 2 read level 2.
-
-Validated by construction, not by inspection: all 104 build in miao 0.3.0, and a sample returns
-`(1, 1, 256, 256, 256)` float32 in `[0, 1]` with std 0.240 (single-scale) or `(3, 1, 256, 256, 256)`
-with std 0.234 (multi-scale). The multi-scale overrides are modest: median coarsest rung 22 nm
-against the 32 nm default, median finest 5.5 nm against 8 nm.
-
-### Multi-channel volumes are now excluded by measurement
-
-`build_configs.py` used to drop 3-channel volumes via a hand-listed `DROP_CHANNEL` set. It now
-reads the channel count from OME metadata (`volume_metrics`), because a source widened to all of
-`data/` brings in stores nobody enumerated. This independently reproduces the old 5-entry list
-**and** catches **115 two-channel `lm-zebrafish-*` stores** it never covered. Same defect either
-way: a non-singleton channel axis returns `(L, C, ...)`, ~10% of batches mix widths, and training
-dies at a random early step inside `default_collate` pointing at the collate function rather than
-at the config.
-
-### Intensity windows: 24 -> 43
-
-The 1 G floor admits 19 non-`uint8` volumes that had no window. They were derived with the
-committed method (`generators/derive_windows.py`, exact integer bincount over 150 seeded,
-chunk-aligned 128^3 level-0 blocks, `[p0.1, p99.9]`) and appended as "batch 2". Every non-`uint8`
-volume in the config now has one; the generator still refuses to emit if that is ever untrue.
-
-### Two data-side defects found by the census, not fixed here
-
-**1. The two largest volumes in the corpus are unusable, for a one-line metadata reason.**
-
-    exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe        28.7 T voxels
-    exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central   6.7 T voxels
-
-Both are stored `tczyx` with singleton `t` and `c`. `miao.axes.SPATIAL_CHARS` is `set("xyzt")`, so
-the length-1 time axis is treated as a fourth *spatial* axis and `compute_permutation` refuses it
-against an `xyz` `output_axes`:
-
-    ValueError: input_axes 'xyz' and output_axes 'tzyx' must contain the same set of axis characters
-
-`VolumeConfig` has no axes override, so no config can work around it. These two hold 35.4 T voxels — **67% of everything above the
-1 G floor**, against 17.2 T for the 106 volumes actually shipped — and they are real data, not
-padding: measured 77.6% and 58.5% non-zero at their coarsest pyramid level. Making them loadable
-would take the pretraining set from 16.9 T to 52.3 T, a 3.1x increase. That is a write to shared data and is left to whoever owns it.
-
-**2. Four CellMap stores have a clobbered root `multiscales`.**
-
-    em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol
-    em-human-CellMap-jrc-hela-2/crop-001_fullvol
-    em-human-CellMap-jrc-hela-3/crop-001_fullvol
-    em-various-CellMap-jrc-cos7-1b/crop-001_fullvol
-
-Their root group's `multiscales` was overwritten by a temporary label write: it is named
-`"<label>.tmp"`, carries a single dataset pointing at `labels/<something>/s0`, and that array does
-not exist. The raw pyramid is intact under `raw/` with its own metadata, and miao reads that, so
-all four load and are in the config — but the root group is corrupt and should be repaired.
-
-## The instance-segmentation eval set
-
-`evals/v1/instance_seg/` — 8 volumes, 15.8 G level-0 voxels, in two variants generated by
-`generators/build_eval_config.py` from two measured inputs:
-
-| file | ladder | for |
-| --- | --- | --- |
-| `lmd_instance_seg_eval_singlescale_patch256.yaml` | 8 nm | SimMIM / DINOv3 |
-| `lmd_instance_seg_eval_multiscale_patch256.yaml` | 8/16/32 nm | MAE / MUViT |
-
-**`instance_seg/`, not `neuron_instance_seg/`.** The selection criterion is a *cell* instance label
-(`*_gt-cell-*`, `proofread-cell-*`), not a neuron-specific one. Every volume that currently passes
-happens to be neural tissue, but two rejected candidates (`jrc-cos7-1b`, `jrc-mus-nacc-1`) are not,
-and they were rejected for being semantic whole-cell masks rather than for their cell type — so the
-narrower name would become wrong the first time a non-neuronal volume qualifies. chend's
-hand-written drafts stay under `evals/v1/neuron_instance_seg/`.
-
-Inputs:
-
-| file | produced by | what it holds |
-| --- | --- | --- |
-| `source/gt_regions.json` | `generators/measure_gt_regions.py` | non-zero extent + density of each candidate label, whole volume |
-| `source/gt_subboxes.json` | `generators/measure_gt_subboxes.py` | the same for centred sub-boxes of volumes too big to score whole |
-
-    python generators/build_eval_config.py --variant all           # write both
-    python generators/build_eval_config.py --variant all --check   # verify, write nothing
-
-### What is in it
+**8 volumes, 15.8 G voxels** — cell/neuron instance GT across 3 modalities, 4 specimens, 6–40 nm
+voxels. ~1.5 h wall-clock in parallel, ~2.5 h serially.
 
 | volume | modality | G vox | GT density | instances |
 | --- | --- | ---: | ---: | ---: |
-| `kasthuri15_ac3` | mouse cortex ATUM-ssTEM 6x6x29 nm | 0.105 | 92.4% | 333 |
-| `kasthuri15_ac4` | mouse cortex ATUM-ssTEM 6x6x29 nm | 0.105 | 89.8% | 400 |
-| `zebrafish_fish2_quadcube1` | zebrafish brain EM 8x8x7.5 nm | 5.456 | 58.5% | 5,363 |
-| `zebrafish_fish2_doublecube1` | zebrafish brain EM 8x8x7.5 nm | 8.448 | 48.9% | 11,690 |
-| `liconn_mouse_dg` | mouse DG LICONN ExM ~10x10x25 nm | 0.044 | 62.7% | 141 |
-| `liconn_mouse_hippocampus` | mouse CA1 LICONN ExM ~10x10x25 nm | 0.044 | 55.7% | 266 |
-| `hemibrain_ellipsoid_body` | Drosophila EM 8 nm isotropic | 1.074 | 97.2% | 4,186 |
-| `liconn_expid82` | mouse LICONN ExM, dense agglomerated | 0.560 | 57.5% | 5,839 |
+| `kasthuri15_ac3` / `_ac4` | mouse cortex ssTEM 6×6×29 nm | 0.105 ea | 92% / 89% | 333 / 400 |
+| `zebrafish_fish2_quadcube1` | zebrafish brain EM 8×8×7.5 nm | 5.46 | 58% | 5,363 |
+| `zebrafish_fish2_doublecube1` | zebrafish brain EM 8×8×7.5 nm | 8.45 | 49% | 11,690 |
+| `liconn_mouse_dg` | mouse DG ExM ~10×10×25 nm | 0.044 | 63% | 141 |
+| `liconn_mouse_hippocampus` | mouse CA1 ExM ~10×10×25 nm | 0.044 | 56% | 266 |
+| `hemibrain_ellipsoid_body` | Drosophila EM 8 nm iso | 1.07 | 97% | 4,186 |
+| `liconn_expid82` | mouse ExM, dense agglomerated | 0.56 | 58% | 5,839 |
 
-Three modalities (ssTEM, block-face/FIB EM, expansion microscopy), four specimens, 6-40 nm voxels.
-An eval that is all one preparation cannot tell a model that generalises from one that has
-memorised a stain.
+Three things to get right when scoring:
 
-**Runtime.** Whole-volume affinity prediction at patch 256 / stride 128 runs roughly 1-2 h per
-12 G voxels on one H100, plus CPU segmentation and scoring. Volumes are independent, so the set is
-~1.5 h wall-clock run in parallel (largest entry 8.4 G) and ~2.5 h serially. `BUDGET_GVOX = 25.0`
-in the generator is what holds that.
+- **Score rung 0.** A multi-scale eval returns `label (3, X, Y, Z)` — one label *per scale*, not one
+  shared label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger
+  physical extent and are context, not targets.
+- **Don't drop the `bounding_box`.** Every entry has one, measured from the label's non-zero extent.
+  It isn't a speed crop: LICONN DG and hippocampus have **0% GT** in their own central 256³ block,
+  so without the box the eval scores unannotated space as background and returns a plausible number
+  that means nothing.
+- **nERL is not comparable across extents.** Same model, same data: 0.30 whole-cube vs 0.42 on a
+  512³ block. Compare only like-for-like regions.
 
-### Why the multi-scale variant needs per-volume ladder overrides
+The multi-scale variant needs ladder overrides on 6 of 8 volumes, because `bounding_box` must
+contain the *coarsest* window and most annotated regions are thinner than 256 × 32 nm. Both variants
+therefore keep the same 8 volumes — an eval whose membership depends on the ladder cannot compare
+models across ladders — at the cost of some interpolated context. The overrides are named in the
+generated file's header.
 
-Both variants hold the **same 8 volumes**, deliberately: an eval whose membership depends on the
-model's scale ladder cannot compare a MUViT against a DINOv3. Holding the list fixed costs
-per-volume ladder overrides on 6 of the 8, and that is worth understanding before reading a
-multi-scale number.
-
-`bounding_box` must contain the **coarsest** window's read extent, not just the patch centre. At
-patch 256 the default 8/16/32 ladder therefore demands 8192 nm on every axis, and most annotated
-regions are thinner than that. Generated without overrides, the multi-scale eval keeps **2 of 8
-volumes** — only the two zebrafish crops:
-
-    kasthuri15_ac3/ac4        100 z-slices x 29 nm = 2900 nm thick
-    liconn_mouse_dg           ~4.8 um box
-    liconn_mouse_hippocampus  ~4.8 um box
-    hemibrain_ellipsoid_body  1024 x 8 nm = 8192 nm -- fails the 1.25x margin by 4 voxels
-    liconn_expid82            534 z-voxels
-
-Those are facts about the specimens, not about the config. So the generator shifts each such
-volume's ladder finer until its box can hold it, exactly as `build_configs.py` does for pretraining:
-
-    kasthuri15_ac3/ac4          [2.62,  5.24, 10.49] nm
-    liconn_mouse_dg / hippo     [4.10,  8.19, 16.38] nm
-    hemibrain / liconn_expid82  [6.40, 12.80, 25.60] nm
-
-Each shifted volume therefore sees less physical context than 8/16/32 implies, and its finest rung
-sits below the stored voxel size — Kasthuri's 2.62 nm rung against 6x6x29 nm data is heavy
-interpolation in z. The header of the generated file names every override, so this is visible
-rather than implied.
-
-**The label is per-scale, not shared.** A 3-scale eval returns `img (3, 1, 256, 256, 256)` and
-`label (3, 256, 256, 256)`. Score **rung 0**, the finest — the one whose geometry matches the
-single-scale eval and the stored GT. The coarser rungs cover a larger physical extent (which is why
-the per-patch instance count rises from ~102 to ~1526 on zebrafish) and are context for the model,
-not targets. Scoring rung 2 by accident would measure a different task on a different extent, and
-nERL is not comparable across extents.
-
-### Every entry carries a measured `bounding_box`, and it is not an optimisation
-
-Several volumes annotate an offset sub-box rather than the whole crop. Measured GT foreground
-inside the volume's own **central 256^3 block**:
-
-    exm-mouse-liconn-cortex/crop-001         26.0%
-    exm-mouse-liconn-DG/crop-001              0.0%     <- annotation is elsewhere entirely
-    exm-mouse-liconn-hippocampus/crop-001     0.0%     <- annotation is elsewhere entirely
-
-The hippocampus box recovered here, `[[496, 976], [496, 976], [44, 236]]`, independently reproduces
-the offset `[496, 495, 44]` recorded by hand in `mouse_liconn.yaml`. Naming those volumes without a
-box would fill the eval with unannotated space scored as background and return a plausible-looking
-number that measures almost nothing.
-
-Boxes are in **image level-0 voxels, xyz order**, per `VolumeConfig.bounding_box`. Two coordinate
-traps cost a rewrite and are worth stating: the label-level to image-level-0 ratio must come from
-the **shapes**, not from the OME `scale` transforms (some label groups carry a level-0 scale equal
-to the level being read, which silently yields ratio 1.0 and a box 2-4x too small); and a label's
-axis order is often `zyx` while the config asks for `lcxyz`, so the box must be permuted, not
-relabelled.
-
-### What was excluded, and why
-
-The generator applies three gates and records every rejection in the config header.
-
-- **`microns_minnie65`** — excluded by the *delivered-instances* gate, and the reason is a miao
-  bug rather than anything wrong with the data. Read straight from the store, an eval-sized level-0
-  window holds **50-120 distinct ids**; the patch miao returns holds **1**. miao resamples labels
-  through a **float32** path and casts back, so the tensor is `torch.int64` and looks fine while the
-  values are already merged. float32 represents integers exactly only to 2**24; MICrONS ids are
-  ~8.6e17 and share their leading 9 digits, so all of them land on `864691128455135232`. Verified
-  independently of miao:
-
-      np.array([864691135975739203, 864691136008422572, 864691135616769129], dtype=np.int64) \
-        .astype(np.float32).astype(np.int64)
-      -> [864691128455135232, 864691128455135232, 864691128455135232]
-
-  The trigger is the conjunction of *labels need resampling* (any anisotropic volume at an isotropic
-  target) and *ids > 2**24*. Kasthuri15 also resamples and is unharmed only because its ids are
-  <= 582. **A dtype check cannot detect this**, which is why `build_eval_config.py` counts distinct
-  ids in patches miao actually returns (`MIN_INSTANCES`) rather than trusting construction. Fixing
-  it means nearest-neighbour label resampling in an integer dtype, or remapping ids to a dense small
-  range on export; until then no 64-bit-id volume can be evaluated through miao.
-- **`liconn_mouse_cortex`** — 10.8% GT density inside its own box, below the 30% floor. Its box
-  spans 58% of the volume but the annotation within it is diffuse, unlike DG and hippocampus which
-  are genuinely dense inside tight offset boxes.
-- **`FlyID10`** — 1.7% dense: a handful of traced neurons in a large box, not a dense segmentation.
-  It is the corpus's best *inter-annotator agreement* resource (three independent annotators plus a
-  combined label) and remains useful for that; it is not a dense instance benchmark. Its exclusion
-  is why the Drosophila slot is filled by a hemibrain sub-box instead.
-- **CellMap `*_whole_cell_mask`** — a semantic mask, not instances: `jrc-cos7-1b` carries exactly
-  **one** label over 99.2% of the volume. The name reads like instance GT and is not.
-- **`auto_pred-cell-*` labels** — model output. Scoring against them measures agreement with
-  another segmentation, not with an annotator.
-- **Hydra (3 crops), hemibrain crop-002/crop-003** — 190-1331 G voxels each; affordable only as
-  sub-boxes, and their specimens are already represented or out of budget.
-
-### Relationship to the hand-written drafts alongside it
-
-`ac3_ac4_mouse_atum.yaml`, `flyliconn_flyid10_exm.yaml` and `mouse_liconn.yaml` are earlier drafts
-and were the starting point for the volume list here. They are **not loadable by miao 0.3.0**: they
-carry `task`, `label_class`, `metric` and per-volume `split` keys, and 0.3.0 sets `extra="forbid"`
-on its config models, so those raise rather than being ignored. They also name volumes without
-bounding boxes, which for DG and hippocampus means sampling almost entirely unannotated space. They
-are kept for their provenance notes (annotator names, expansion factors, citations), which are not
-reproduced in the generated file.
+`evals/v1/neuron_instance_seg/` holds three earlier hand-written drafts. They do **not** load under
+miao 0.3.0 (`task` / `metric` / `split` keys against `extra="forbid"`) and carry no bounding boxes.
+Kept for their provenance notes only.
 
 ## Regenerating
 
-The two configs are generated. Do not edit them by hand. To regenerate or build new configs:
-
 ```bash
-python generators/build_configs.py                        # both, at the defaults
-python generators/build_configs.py --variant multiscale
-python generators/build_configs.py --patch 128            # -> ..._patch128_sizeexp0.4.yaml
-python generators/build_configs.py --size-weighting-exponent 0.5   # -> ..._sizeexp0.5.yaml
-python generators/build_configs.py --check                # verify only, writes nothing
+# refresh the census of data/, then both pretraining variants
+python generators/census_data_tree.py
+python generators/make_source.py
+python generators/build_configs.py --variant all \
+    --source source/lmd_all_source.yaml --min-voxels 1e9 --prefix lmd_pretraining
+
+# both eval variants
+python generators/build_eval_config.py --variant all
+
+# verify committed files still match their generators; writes nothing, non-zero exit on drift
+python generators/build_configs.py --check
+python generators/build_eval_config.py --variant all --check
 ```
 
-Every generated file carries a provenance header naming its generator, the sha256 of both inputs,
-and the miao version used:
+Re-run `--check` after every miao upgrade: ladders and overrides are decided by *constructing* each
+volume, so a change in miao's level selection changes the correct output. This is not a text
+transform.
 
-```
-# generator     generators/build_configs.py  sha256:...
-# source        source/lmvd_pretraining_source.yaml  sha256:...
-# windows       source/normalize_windows.yaml  sha256:...
-# miao          0.3.0
-```
+Run these as cluster jobs, not in an interactive session — they open every volume in the corpus.
 
-`--check` regenerates in memory and compares parsed content, so formatting churn is not a failure
-but real drift is. It exits non-zero on mismatch.
+## Before you extend this
 
-`--check` compares against the filename implied by the flags that are passed, so a repo holding several
-variants is checked one at a time.
+- **`data/` is not stable.** It went 440 → 492 stores in two hours while these configs were being
+  built, and a config generated mid-way acquired a dangling path. Regenerate and `--check` before
+  trusting a stale config.
+- **CellMap is allowlisted.** Only `jrc-hela-2`, `jrc-hela-3`, `jrc-cos7-1a`, `jrc-cos7-1b`,
+  `jrc-macrophage-2`, `jrc-mus-nacc-1` are ingested. Update `CELLMAP_READY` in
+  `generators/build_configs.py` by **asking the data owners** — presence on disk does not mean
+  finished. Adding the remaining seven recovers 2.60 T.
+- **Non-`uint8` volumes need an intensity window.** miao's default divides by the dtype maximum,
+  which crushes a 16-bit container holding 9–13 bits by ~100×. The generator refuses to emit
+  without one; derive with `generators/derive_windows.py` and append to
+  `source/normalize_windows.yaml` (43 entries).
+- **Check delivered instances, not the label dtype.** miao resamples labels through float32, so
+  64-bit segment ids collapse. MICrONS minnie65 returns **1** instance per patch where the store has
+  50–120, while the tensor is still `int64`. `build_eval_config.py` gates on distinct ids in patches
+  miao actually returns.
+- **Read cost is concentrated.** Three z-anisotropic volumes are ~9% of an epoch but half the bytes
+  read, and one needs ~10 GB per dataloader worker. Size the LSF reservation for
+  `num_workers × ~10 GB`, or exclude them.
+- Use `multiprocessing_context="forkserver"` or `"spawn"`: a fork-based DataLoader aborts, because
+  `VolumeDataset.__init__` opens tensorstore handles.
 
-Re-run `--check` after every miao upgrade. The per-volume `resolutions` overrides are decided by
-actually constructing each volume, so a change in miao's level selection or centre bounds changes
-the correct output. This is not a static text transform.
+## Where the detail is
 
-## Normalization windows
+- **Generated config headers** — per-volume provenance, every override, and every rejection with its
+  cause. Usually the fastest answer to "why isn't volume X in here?".
+- **Generator docstrings** in `generators/` — the rules and the traps behind each one.
+- **[NOTES.md](NOTES.md)** — measurements, corpus defects found, and the reasoning record.
 
-`source/normalize_windows.yaml` is a per-volume registry, not a per-config artifact. A window is
-a property of a volume's stored intensity distribution (percentiles of raw level-0 ADU) and does
-not depend on `patch_size`, `resolutions`, or the scale ladder. That is why the same 24 entries
-serve both configs unchanged, and why they survived the move from 128³ to 256³ patches untouched.
-
-For a different config you extend it, never recompute it:
-
-- a config using a subset of these volumes needs no change; unlisted entries are simply unused
-- `uint8` volumes never need an entry (`miao`'s default `/255` is correct for them)
-- only volumes that are non-`uint8` and absent from the registry need work
-
-It currently covers 24 volumes: the non-`uint8` members of the 275 in the source config. `data/`
-currently holds 399 `.zarr` stores, so most of the corpus is uncovered (including the 5 dropped 3-channel
-volumes), all `uint16`, which would need windows if re-exported single-channel and added back.
-
-`build_configs.py` refuses to generate if a kept volume is non-`uint8` and has no window, rather
-than silently emitting one that miao would divide by 65535. To satisfy it:
-
-```bash
-python generators/derive_windows.py --config lmvd_pretraining_multiscale_patch256_sizeexp0.4.yaml \
-    >> source/normalize_windows.yaml
-```
-
-This samples seeded, chunk-aligned 256³ level-0 blocks, builds an exact integer histogram, and emits
-`[p0.1, p99.9]`. Re-deriving a committed window reproduces it to within a few percent of window
-width (except the C. elegans `int16` volume, whose upper percentile lands in bright stripe
-artefacts and moves by tens of percent between runs). Raise `--blocks` for a tighter estimate.
-
-## Validated against
-
-`miao-v0.3.0` (`55730f4`). These configs are coupled to a miao version (see the `exp_factor`
-change below for why). `v0.3.0` is the first release that (a) applies the group-level outer transform
-automatically, (b) ships `size_weighting_exponent`, and (c) sets `extra="forbid"` on the config
-models, so unknown or removed keys raise instead of being silently dropped.
-
-These configs will not work meaningfully on miao < 0.3.0.
-
-## Changes from the original config (`9b27e8d`)
-
-The original did not construct (`VolumeDataset.__init__` raised on the 11th volume).
-
-### 1. `exp_factor` removed from all 33 ExM volumes
-
-The zarrs already encode the expansion in their OME-NGFF multiscale-level (group)
-`coordinateTransformations` scale, which equals exactly `1/exp_factor` on every spatial axis of all
-33 volumes. `miao` applies that automatically as of v0.3.0, so also setting `exp_factor` would apply the
-expansion **twice**:
-
-```
-exm-mouse-liconn-ExPID124/crop-001, exp_factor 15.44
-  dataset scale [149.9, 149.9, 400.0] x outer scale [0.06476684, ...]
-    -> 9.7085 nm                                  <- correct, from metadata alone
-  then exp_factor divides again -> 0.6288 nm      <- 15.44x too fine
-```
-
-### 2. Five 3-channel volumes dropped
-
-`exm-mouse-liconn-ExPID71-synapse-*` (2 crops) and `ExPID72-synapse-*` (3 crops) are stored `czyx`
-with `C=3`, so they return `(L, 3, ...)` while everything else returns `(L, 1, ...)`:
-
-```
-RuntimeError: stack expects each tensor to be equal size,
-  but got [3, 1, 256, 256, 256] at entry 0 and [3, 3, 256, 256, 256] at entry 1
-```
-
-~10% of batches would mix them, so training dies at a random early step with an error pointing at
-the collate function rather than the config. The channels are unrelated stains (GFAP / CnX43 /
-pan-protein and RIM1/2 / Homer1 / pan-protein), not color, so they cannot be averaged.
-`output_axes: lxyz` does not help (`miao` squeezes the channel axis only when singleton). Re-exporting
-the pan-protein channel as single-channel zarrs would bring them back.
-
-### 3. Per-volume `resolutions` overrides for undersized volumes
-
-The coarsest rung needs `patch_size × coarsest_resolution` nm of extent on every axis: at 256³
-and 32 nm that is 8192 nm. Volumes below that raise `no valid sampling region`.
-
-Each such volume gets a ladder that keeps 1:2:4 octave spacing but is shifted finer until the patch
-fits with room to move: `[r/4, r/2, r]` for the largest feasible `r`, with a 1.25× margin so no
-volume is left with a single valid patch centre.
-
-- multi-scale: **224** overrides
-- single-scale: **137** overrides
-
-Doubling the patch does not drop any volume here: the generator shifts ladders finer rather than
-discarding. The cost shows up as read volume and interpolation instead (see Known issues below).
-
-Affected volumes: `em-drosophila-flyem-cns-mito-gt-v6`, `em-zebrafish-fish1`, `em-mouse-Kasthuri15`.
-
-### 4. Per-volume `normalize_min` / `normalize_max` for 24 volumes
-
-`miao`'s default divides integer images by `iinfo(dtype).max`. The 245 `uint8` volumes land correctly
-in `[0, 1]`; the 23 `uint16` and 1 `int16` volumes hold ~9–13 bits of signal in a 16-bit container,
-so dividing by 65535 crushes them. Measured: median per-patch std **0.0020** vs **0.2405** for
-`uint8`, a **122×** contrast gap, with the ExM half of the corpus arriving effectively black.
-
-Windows are `[p0.1, p99.9]` of raw stored ADU from exact integer histograms over 206–528 M level-0
-voxels per volume. The gap closes to **2.9×**, and the residual is real biology: ExM is 89–95%
-background by voxel count.
-
-`p99.9` saturates ~1% of above-background structure (worst case: 2.1%). `p99.5` would saturate 6.2%
-and `p99` 12.3%, flattening a fifth of the puncta the experiment exists to capture. The clipped
-voxels are not hot pixels. 89–99% sit in connected components of ≥27 voxels, so the interiors of
-the brightest puncta do flatten. Fine for SSL texture, but wrong if a downstream task quantifies punctum
-brightness, where `p99.99` would be needed.
-
-`em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001` is the only `int16`
-volume and the largest in the corpus. Its tissue is entirely negative (background mode −1048) and the
-unclamped dtype-max path emitted negative values. Its window also excludes an isolated fill-value
-spike at exactly 0. Its `normalize_max` is the one unstable window (re-derivations give 551 / 652 /
-223).
-
-### 5. `em-mouse-Kasthuri15-ac3ac4-cortex/crop-004_ac4val_20slices` dropped (multi-scale only)
-
-20 z-slices × 29 nm = 580 nm. Retained in the single-scale config, where it still needs a heavy
-override.
-
-## `size_weighting_exponent`
-
-Both shipped configs set `0.4`, and it appears in their filenames. `miao` draws a volume with probability ∝ `weight * size ** exponent`, where
-`size` is the number of distinct stored voxels the sampler can reach. `size` is automatically computed by `miao`.
-
-At the default `0.0` the draw is uniform, sending **~73%** of every epoch to the
-`em-drosophila-flyem-cns-mito-gt-v6` crops, which hold **0.19%** of the corpus content.
-
-| exponent | volume ESS | parent ESS (of 44) | top parent |
-| --- | --- | --- | --- |
-| 0.0 | 269.0 | 4.3 | 73.6% |
-| 0.3 | 135.0 | 17.2 | 30.3% |
-| **0.4** | **82.4** | **20.2** | **17.5%** |
-| 0.5 | 52.6 | 20.1 | 13.7% |
-
-## Known issues, not fixed here
-
-- Read cost at 256³ is dominated by three volumes (see below).
-- Interpolated detail is substantial at 256³: 192 of 269 multi-scale volumes have a finest rung
-  below 4 nm on data stored at 8 nm (median finest 1.60 nm), i.e. ≥2× upsampling per axis. Doubling
-  the patch halved the ladders. If that is not wanted, the alternative is dropping small volumes
-  rather than shifting their ladders finer.
-- `cache_bytes` is per DataLoader worker, not global. At 1 GiB and 8 workers that is ~8 GiB
-  before transients. A measured A/B at 128³ (128 MiB + `file_io_concurrency: 16` +
-  `MALLOC_ARENA_MAX=2`) gave 3× smaller RSS and ~10% more throughput.
-- A fork-based DataLoader aborts: `VolumeDataset.__init__` opens tensorstore handles. Use
-  `multiprocessing_context="forkserver"` or `"spawn"`.
-- A few volumes carry 12–22% exact-zero padding: `bounding_box` is the right tool and is unset.
-- `exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_raw` is near-blank
-  relative to its same-prep sibling. Consider dropping or re-exporting.
-
-## Read cost, and three volumes worth revisiting
-
-At `patch 256³` the multi-scale config reads an expected 161 M voxels per sample, ~8× the 128³
-figure. That cost is not spread evenly:
-
-| read / sample | share of epoch | levels read | pyramid levels | level-0 voxel (nm) | volume |
-| --- | --- | --- | --- | --- | --- |
-| 1192 M | 2.80% | `[0, 0, 0]` | 8 | `[4.0, 4.0, 33.0]` | `em-human-H01-cortex/crop-001` |
-| 759 M | 3.07% | `[0, 0, 0]` | 7 | `[4.3, 4.3, 45.0]` | `em-drosophila-FANC-vnc/crop-002` |
-| 759 M | 3.07% | `[0, 0, 0]` | 7 | `[4.3, 4.3, 45.0]` | `em-drosophila-FANC-vnc/crop-001` |
-
-Those three are 8.9% of the epoch but 49.6% of all bytes read. Excluding them drops the expected
-read to 89 M voxels/sample, 1.8× cheaper, for 9% less sampling coverage.
-
-The cause is not their size, it's z-anisotropy defeating pyramid selection.
-`_select_level_for_resolution` only accepts a level whose voxel is ≤ the target on every axis, so
-a z voxel of 33 or 45 nm disqualifies every level at the 32 nm target. All three therefore read
-level 0 at all three scale despite having 7–8 levels available. `em-human-H01-cortex/crop-001`
-reads a 1024×1024×250 block for its coarsest rung alone.
-
-Measured cost of one sample from H01 (at 256³): 2.29 s and 9.6 GB peak RSS in the
-worker, versus 0.22 s for a typical crop. That is host RAM in a DataLoader worker, not GPU memory.
-`miao` interpolates down to 256³ on the CPU before the tensor reaches the model.
-
-This will not OOM a well-resourced node (*e.g.* 753 GB; 16 workers all on H01-class volumes would
-be ~154 GB). Two real risks remain:
-
-1. The LSF reservation, not the node. LSF kills at `MEMLIMIT` regardless of free memory. Reserve
-   for `num_workers × ~10 GB` plus the trainer, or exclude these three.
-2. I/O throughput. 161 MB/sample at ~600 MB/s sustained from `/groups` implies roughly 4
-   samples/s, which may starve 8×H200. This estimate is extrapolated from a 128³ measurement and has
-   not been re-measured at 256³ under a multi-worker load.
-
-Three ways to revisit, in increasing order of value:
-
-- drop the three volumes from the config (cheapest, loses 9% of sampling coverage)
-- lower `--patch` for the multi-scale variant only, keeping 256³ for single-scale
-- add coarser pyramid levels to H01 and the two FANC crops (data-side; but fixes the cause rather
-  than the symptom, and helps every future config)
-
-## Provenance
-
-`lmvd_pretraining.yaml` at commit `9b27e8d` is the original as received; it is also kept as
-`source/lmvd_pretraining_source.yaml`. Everything after that is documented above and reproducible
-from `generators/`.
+Validated against **miao 0.3.0**. These configs will not work meaningfully on miao < 0.3.0.

@@ -4,7 +4,7 @@
 #   python generators/build_eval_config.py --variant singlescale --patch 256
 #   python generators/build_eval_config.py --check      # verify, write nothing
 #
-# generator     generators/build_eval_config.py  sha256:3e83cb2bdc8b3410
+# generator     generators/build_eval_config.py  sha256:da16feda329d5432
 # regions       source/gt_regions.json  sha256:8d8326299b996d5f
 # subboxes      source/gt_subboxes.json  sha256:9db03c06f649a343
 # miao          0.3.0
@@ -21,21 +21,21 @@
 # so a config carrying them raises on load rather than being ignored.
 #
 # Contents:
-#   kasthuri15_ac3                 0.105 G   92.4% GT      333 instances  ~82 per patch
+#   kasthuri15_ac3                 0.105 G   92.4% GT      333 instances  ~66 per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
-#   kasthuri15_ac4                 0.105 G   89.8% GT      400 instances  ~83 per patch
+#   kasthuri15_ac4                 0.105 G   89.8% GT      400 instances  ~77 per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. Second Kasthuri block.
-#   zebrafish_fish2_quadcube1      5.456 G   58.5% GT    5,363 instances  ~84 per patch
+#   zebrafish_fish2_quadcube1      5.456 G   58.5% GT    5,363 instances  ~100 per patch
 #     zebrafish brain EM, 8x8x7.5 nm, near-isotropic.
-#   zebrafish_fish2_doublecube1    8.448 G   48.9% GT   11,690 instances  ~116 per patch
+#   zebrafish_fish2_doublecube1    8.448 G   48.9% GT   11,690 instances  ~114 per patch
 #     zebrafish brain EM, 8x8x7.5 nm. Densest instance count.
-#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~33 per patch
+#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~28 per patch
 #     mouse dentate gyrus LICONN ExM. Annotation is an offset sub-box.
-#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~35 per patch
+#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~33 per patch
 #     mouse hippocampus CA1 LICONN ExM. Annotation is an offset sub-box.
-#   hemibrain_ellipsoid_body       1.074 G   97.2% GT    4,186 instances  ~130 per patch
+#   hemibrain_ellipsoid_body       1.074 G   97.2% GT    4,186 instances  ~159 per patch
 #     Drosophila central brain EM, 8 nm isotropic. The corpus is Drosophila-heavy for pretraining, and this is the only Drosophila instance GT dense enough to score.
-#   liconn_expid82                 0.560 G   57.5% GT    5,839 instances  ~51 per patch
+#   liconn_expid82                 0.560 G   57.5% GT    5,839 instances  ~40 per patch
 #     mouse LICONN ExM at connectomic scale, dense agglomerated GT.
 #
 # Excluded by the generator's own gates:

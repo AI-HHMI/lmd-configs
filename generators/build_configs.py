@@ -40,6 +40,7 @@ import contextlib
 import hashlib
 import io
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -65,6 +66,34 @@ DROP_CHANNEL = {
 # 20 z-slices x 29 nm = 580 nm. Cannot hold an isotropic patch at the multi-scale ladder
 # in any meaningful sense. It does fit at a single scale, so it is kept there.
 DROP_THIN = {"em-mouse-Kasthuri15-ac3ac4-cortex/crop-004_ac4val_20slices"}
+
+# CellMap datasets confirmed ingested and ready to use, 2026-08-24. Everything else under a
+# `*-CellMap-*` parent is mid-ingestion and must not be trained on yet.
+#
+# This gate is not paranoia: presence on disk is NOT evidence of completion. In the two hours these
+# configs were first built, data/ went 440 -> 450 -> 492 stores; three CellMap `crop-001_fullvol`
+# volumes (374 G voxels) were deleted and replaced by 55 small GT crops; and one config generated
+# mid-way acquired a dangling path. A volume can also be complete-looking and wrong -- the four
+# stores whose root `multiscales` was overwritten by a `<label>.tmp` entry all turned out to be
+# either mid-migration or awaiting it, and the only one still standing (jrc-fly-vnc-1) is excluded
+# by this list.
+#
+# Update by asking the data owners, never by looking at the filesystem.
+CELLMAP_READY = frozenset({
+    "jrc-hela-2",
+    "jrc-hela-3",
+    "jrc-cos7-1a",
+    "jrc-cos7-1b",
+    "jrc-macrophage-2",
+    "jrc-mus-nacc-1",
+})
+
+
+def cellmap_id(volume_name: str) -> str | None:
+    """'em-human-CellMap-jrc-hela-2/crop-001' -> 'jrc-hela-2'. None if not a CellMap volume."""
+    parent = volume_name.split("/", 1)[0]
+    return parent.split("CellMap-", 1)[1] if "CellMap-" in parent else None
+
 
 # Search margin. Used both to seed the coarsest resolution and as the step when backing
 # off, so every axis ends strictly wider than the patch and no volume is left with a
@@ -296,6 +325,12 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float,
         # which miao >= 0.3.0 applies itself. Keeping it here would apply it twice.
         vol = {k: v for k, v in src_vol.items() if k != "exp_factor"}
 
+        # Cheap gates before the metadata probe, which opens the store.
+        cm = cellmap_id(vol["name"])
+        if cm is not None and cm not in CELLMAP_READY:
+            dropped.append((vol["name"], f"CellMap dataset {cm!r} not ingested yet"))
+            continue
+
         metrics = volume_metrics(vol)
         if metrics is None:
             dropped.append((vol["name"], "OME metadata unreadable"))
@@ -338,6 +373,21 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float,
             # a silently mis-scaled volume.
             unwindowed.append((vol["name"], dtype))
         kept.append(vol)
+
+    # Typo guard for CELLMAP_READY: a misspelt name drops a whole dataset silently, so say so.
+    # A warning rather than an error, and skipped entirely when the source carries no CellMap
+    # volumes at all -- source/lmvd_pretraining_source.yaml is one such source (it predates the
+    # CellMap ingest), and making this fatal broke `--check` on two configs it has no bearing on.
+    seen_cellmap = {cellmap_id(v["name"]) for v in cfg["volumes"]}
+    seen_cellmap.discard(None)
+    absent = CELLMAP_READY - seen_cellmap
+    if seen_cellmap and absent:
+        warnings.warn(
+            f"CELLMAP_READY names {sorted(absent)} which do not appear in {source.name}. "
+            f"If that is a typo the dataset is being dropped silently. Present: "
+            f"{sorted(seen_cellmap)}",
+            stacklevel=2,
+        )
 
     if unwindowed:
         lines = "\n".join(f"    {n}  ({d})" for n, d in unwindowed)

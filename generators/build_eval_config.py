@@ -57,6 +57,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 REPO = Path(__file__).resolve().parents[1]
 REGIONS = REPO / "source" / "gt_regions.json"
 SUBBOXES = REPO / "source" / "gt_subboxes.json"
@@ -151,6 +152,10 @@ REJECTED = [
      "segmentation, not with an annotator."),
 ]
 
+
+# Shared with build_configs.py so the two cannot drift: only these CellMap datasets are ingested.
+# No entry below is currently CellMap, but ENTRIES is hand-curated and the next addition might be.
+from build_configs import CELLMAP_READY, cellmap_id  # noqa: E402
 
 MARGIN = 1.25   # same as build_configs.py: leave room to move, never a single valid centre
 
@@ -291,6 +296,11 @@ def build(patch: int, variant: str = "singlescale") -> tuple[str, dict]:
         if total_g + rec["gvox"] > BUDGET_GVOX:
             skipped.append((short, f"{rec['gvox']:.1f} G voxels would exceed the "
                                    f"{BUDGET_GVOX:.0f} G budget"))
+            continue
+
+        cm = cellmap_id(key)
+        if cm is not None and cm not in CELLMAP_READY:
+            skipped.append((short, f"CellMap dataset {cm!r} not ingested yet"))
             continue
 
         base = src[key]

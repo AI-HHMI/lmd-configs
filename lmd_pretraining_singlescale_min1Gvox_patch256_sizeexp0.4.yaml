@@ -5,14 +5,14 @@
 # and verify a committed config still matches its generator with:
 #   python generators/build_configs.py --check
 #
-# generator     generators/build_configs.py  sha256:a132c26ef4b213db
+# generator     generators/build_configs.py  sha256:4c6c8fa339ce6ee7
 # source        source/lmd_all_source.yaml  sha256:e70c33293c9c16c2
 # windows       source/normalize_windows.yaml  sha256:c2f51ecdcf0c38e2
 # size floor    1 G level-0 spatial voxels
 # miao          0.3.0
 #
-# 104 volumes, 0 with a per-volume `resolutions` override,
-# 41 with an intensity window, 388 dropped.
+# 97 volumes, 0 with a per-volume `resolutions` override,
+# 41 with an intensity window, 395 dropped.
 # See README.md for what each transformation does and why.
 
 # ---------------------------------------------------------------------------
@@ -32,7 +32,7 @@ samples_per_epoch: 1000
 cache_bytes: 1073741824
 
 # ---------------------------------------------------------------------------
-# Volumes (104). Per-volume keys override the globals above.
+# Volumes (97). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
 - name: em-celegans-funceworm-jrc-20250414/crop-001
@@ -63,14 +63,6 @@ volumes:
   zarr_version: zarr3
   normalize_min: -1473
   normalize_max: 551
-- name: em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol.zarr
-  image_key: raw
-  zarr_version: zarr3
-- name: em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol.zarr
-  image_key: raw
-  zarr_version: zarr3
 - name: em-drosophila-FANC-vnc/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-FANC-vnc/crop-001.zarr
   image_key: raw
@@ -151,20 +143,8 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000.zarr
   image_key: raw
   zarr_version: zarr3
-- name: em-human-CellMap-jrc-jurkat-1/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-jurkat-1/crop-001_fullvol.zarr
-  image_key: raw
-  zarr_version: zarr3
 - name: em-human-CellMap-jrc-macrophage-2/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-macrophage-2/crop-001_fullvol.zarr
-  image_key: raw
-  zarr_version: zarr3
-- name: em-human-CellMap-jrc-sum159-1/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-sum159-1/crop-001_fullvol.zarr
-  image_key: raw
-  zarr_version: zarr3
-- name: em-human-CellMap-jrc-sum159-4/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-sum159-4/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-human-H01-cortex/crop-001
@@ -189,14 +169,6 @@ volumes:
   zarr_version: zarr3
 - name: em-mosquito-bao2025-antennallobe/crop-002_x38748_y49136_z3426
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mosquito-bao2025-antennallobe/crop-002_x38748_y49136_z3426.zarr
-  image_key: raw
-  zarr_version: zarr3
-- name: em-mouse-CellMap-jrc-ctl-id8-1/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-ctl-id8-1/crop-001_fullvol.zarr
-  image_key: raw
-  zarr_version: zarr3
-- name: em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-mouse-CellMap-jrc-mus-nacc-1/crop-001_fullvol
