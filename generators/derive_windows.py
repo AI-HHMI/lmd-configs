@@ -9,7 +9,7 @@ uint8 volumes never need an entry (miao's default /255 is correct for them).
 
 Run this only when `build_configs.py` refuses because a non-uint8 volume has no window.
 
-    python generators/derive_windows.py --config lmvd_pretraining.yaml
+    python generators/derive_windows.py --config lmd_pretraining_singlescale_min1Gvox_patch256_sizeexp0.4.yaml
     python generators/derive_windows.py --volume <name> [--volume <name> ...]
     python generators/derive_windows.py --config <cfg> --blocks 250 >> source/normalize_windows.yaml
 
@@ -136,7 +136,7 @@ def main() -> int:
                     help="config whose volumes to check; derives only the missing ones")
     ap.add_argument("--volume", action="append", default=[],
                     help="volume name from the source config (repeatable)")
-    ap.add_argument("--source", type=Path, default=REPO / "source" / "lmvd_pretraining_source.yaml")
+    ap.add_argument("--source", type=Path, default=REPO / "source" / "lmd_all_source.yaml")
     ap.add_argument("--windows", type=Path, default=REPO / "source" / "normalize_windows.yaml")
     ap.add_argument("--blocks", type=int, default=150, help="128^3 blocks to sample")
     ap.add_argument("--seed", type=int, default=20260813)

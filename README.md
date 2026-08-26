@@ -22,9 +22,6 @@ pretraining variant** — a multi-scale model cannot be run by a single-scale lo
 Filenames encode everything that changes what a model sees:
 `<prefix>_<variant>[_min<N>Gvox]_patch<N>_sizeexp<A>.yaml`.
 
-The older `lmvd_pretraining_*` pair is built from a 275-volume list that predates most of `data/`.
-Superseded by the `lmd_*` configs; kept because published runs used them.
-
 ## Pretraining set
 
 **97 volumes, 14.3 T level-0 voxels:** every volume in `data/` at or above 1 G voxels that miao can
@@ -32,7 +29,8 @@ load. Both variants hold the same volumes; only the ladder differs.
 
 - Samples: `(1, 1, 256, 256, 256)` or `(3, 1, 256, 256, 256)`, float32 in `[0, 1]`, std ~0.24.
 - Ladder overrides: **0** single-scale, **31** multi-scale (median coarsest rung 22 nm against the
-  32 nm default). The 1 G floor is what keeps this small — the `lmvd_` configs needed 137 and 224.
+  32 nm default). The 1 G floor is what keeps this small — without it, 137 and 224 volumes
+  needed one.
 - Sampling at `size_weighting_exponent = 0.4`: volume ESS 48 of 97, largest volume 4.9% of an epoch.
 
 Excluded, largest first:
@@ -115,8 +113,7 @@ appropriate for a cluster job.
 # refresh the census of data/, then both pretraining variants
 python generators/census_data_tree.py
 python generators/make_source.py
-python generators/build_configs.py --variant all \
-    --source source/lmd_all_source.yaml --min-voxels 1e9 --prefix lmd_pretraining
+python generators/build_configs.py --variant all
 
 # both eval variants
 python generators/build_eval_config.py --variant all

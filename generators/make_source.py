@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Emit a miao source config covering every .zarr store under lmd-v0.0.1/data.
 
-A superset, like the existing source/lmvd_pretraining_source.yaml: selection (the >=1e9 voxel
-floor, the 3-channel drop) belongs to the config generator, not here, so one source file can serve
-several configs and a future config can widen the floor without a new census.
+A superset, deliberately: selection (the >=1e9 voxel floor, the 3-channel drop) belongs to the
+config generator, not here, so one source file can serve several configs and a future config can
+widen the floor without a new census.
 """
 import csv, json, sys
 from pathlib import Path
@@ -47,7 +47,8 @@ lines = [
     "# Columns beyond miao's schema (voxels, dtype, labels) are NOT part of the config -- they live",
     "# in the census CSV alongside the generator.",
     "",
-    "# Global settings, carried over verbatim from source/lmvd_pretraining_source.yaml. The",
+    "# Global settings, inherited from the original lmvd source config (removed 2026-08-25;",
+    "# see git history). The",
     "# generator overrides resolutions / patch_size / size_weighting_exponent per variant; the",
     "# rest pass through.",
     "#",

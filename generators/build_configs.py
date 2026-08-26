@@ -3,15 +3,15 @@
 
 Produces both variants from one rule set:
 
-  lmvd_pretraining_multiscale_patch<N>_sizeexp<A>.yaml    8/16/32 nm  — MAE / MUViT
-  lmvd_pretraining_singlescale_patch<N>_sizeexp<A>.yaml   8 nm        — SimMIM / DINOv3
+  lmd_pretraining_multiscale_min1Gvox_patch<N>_sizeexp<A>.yaml    8/16/32 nm  — MAE / MUViT
+  lmd_pretraining_singlescale_min1Gvox_patch<N>_sizeexp<A>.yaml   8 nm        — SimMIM / DINOv3
 
 The filename encodes every setting that changes what a model trains on, so a config can
 be identified without opening it.
 
 Inputs (all repo-relative; nothing outside this repo is read or written):
 
-  source/lmvd_pretraining_source.yaml   the config as received, untouched
+  source/lmd_all_source.yaml            every .zarr store under data/, from make_source.py
   source/normalize_windows.yaml         per-volume intensity windows
 
 The normalize windows are NOT derived here. They come from an exact integer-histogram
@@ -47,7 +47,7 @@ import numpy as np
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
-SOURCE = REPO / "source" / "lmvd_pretraining_source.yaml"
+SOURCE = REPO / "source" / "lmd_all_source.yaml"
 WINDOWS = REPO / "source" / "normalize_windows.yaml"
 
 # --- rules -----------------------------------------------------------------
@@ -134,7 +134,7 @@ GLOBAL_ORDER = [
 
 
 def out_name(variant: str, patch: int, size_exp: float, *,
-             prefix: str = "lmvd_pretraining", min_voxels: int = 0, tag: str = "") -> str:
+             prefix: str = "lmd_pretraining", min_voxels: int = 0, tag: str = "") -> str:
     """Output filename.
 
     Encodes every setting that changes what a model trains on, so that grabbing a config
@@ -392,8 +392,8 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float,
 
     # Typo guard for CELLMAP_READY: a misspelt name drops a whole dataset silently, so say so.
     # A warning rather than an error, and skipped entirely when the source carries no CellMap
-    # volumes at all -- source/lmvd_pretraining_source.yaml is one such source (it predates the
-    # CellMap ingest), and making this fatal broke `--check` on two configs it has no bearing on.
+    # volumes at all -- the retired lmvd source was one such (it predated the CellMap ingest),
+    # and making this fatal broke `--check` on two configs it had no bearing on.
     seen_cellmap = {cellmap_id(v["name"]) for v in cfg["volumes"]}
     seen_cellmap.discard(None)
     absent = CELLMAP_READY - seen_cellmap
@@ -480,11 +480,12 @@ def main() -> int:
                          "`volumes:` list. Use to hold an evaluation set out of pretraining.")
     ap.add_argument("--tag", default="",
                     help="extra token in the output filename, e.g. 'noeval'")
-    ap.add_argument("--min-voxels", type=float, default=0,
-                    help="drop volumes with fewer than this many level-0 spatial voxels "
-                         "(e.g. 1e9). Encoded in the output filename.")
-    ap.add_argument("--prefix", default="lmvd_pretraining",
-                    help="output filename prefix (default lmvd_pretraining)")
+    ap.add_argument("--min-voxels", type=float, default=1e9,
+                    help="drop volumes with fewer than this many level-0 spatial voxels. "
+                         "Encoded in the output filename. The default reproduces the committed "
+                         "configs, so a bare --check validates them.")
+    ap.add_argument("--prefix", default="lmd_pretraining",
+                    help="output filename prefix (default lmd_pretraining)")
     ap.add_argument("--outdir", type=Path, default=REPO)
     ap.add_argument("--check", action="store_true",
                     help="regenerate and compare against the committed files; write nothing")

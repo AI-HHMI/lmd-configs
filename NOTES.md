@@ -10,11 +10,17 @@ reasoning behind them, and the defects found along the way, are not lost.
 Checked out in place at `/groups/miaai/miaai/lmd-v0.0.1/configs`, so paths inside the configs resolve
 against the sibling `data/` directory.
 
+> **The `lmvd_*` configs and `source/lmvd_pretraining_source.yaml` were removed on 2026-08-25**,
+> superseded by the `lmd_*` configs below. Everything about them in this file is kept as the
+> record of how today's configs came to be — the intensity windows, the global settings and the
+> `exp_factor` decision are all inherited from them. Recover any of the files with
+> `git show cc8e9cb:<path>`. Sections describing them are written in the past tense from here on.
+
 | file | purpose | volumes |
 | --- | --- | --- |
-| `lmvd_pretraining_multiscale_patch256_sizeexp0.4.yaml` | multi-scale config: 8/16/32 nm, for MAE / MUViT | 269 |
-| `lmvd_pretraining_singlescale_patch256_sizeexp0.4.yaml` | single-scale config: 8 nm scale, for SimMIM / DINOv3 | 270 |
-| `source/lmvd_pretraining_source.yaml` | the original source config (generator input) | 275 |
+| `lmvd_pretraining_multiscale_patch256_sizeexp0.4.yaml` *(removed)* | multi-scale config: 8/16/32 nm, for MAE / MUViT | 269 |
+| `lmvd_pretraining_singlescale_patch256_sizeexp0.4.yaml` *(removed)* | single-scale config: 8 nm scale, for SimMIM / DINOv3 | 270 |
+| `source/lmvd_pretraining_source.yaml` *(removed)* | the original source config (generator input) | 275 |
 | `source/normalize_windows.yaml` | per-volume intensity windows (generator input) | 24 |
 | `generators/build_configs.py` | produces both configs from the two source files | — |
 | `generators/derive_windows.py` | derives a window for a volume that lacks one | — |
@@ -22,7 +28,7 @@ against the sibling `data/` directory.
 The filename encodes the most important arguments in the config, so grabbing a config by
 name tells you what you are getting:
 
-    lmvd_pretraining_<variant>_patch<N>_sizeexp<A>.yaml
+    <prefix>_<variant>[_min<N>Gvox]_patch<N>_sizeexp<A>.yaml
 
 - **variant:** the scale ladder: `multiscale` (8/16/32 nm) or `singlescale` (8 nm)
 - **patch:** decides which volumes fit and what ladder the rest are given
@@ -31,8 +37,8 @@ name tells you what you are getting:
 
 ## The `lmd_*` configs (2026-08-24): everything in `data/`, filtered by size
 
-The `lmvd_*` configs above are built from `source/lmvd_pretraining_source.yaml`, a 275-volume list
-that predates much of `data/`. The `lmd_*` configs are built from `source/lmd_all_source.yaml`,
+The `lmvd_*` configs above were built from `source/lmvd_pretraining_source.yaml`, a 275-volume
+list that predated much of `data/`. The `lmd_*` configs are built from `source/lmd_all_source.yaml`,
 which is a census of **all 440 `.zarr` stores actually present**, and select from it by a size floor
 rather than by a hand-maintained list.
 
@@ -45,12 +51,13 @@ rather than by a hand-maintained list.
 | `generators/census_data_tree.py` | metadata-only census of `data/` -> the CSV | — |
 | `generators/make_source.py` | CSV -> `source/lmd_all_source.yaml` | — |
 
-    python generators/build_configs.py --source source/lmd_all_source.yaml \
-        --min-voxels 1e9 --prefix lmd_pretraining --variant all
+    python generators/build_configs.py --variant all
 
-`--source`, `--windows`, `--min-voxels` and `--prefix` all default to the values that reproduce the
-two original `lmvd_*` configs byte-for-byte, so adding them renamed and changed nothing;
-`--check` still passes on both.
+`--source`, `--windows`, `--min-voxels` and `--prefix` originally defaulted to the values that
+reproduced the two `lmvd_*` configs byte-for-byte, so adding those flags renamed and changed
+nothing. When the `lmvd_*` configs were removed the defaults moved to the `lmd_*` set
+(`source/lmd_all_source.yaml`, `1e9`, `lmd_pretraining`), so a bare `--check` validates what is
+actually committed.
 
 ### What the size floor buys
 
@@ -101,8 +108,8 @@ the one still standing (`jrc-fly-vnc-1`) is on the not-ready list. The corrupt r
 
 Update the list by asking the data owners. A misspelt entry drops a whole dataset silently, so the
 generator warns when a listed dataset is absent from a source that contains CellMap volumes at all
-(it stays quiet for sources like `lmvd_pretraining_source.yaml`, which predate the CellMap ingest
-and contain none).
+(it stays quiet for a source containing none at all, as the retired `lmvd_pretraining_source.yaml`
+did — it predated the CellMap ingest).
 
 ### Multi-channel volumes are now excluded by measurement
 
@@ -321,7 +328,7 @@ and the miao version used:
 
 ```
 # generator     generators/build_configs.py  sha256:...
-# source        source/lmvd_pretraining_source.yaml  sha256:...
+# source        source/lmd_all_source.yaml  sha256:...
 # windows       source/normalize_windows.yaml  sha256:...
 # miao          0.3.0
 ```
@@ -357,7 +364,7 @@ volumes), all `uint16`, which would need windows if re-exported single-channel a
 than silently emitting one that miao would divide by 65535. To satisfy it:
 
 ```bash
-python generators/derive_windows.py --config lmvd_pretraining_multiscale_patch256_sizeexp0.4.yaml \
+python generators/derive_windows.py --config lmd_pretraining_multiscale_min1Gvox_patch256_sizeexp0.4.yaml \
     >> source/normalize_windows.yaml
 ```
 
@@ -527,6 +534,7 @@ Three ways to revisit, in increasing order of value:
 
 ## Provenance
 
-`lmvd_pretraining.yaml` at commit `9b27e8d` is the original as received; it is also kept as
-`source/lmvd_pretraining_source.yaml`. Everything after that is documented above and reproducible
+`lmvd_pretraining.yaml` at commit `9b27e8d` is the original as received; it was also kept as
+`source/lmvd_pretraining_source.yaml` until that was removed on 2026-08-25 (`git show
+cc8e9cb:source/lmvd_pretraining_source.yaml`). Everything after that is documented above and reproducible
 from `generators/`.
