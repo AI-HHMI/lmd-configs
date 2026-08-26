@@ -477,20 +477,21 @@ def sec_config(path: Path, cfg: dict, vols: list[Vol], exact: bool) -> list[str]
         "=" * W,
         f"{path.name}",
         "=" * W,
-        f"  sha256           {sha16(path)}   ({path})",
-        f"  kind             {kind}",
-        f"  variant          {'single-scale' if len(res) == 1 else f'multi-scale ({len(res)} rungs)'}",
-        f"  ladder (nm)      {ladder}",
-        f"  patch_size       {cfg['patch_size']}   output_axes {cfg.get('output_axes')}",
-        f"  samples/epoch    {cfg.get('samples_per_epoch', 1000):,}"
-        f"    size_weighting_exponent {cfg.get('size_weighting_exponent', 0.0)}"
+        f"  sha256                   {sha16(path)}  ({path})",
+        f"  kind                     {kind}",
+        f"  variant                  {'single-scale' if len(res) == 1 else f'multi-scale ({len(res)} rungs)'}",
+        f"  ladder (nm)              {ladder}",
+        f"  patch_size               {cfg['patch_size']}",   
+        f"  output_axes              {cfg.get('output_axes')}",
+        f"  samples/epoch            {cfg.get('samples_per_epoch', 1000):,}",
+        f"  size_weighting_exponent  {cfg.get('size_weighting_exponent', 0.0)}"
         f"{'  (absent -> 0.0, uniform over volumes)' if 'size_weighting_exponent' not in cfg else ''}",
     ]
     if "cache_bytes" in cfg:
-        o.append(f"  cache_bytes      {h_bytes(cfg['cache_bytes'])}")
+        o.append(f"  cache_bytes              {h_bytes(cfg['cache_bytes'])}")
     per_sample = len(res) * float(np.prod(cfg["patch_size"])) * 4
     o.append(
-        f"  sample tensor    ({len(res)}, 1, {', '.join(str(p) for p in cfg['patch_size'])}) float32"
+        f"  sample tensor            ({len(res)}, 1, {', '.join(str(p) for p in cfg['patch_size'])}) float32"
         f" = {h_bytes(per_sample)} per sample"
         + (", plus an int64 label of the same shape" if kind.startswith("instance") else "")
     )
@@ -499,7 +500,7 @@ def sec_config(path: Path, cfg: dict, vols: list[Vol], exact: bool) -> list[str]
     src = f"read from {from_store} of {len(vols)} stores"
     if from_store < len(vols):
         src += f"; {len(vols) - from_store} unreadable -- see INTEGRITY"
-    o.append("  volume stats     " + (
+    o.append("  volume stats             " + (
         f"EXACT (miao-constructed)" + (
             "" if not fell_back else
             f"; {len(fell_back)} volume(s) miao could not open kept the approximation"
@@ -538,8 +539,8 @@ def sec_size(vols: list[Vol], corpus: tuple[int, float] | None, top: int) -> lis
 
     o = [rule("CORPUS SIZE")]
     o.append(f"  volumes                {len(vols)}" + ("" if len(known) == len(vols) else
-             f"  ({len(vols) - len(known)} whose metadata could not be resolved, excluded below)"))
-    o.append(f"  level-0 voxels         {h_vox(tot)}      stored bytes {h_bytes(stored)}"
+             f"    ({len(vols) - len(known)} whose metadata could not be resolved, excluded below)"))
+    o.append(f"  level-0 voxels         {h_vox(tot)}  (stored bytes: {h_bytes(stored)})"
              + ("   [sampled region: bounding_box, not the whole store]" if boxed else ""))
     if boxed:
         o.append(f"  whole stores           {h_vox(sum(v.voxels for v in known))}"

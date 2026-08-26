@@ -81,7 +81,7 @@ generated file's header.
 
 ## Inspecting a config
 
-[generators/describe_config.py](generators/describe_config.py) takes a config file as input and 
+[`generators/describe_config.py`](generators/describe_config.py) takes a config file as input and 
 prints out an informative overview of the dataset collection defined in that config: size distribution, 
 the species / modality / lab breakdown by volume and by share of an epoch, native voxel sizes
 and how far each is resampled, sampling concentration (ESS, top-volume share), expected bytes
