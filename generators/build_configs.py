@@ -134,7 +134,7 @@ GLOBAL_ORDER = [
 
 
 def out_name(variant: str, patch: int, size_exp: float, *,
-             prefix: str = "lmvd_pretraining", min_voxels: int = 0) -> str:
+             prefix: str = "lmvd_pretraining", min_voxels: int = 0, tag: str = "") -> str:
     """Output filename.
 
     Encodes every setting that changes what a model trains on, so that grabbing a config
@@ -152,7 +152,8 @@ def out_name(variant: str, patch: int, size_exp: float, *,
     verbatim, so adding them did not rename anything already committed.
     """
     floor = f"_min{min_voxels / 1e9:g}Gvox" if min_voxels else ""
-    return f"{prefix}_{variant}{floor}_patch{patch}_sizeexp{size_exp:g}.yaml"
+    extra = f"_{tag}" if tag else ""
+    return f"{prefix}_{variant}{floor}{extra}_patch{patch}_sizeexp{size_exp:g}.yaml"
 
 
 def sha256(path: Path) -> str:
@@ -298,9 +299,21 @@ def ladder_for(vol: dict, globals_: dict, patch: int) -> list[list[float]] | Non
     return None
 
 
+def exclude_names(path: Path | None) -> frozenset[str]:
+    """Volume names to hold out, from a YAML `volumes:` list or a bare newline-separated list."""
+    if path is None:
+        return frozenset()
+    raw = yaml.safe_load(path.read_text())
+    if isinstance(raw, dict) and "volumes" in raw:
+        return frozenset(v["name"] if isinstance(v, dict) else v for v in raw["volumes"])
+    if isinstance(raw, list):
+        return frozenset(raw)
+    return frozenset(line.strip() for line in path.read_text().splitlines() if line.strip())
+
+
 def build(variant: str, patch_size: int, size_weighting_exponent: float,
           source: Path = SOURCE, windows_path: Path = WINDOWS,
-          min_voxels: int = 0) -> tuple[str, dict]:
+          min_voxels: int = 0, exclude: frozenset[str] = frozenset()) -> tuple[str, dict]:
     """Return (yaml text, stats) for one variant."""
     spec = VARIANTS[variant]
     cfg = yaml.safe_load(source.read_text())
@@ -326,6 +339,9 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float,
         vol = {k: v for k, v in src_vol.items() if k != "exp_factor"}
 
         # Cheap gates before the metadata probe, which opens the store.
+        if vol["name"] in exclude:
+            dropped.append((vol["name"], "held out (evaluation set)"))
+            continue
         cm = cellmap_id(vol["name"])
         if cm is not None and cm not in CELLMAP_READY:
             dropped.append((vol["name"], f"CellMap dataset {cm!r} not ingested yet"))
@@ -403,6 +419,7 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float,
     ordered = {k: globals_[k] for k in GLOBAL_ORDER if k in globals_}
     ordered.update({k: v for k, v in globals_.items() if k not in ordered})
 
+    held = [n for n, why in dropped if why == "held out (evaluation set)"]
     header = [
         f"# lmd-v0.0.1 miao pretraining config — {spec['blurb']}",
         "#",
@@ -419,6 +436,9 @@ def build(variant: str, patch_size: int, size_weighting_exponent: float,
         f"  sha256:{sha256(windows_path)}",
         f"# size floor    {min_voxels / 1e9:g} G level-0 spatial voxels" if min_voxels else "# size floor    none",
         f"# miao          {miao_version()}",
+        "#",
+        (f"# {len(held)} volume(s) HELD OUT as an evaluation set, so a model pretrained here has"
+         f" never seen them." if held else "# no volumes held out"),
         "#",
         f"# {len(kept)} volumes, {len(overridden)} with a per-volume `resolutions` override,",
         f"# {sum(1 for v in kept if 'normalize_min' in v)} with an intensity window,"
@@ -455,6 +475,11 @@ def main() -> int:
                     help=f"volume list to select from (default {SOURCE.name})")
     ap.add_argument("--windows", type=Path, default=WINDOWS,
                     help=f"per-volume intensity window registry (default {WINDOWS.name})")
+    ap.add_argument("--exclude", type=Path, default=None,
+                    help="YAML/text file listing volume names to drop, one per line or as a "
+                         "`volumes:` list. Use to hold an evaluation set out of pretraining.")
+    ap.add_argument("--tag", default="",
+                    help="extra token in the output filename, e.g. 'noeval'")
     ap.add_argument("--min-voxels", type=float, default=0,
                     help="drop volumes with fewer than this many level-0 spatial voxels "
                          "(e.g. 1e9). Encoded in the output filename.")
@@ -475,9 +500,10 @@ def main() -> int:
     for variant in variants:
         text, stats = build(variant, args.patch, args.size_weighting_exponent,
                             source=args.source, windows_path=args.windows,
-                            min_voxels=int(args.min_voxels))
+                            min_voxels=int(args.min_voxels), exclude=exclude_names(args.exclude))
         out = args.outdir / out_name(variant, args.patch, args.size_weighting_exponent,
-                                     prefix=args.prefix, min_voxels=int(args.min_voxels))
+                                     prefix=args.prefix, min_voxels=int(args.min_voxels),
+                                     tag=args.tag)
 
         if args.check:
             if not out.exists():

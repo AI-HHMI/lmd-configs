@@ -27,7 +27,7 @@ Superseded by the `lmd_*` configs; kept because published runs used them.
 
 ## Pretraining set
 
-**97 volumes, 14.3 T level-0 voxels** — every volume in `data/` at or above 1 G voxels that miao can
+**97 volumes, 14.3 T level-0 voxels:** every volume in `data/` at or above 1 G voxels that miao can
 load. Both variants hold the same volumes; only the ladder differs.
 
 - Samples: `(1, 1, 256, 256, 256)` or `(3, 1, 256, 256, 256)`, float32 in `[0, 1]`, std ~0.24.
@@ -50,7 +50,7 @@ non-zero) and dropping their length-1 `t` axis would take the corpus from 14.3 T
 
 ## Instance-segmentation eval set
 
-**8 volumes, 15.8 G voxels** — cell/neuron instance GT across 3 modalities, 4 specimens, 6–40 nm
+**8 volumes, 15.8 G voxels:** cell/neuron instance GT across 3 modalities, 4 specimens, 6–40 nm
 voxels. ~1.5 h wall-clock in parallel, ~2.5 h serially.
 
 | volume | modality | G vox | GT density | instances |
@@ -85,6 +85,30 @@ generated file's header.
 miao 0.3.0 (`task` / `metric` / `split` keys against `extra="forbid"`) and carry no bounding boxes.
 Kept for their provenance notes only.
 
+## Inspecting a config
+
+```bash
+python generators/describe_config.py lmd_pretraining_singlescale_min1Gvox_patch256_sizeexp0.4.yaml
+python generators/describe_config.py evals/v1/instance_seg/*.yaml --top 8
+python generators/describe_config.py CONFIG --json > stats.json
+```
+
+Prints what a config holds and what a model trained on it would see: size distribution, the
+species / modality / lab breakdown by volume and by share of an epoch, native voxel sizes
+and how far each is resampled, sampling concentration (ESS, top-volume share), expected bytes
+read per epoch, storage defects, and (for eval configs) the annotated region behind each
+`bounding_box`. It ends with an integrity pass: dangling paths, unreadable stores, non-`uint8`
+volumes with no intensity window.
+
+It's read-only, takes about a second, and needs no other generator run first: every
+per-volume fact is read from the store's own OME metadata, never the arrays, so a config naming
+a volume added to `data/` today describes it correctly. It does not read
+`source/data_census.csv` at all, that file is a snapshot of a directory listing, and 152 of its
+rows no longer exist on disk; `--corpus` measures the same denominator live instead (~2 s). It
+reproduces `miao`'s own level choice and read cost exactly, and reachable sizes to within 0.5%.
+`--exact` constructs each volume with `miao` instead, which takes minutes and is more
+appropriate for a cluster job.
+
 ## Regenerating
 
 ```bash
@@ -107,6 +131,10 @@ volume, so a change in miao's level selection changes the correct output. This i
 transform.
 
 Run these as cluster jobs, not in an interactive session — they open every volume in the corpus.
+
+`census_data_tree.py` and `describe_config.py` read stores through `generators/ome_meta.py`. The
+corpus quirks live there — the group-level outer transform, OME 0.4 vs 0.5, zarr2 vs zarr3, the
+CellMap stores with a clobbered root — so fix them there rather than in either caller.
 
 ## Before you extend this
 

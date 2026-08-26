@@ -1,0 +1,13 @@
+# Volumes held out of pretraining because they are the instance-segmentation eval set.
+# Generated from evals/v1/instance_seg/*.yaml -- regenerate if the eval set changes.
+# Passed to build_configs.py --exclude. Costs ~0.1% of the corpus and removes the confound
+# where an SSL arm pretrains on the very volumes it is scored on while the baseline does not.
+volumes:
+- em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000
+- em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
+- em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices
+- em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0
+- em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0
+- exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+- exm-mouse-liconn-ExPID82-1/crop-002_sub
+- exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
