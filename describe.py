@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Describe a config: what data it holds, and what a model trained on it would see.
+
+    python describe.py configs/pretraining/singlescale_census20260901.yaml
+    python describe.py configs/eval/*.yaml --top 8
+    python describe.py CONFIG --json > stats.json
+
+Read-only. Writes nothing, changes nothing, and needs no other command run first: every
+per-volume fact is read from the store's own OME metadata -- JSON only, never the arrays -- so a
+config naming a volume added to data/ five minutes ago is described correctly. About a second
+for a 100-volume config.
+
+This is the right first command for anyone handed a config path and asked what it is.
+"""
+
+import sys
+
+from lmd.describe import main
+
+if __name__ == "__main__":
+    sys.exit(main())

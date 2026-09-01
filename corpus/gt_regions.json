@@ -1,0 +1,685 @@
+{
+ "em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0::proofread-cell-seg230927": {
+  "label": "proofread-cell-seg230927",
+  "bbox_xyz": [
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    1364
+   ]
+  ],
+  "fg": 0.585013216374269,
+  "gvox": 5.456,
+  "instances": 5363,
+  "level": 1,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2000,
+   2000,
+   1364
+  ]
+ },
+ "em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0::proofread-cell-seg230927": {
+  "label": "proofread-cell-seg230927",
+  "bbox_xyz": [
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    2000
+   ],
+   [
+    0,
+    2112
+   ]
+  ],
+  "fg": 0.48900859090909093,
+  "gvox": 8.448,
+  "instances": 11690,
+  "level": 1,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2000,
+   2000,
+   2120
+  ]
+ },
+ "em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices::public_gt-cell-kasthuri15": {
+  "label": "public_gt-cell-kasthuri15",
+  "bbox_xyz": [
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    100
+   ]
+  ],
+  "fg": 0.924418592453003,
+  "gvox": 0.1048576,
+  "instances": 333,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   100,
+   1024,
+   1024
+  ]
+ },
+ "em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices::public_gt-cell-kasthuri15": {
+  "label": "public_gt-cell-kasthuri15",
+  "bbox_xyz": [
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    1024
+   ],
+   [
+    0,
+    100
+   ]
+  ],
+  "fg": 0.8978286552429199,
+  "gvox": 0.1048576,
+  "instances": 400,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   100,
+   1024,
+   1024
+  ]
+ },
+ "exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001::manual_gt-cell-final": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    0,
+    1744
+   ],
+   [
+    0,
+    1760
+   ],
+   [
+    0,
+    277
+   ]
+  ],
+  "fg": 0.1082532806115408,
+  "gvox": 0.85023488,
+  "instances": 297,
+  "level": 2,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2304,
+   2304,
+   277
+  ]
+ },
+ "exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001::manual_gt-cell-final": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    1416,
+    1892
+   ],
+   [
+    516,
+    996
+   ],
+   [
+    83,
+    276
+   ]
+  ],
+  "fg": 0.6272853933239962,
+  "gvox": 0.04409664,
+  "instances": 141,
+  "level": 2,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2304,
+   2304,
+   393
+  ]
+ },
+ "exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001::manual_gt-cell-final": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    496,
+    976
+   ],
+   [
+    496,
+    976
+   ],
+   [
+    44,
+    236
+   ]
+  ],
+  "fg": 0.5574305555555555,
+  "gvox": 0.0442368,
+  "instances": 266,
+  "level": 3,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2304,
+   2304,
+   1060
+  ]
+ },
+ "exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized::manual_gt-cell-combined": {
+  "label": "manual_gt-cell-combined",
+  "bbox_xyz": [
+   [
+    224,
+    2248
+   ],
+   [
+    320,
+    2264
+   ],
+   [
+    96,
+    735
+   ]
+  ],
+  "fg": 0.017258130070696535,
+  "gvox": 2.514245184,
+  "instances": 184,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   735,
+   2304,
+   2304
+  ]
+ },
+ "em-mouse-MICrONS-minnie65/crop-001::proofread-cell-seg_m1300": {
+  "label": "proofread-cell-seg_m1300",
+  "bbox_xyz": [
+   [
+    0,
+    8192
+   ],
+   [
+    0,
+    8192
+   ],
+   [
+    0,
+    1024
+   ]
+  ],
+  "fg": 0.9567777514457703,
+  "gvox": 68.719476736,
+  "instances": 244143,
+  "level": 4,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   8192,
+   8192,
+   1024
+  ]
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-002_sub::proofread-cell-agglom-dense-v20240123": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    15,
+    6963
+   ],
+   [
+    15,
+    8615
+   ],
+   [
+    15,
+    1066
+   ]
+  ],
+  "fg": 0.38978284317343415,
+  "gvox": 62.8001928,
+  "instances": 54047,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1066,
+   8615,
+   6963
+  ]
+ },
+ "em-drosophila-cremi/crop-001_sampleA_train_padded::public_gt-cell-neuron_ids": {
+  "label": "public_gt-cell-neuron_ids",
+  "bbox_xyz": [
+   [
+    912,
+    2160
+   ],
+   [
+    912,
+    2160
+   ],
+   [
+    38,
+    163
+   ]
+  ],
+  "fg": 1.0,
+  "gvox": 0.194688,
+  "instances": 12424,
+  "level": 2,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   200,
+   3072,
+   3072
+  ]
+ },
+ "em-drosophila-cremi/crop-002_sampleB_train_padded::public_gt-cell-neuron_ids": {
+  "label": "public_gt-cell-neuron_ids",
+  "bbox_xyz": [
+   [
+    912,
+    2160
+   ],
+   [
+    912,
+    2160
+   ],
+   [
+    37,
+    162
+   ]
+  ],
+  "fg": 1.0,
+  "gvox": 0.194688,
+  "instances": 1101,
+  "level": 2,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   200,
+   3072,
+   3072
+  ]
+ },
+ "em-drosophila-cremi/crop-003_sampleC_train_padded::public_gt-cell-neuron_ids": {
+  "label": "public_gt-cell-neuron_ids",
+  "bbox_xyz": [
+   [
+    912,
+    2160
+   ],
+   [
+    912,
+    2160
+   ],
+   [
+    37,
+    162
+   ]
+  ],
+  "fg": 1.0,
+  "gvox": 0.194688,
+  "instances": 1882,
+  "level": 2,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   200,
+   3072,
+   3072
+  ]
+ },
+ "em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop257": {
+  "label": "public_gt-all_organelles-crop257",
+  "bbox_xyz": [
+   [
+    6,
+    4055
+   ],
+   [
+    529,
+    2754
+   ],
+   [
+    3,
+    1804
+   ]
+  ],
+  "fg": 0.6299979779022632,
+  "gvox": 16.225254025,
+  "instances": 1,
+  "level": 1,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1813,
+   2931,
+   6506
+  ],
+  "located_by": "translation"
+ },
+ "em-human-CellMap-jrc-sum159-4/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop211": {
+  "label": "public_gt-all_organelles-crop211",
+  "bbox_xyz": [
+   [
+    1006,
+    1807
+   ],
+   [
+    47,
+    844
+   ],
+   [
+    2076,
+    2877
+   ]
+  ],
+  "fg": 0.5305439070351758,
+  "gvox": 0.511355997,
+  "instances": 3,
+  "level": 1,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   3772,
+   847,
+   7766
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-heart-1/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop423": {
+  "label": "public_gt-all_organelles-crop423",
+  "bbox_xyz": [
+   [
+    3509,
+    5110
+   ],
+   [
+    3585,
+    5186
+   ],
+   [
+    4213,
+    5574
+   ]
+  ],
+  "fg": 0.15834751838235295,
+  "gvox": 3.488516561,
+  "instances": 1,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   6591,
+   8699,
+   11226
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-kidney-3/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop472": {
+  "label": "public_gt-all_organelles-crop472",
+  "bbox_xyz": [
+   [
+    2417,
+    3218
+   ],
+   [
+    1858,
+    2659
+   ],
+   [
+    2474,
+    3675
+   ]
+  ],
+  "fg": 0.2660389166666667,
+  "gvox": 0.770562801,
+  "instances": 1,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   7530,
+   5202,
+   6105
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop421": {
+  "label": "public_gt-all_organelles-crop421",
+  "bbox_xyz": [
+   [
+    776,
+    2505
+   ],
+   [
+    634,
+    2619
+   ],
+   [
+    623,
+    2421
+   ]
+  ],
+  "fg": 0.3255538961900969,
+  "gvox": 6.17085287,
+  "instances": 1,
+  "level": 1,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   2421,
+   3346,
+   3389
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-kidney/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop231": {
+  "label": "public_gt-all_organelles-crop231",
+  "bbox_xyz": [
+   [
+    1972,
+    2773
+   ],
+   [
+    3215,
+    4016
+   ],
+   [
+    10340,
+    11141
+   ]
+  ],
+  "fg": 0.411438125,
+  "gvox": 0.513922401,
+  "instances": 2,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   13965,
+   7190,
+   9867
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-liver-3/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop473": {
+  "label": "public_gt-all_organelles-crop473",
+  "bbox_xyz": [
+   [
+    3964,
+    5129
+   ],
+   [
+    3262,
+    4243
+   ],
+   [
+    3901,
+    5054
+   ]
+  ],
+  "fg": 0.33334068736314687,
+  "gvox": 1.317723345,
+  "instances": 1,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   8778,
+   7585,
+   9747
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-liver-zon-1/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop329": {
+  "label": "public_gt-all_organelles-crop329",
+  "bbox_xyz": [
+   [
+    5809,
+    7730
+   ],
+   [
+    7001,
+    9002
+   ],
+   [
+    19985,
+    21986
+   ]
+  ],
+  "fg": 0.017636133333333335,
+  "gvox": 7.691685921,
+  "instances": 1,
+  "level": 1,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   42460,
+   15828,
+   20208
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-liver-zon-2/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop408": {
+  "label": "public_gt-all_organelles-crop408",
+  "bbox_xyz": [
+   [
+    2331,
+    3932
+   ],
+   [
+    7659,
+    9260
+   ],
+   [
+    31659,
+    33260
+   ]
+  ],
+  "fg": 0.00950309375,
+  "gvox": 4.103684801,
+  "instances": 1,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   44540,
+   18280,
+   21800
+  ],
+  "located_by": "translation"
+ },
+ "em-mouse-CellMap-jrc-mus-liver/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop177": {
+  "label": "public_gt-all_organelles-crop177",
+  "bbox_xyz": [
+   [
+    130,
+    931
+   ],
+   [
+    161,
+    962
+   ],
+   [
+    679,
+    1480
+   ]
+  ],
+  "fg": 0.187079,
+  "gvox": 0.513922401,
+  "instances": 1,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   8810,
+   10694,
+   10037
+  ],
+  "located_by": "translation"
+ },
+ "em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop::public_gt-all_organelles-crop379": {
+  "label": "public_gt-all_organelles-crop379",
+  "bbox_xyz": [
+   [
+    4201,
+    6202
+   ],
+   [
+    10401,
+    12400
+   ],
+   [
+    1,
+    2002
+   ]
+  ],
+  "fg": 0.0848928,
+  "gvox": 8.003997999,
+  "instances": 1,
+  "level": 1,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   23720,
+   12400,
+   7000
+  ],
+  "located_by": "translation"
+ }
+}

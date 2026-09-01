@@ -538,3 +538,190 @@ Three ways to revisit, in increasing order of value:
 `source/lmvd_pretraining_source.yaml` until that was removed on 2026-08-25 (`git show
 cc8e9cb:source/lmvd_pretraining_source.yaml`). Everything after that is documented above and reproducible
 from `generators/`.
+
+---
+
+# Repo rewrite, 2026-09-01: recipes
+
+The repo was restructured. Configs are now generated from **recipes** — one authored file per
+config, holding every setting that decides content — by a single `build.py`. `measure.py`
+refreshes the measured facts under `corpus/`; `describe.py` inspects any config.
+
+What went away, and why:
+
+| removed | replaced by |
+| --- | --- |
+| `generators/build_configs.py`, `build_eval_config.py` | `lmd/build_pretraining.py`, `lmd/build_eval.py`, driven by recipes |
+| `generators/make_source.py`, `source/lmd_all_source.yaml` | the census carries `image_key`; miao globals moved into the recipe |
+| `generators/census_data_tree.py`, `source/data_census.csv` | `lmd/census.py` → dated, immutable `corpus/census-YYYYMMDD.csv` |
+| `generators/measure_gt_{regions,subboxes}.py` and their two `CANDS` lists | `lmd/gt.py`, which reads the eval recipes |
+| `source/eval_holdout.yaml`, `source/pretraining_exclude.yaml` | holdout derived from the eval recipes; `corpus/quarantine.yaml` for data-state pauses |
+| `CELLMAP_READY`, `DROP_CHANNEL`, `DROP_THIN` | a glob in `quarantine.yaml`; the other two were already dead (the channel check is measured, and the thin volume is 21 M voxels, far under any floor that was ever used) |
+| the four `lmd_pretraining_*` configs and `evals/v1/` | `configs/pretraining/`, `configs/eval/`, one file per recipe |
+
+The defects that motivated it, all verified before the rewrite:
+
+- `--outdir` defaulted to the repo root while the configs lived in `pretraining/`, so the
+  documented `build_configs.py --check` reported `MISSING` for files that existed.
+- The two `noeval` configs' headers printed a rebuild command that did **not** rebuild them —
+  it omitted the `--exclude` and `--tag` flags actually used. Header provenance could only
+  record the flags it knew about.
+- `source/pretraining_exclude.yaml` named `generators/make_pretraining_exclude.py`, which was
+  never committed.
+- Five of the seven committed eval configs raised on load (`extra_forbidden` on
+  `task`/`metric`/`split`) while sitting in the same tree as the two that worked.
+- Every committed config's recorded input hashes were already stale.
+- The two configs the README advertised had 3 dangling paths each, from the CellMap re-ingest.
+  The two it did not mention were clean.
+
+## The hand-written eval drafts
+
+`evals/v1/neuron_instance_seg/` and `evals/v1/organelle_semantic_seg/` held five hand-written
+drafts by chend. They never loaded — miao sets `extra="forbid"` and they carried `task`,
+`metric` and `split` keys — but they carried curatorial knowledge that is not recoverable from
+the stores. Recorded here; the files are removed.
+
+**AC3/AC4 mouse cortex** (`em-mouse-Kasthuri15-ac3ac4-cortex`) — ATUM-ssTEM, 6×6×29 nm,
+`public_gt-cell-kasthuri15`, Kasthuri et al. 2015, Cell doi:10.1016/j.cell.2015.09.029.
+Conventional split: `crop-003_ac4train_80slices` train, `crop-004_ac4val_20slices` val,
+`crop-001_ac3_100slices` test; `crop-002_ac4_100slices` is the full AC4 and duplicates the two
+AC4 crops.
+
+**FlyLICONN FlyID10** (`exm-drosophila-flyliconn-FlyID10-20250923_...`) — ExM, spinning disk
+40× water, 162.5×162.5×400 nm stored, ~10×10×25 nm effective at ef 16× (confirmed by Moe
+Tavakoli, 2026-07-30; the inverse expansion is in the OME metadata and miao applies it). Four
+labels on one store: `manual_gt-cell-BY_production_1` (Brie Yarbrough),
+`manual_gt-cell-CM_FlyLICONN` (Cat Mori), `manual_gt-cell-Tiffany_Green` (Tiffany Tran), and
+`manual_gt-cell-combined`. The three independent annotators make this the corpus's only
+inter-annotator agreement material — which is its real value, since the combined label is 1.7%
+dense and unusable for a dense instance score. `crop-001_normalized` is the usable crop; the raw
+crop has a compressor problem.
+
+**Mouse LICONN** (`exm-mouse-liconn-{DG,cortex,hippocampus}-*`) — ExM, 159.989×159.989×400 nm
+stored, ~10×10×25 nm effective at ef 16×, `manual_gt-cell-final`, Paintera-annotated,
+proofreading status expert_reviewed. Tavakoli et al. 2025, Nature
+doi:10.1038/s41586-025-08226-5. DG: Brie Yarbrough, ~158 labels. Cortex: Tiffany Tran, ~303
+labels, offset [0,0,0]. Hippocampus: Cat Mori, ~285 labels, offset XYZ [496,495,44] voxels —
+which is why the measured `bounding_box` matters for that one.
+
+**CellMap Challenge** (`em-celegans-funceworm-jrc-20250414`) — FIB-SEM, 6 nm isotropic,
+`manual_gt-organelle-cellmap_crop1086_all`, 36-class organelle labels, one crop. `organelle` was
+a proposed extension to the LMVD controlled vocabulary pending approval; the label directory
+already uses it.
+
+**FlyLICONN FlyID25 mitochondria** (`exm-drosophila-flyliconn-FlyID25-mitochondria-...`) — ExM,
+162.5×162.5×400 nm stored, ~9×9×22 nm effective at ef 18× (confirmed 2026-08-05).
+`manual_gt-mitochondria-crop001` is the single-channel annotation crop;
+`manual_gt-mitochondria-combined` is 2-channel and cannot be used as-is.
+
+The last two are the natural first `kind: eval` recipes for a semantic-segmentation eval: omit
+`min_instances` from the gates and they need no new code.
+
+## CellMap released from quarantine, 2026-09-01
+
+The CellMap collection finished its re-ingest and was released, except for two stores. What the
+re-ingest changed, measured rather than assumed:
+
+- **153 small crop stores became 22 whole-volume stores**, one per dataset, named
+  `crop-001_fullvol_tissuecrop`. The per-crop GT is now a set of `public_gt-all_organelles-cropNNN`
+  label groups *inside* each volume rather than a store per crop.
+- **Species prefixes were corrected**: `em-various-CellMap-jrc-cos7-1a/1b` are now
+  `em-greenmonkey-CellMap-*`. Any path recorded before 2026-09-01 15:54 is dangling.
+- All 22 are readable `uint8` with 4–8 pyramid levels and organelle GT. None carries the
+  clobbered-root defect that affected four stores in August.
+- The collection grew enormously: **39.6 T level-0 voxels**, of which `jrc-mus-liver-zon-2`
+  (17.7 T) and `zon-1` (13.6 T) are 79%. Against the 101-volume pretraining config's 49.8 T,
+  CellMap is 44% of voxels and — at `size_weighting_exponent: 0.4` — **33% of an epoch**.
+  Worth revisiting the exponent, or capping those two, before treating this as a drop-in.
+
+`jrc-cos7-1a` and `jrc-cos7-1b` stay paused. They were renamed at 15:54 on 2026-09-01 with 26
+label-group directories touched at the same moment, i.e. hours after the rest had settled. This
+is the exact hazard the original quarantine recorded: a census taken at 14:57 that afternoon
+already held two paths that no longer existed, and a config built from it would have shipped
+them. Lift once the owners confirm those two are final.
+
+Note for anyone repeating this: the check that mattered was not "are the stores readable" — they
+all were — but "does anything still have a recent mtime". Directory mtimes change on rename and
+on add/remove of entries, which is what exposed the two unfinished stores when their contents
+looked perfectly healthy.
+
+### Were the unstitched volumes ever in use? No.
+
+Checked before treating the permanent quarantine as settled, because "we used to train on these"
+would have made it a very different decision:
+
+- All four pre-rewrite pretraining configs (`lmd_pretraining_*`, 87 and 97 volumes) contain
+  **zero** unstitched and zero mirrorscope volumes. `git show bb77fac:pretraining/<f>`.
+- The census committed at `bb77fac` lists **570 stores, none unstitched**.
+- All four unstitched acquisitions have a `data/` mtime of **2026-08-26**, i.e. they landed after
+  those configs were built.
+
+So no model has trained on them and no comparison depends on them. The quarantine prevents them
+arriving *by default* on the next rebuild rather than removing something anyone chose. Under the
+old machinery nothing would have caught it either: every one of the 347 clears a 1 G voxel floor,
+and there was no quarantine mechanism at all.
+
+### cos7-1a / cos7-1b released, 2026-09-01 16:45
+
+The last two CellMap stores came out of quarantine the same afternoon they went in. The check
+that settled it was **content, not mtime**: every crop ID that existed as a separate store in the
+pre-re-ingest listing is present as a label group in the consolidated store.
+
+    jrc-cos7-1a  11 expected {234,236,237,239,243,248,252,254,256,257,292}  11 present, exact match
+    jrc-cos7-1b  11 expected {235,238,240,241,242,245,249,255,258,259,291}  11 present, exact match
+
+The same test passes for all 12 CellMap datasets that have a prior per-crop count, which is what
+makes it trustworthy here rather than a one-off. Both stores were also unchanged for ~50 minutes
+after the 15:54 restructure, readable, `uint8`, with 5 and 6 pyramid levels.
+
+Two traps worth recording:
+
+- A first pass counted 12 expected crops for cos7-1a and reported one missing. The twelfth match
+  came from *prose* in `pretraining_exclude.yaml` — the comment describing how
+  `crop-010_crop257` was deleted underneath a running job. Parse list entries, not the file.
+- Counting label groups is weaker than comparing their IDs. The counts happened to agree for
+  every other dataset, but a store can hold the right number of the wrong crops.
+
+`corpus/quarantine.yaml` now holds one entry: the permanent `*-unstitched/*` rule.
+
+## Why there is no multi-class organelle eval (2026-09-01)
+
+An organelle semantic-segmentation eval was attempted from the CellMap collection and withdrawn,
+because the data cannot satisfy two requirements at once. The measurements are recorded here so
+the next attempt does not repeat them.
+
+A 256-voxel patch on the 8 nm rung needs 2048 nm of extent per axis, 2560 nm with the search
+margin. Matching that patch matters because it is what the pretraining configs use, and a model
+pretrained with 2048 nm of spatial context should not be scored with half of it.
+
+Within a single CellMap volume the annotated crops divide cleanly into two kinds. Taking
+`jrc-mus-kidney`, which carries 23 of them:
+
+| largest axis of the crop | distinct organelle classes |
+| --- | --- |
+| 32000 nm | 1 |
+| 6400 nm | 2 |
+| 4800 nm | 1 |
+| 2400 nm | 17 to 24 |
+| 800 nm | 10 to 20 |
+
+The dense multi-class annotation is in the small crops; the large crops annotate a single
+organelle over a wide area. No crop is both large enough for a 256-voxel patch and multi-class.
+Selecting the largest qualifying crop from each of 11 CellMap datasets and measuring them gave a
+median of one delivered class, and only `jrc-sum159-4` cleared a three-class gate, so the build
+produced a one-volume config.
+
+Two ways forward, both viable and mutually exclusive:
+
+1. **Mitochondria semantic segmentation at patch 256.** `em-drosophila-flyem-cns-mito-gt-v6`
+   holds 198 volumes at 8 nm isotropic, of which 62 are large enough, and
+   `em-mouse-MitoVerse-turner22-pinky-v1` adds 7 of 16. Both are native 8 nm, so nothing is
+   resampled. This keeps the pretraining field of view and gives a single-class task.
+2. **Multi-class organelle segmentation at patch 128 or smaller.** The 2400 nm CellMap crops
+   carry 17 to 24 classes and clear a 128-voxel patch. This is the richer task, at half the
+   spatial context of pretraining, so its scores would not be comparable with a patch-256 eval.
+
+The engine changes made for the withdrawn recipe were kept, because they were bug fixes rather
+than features: measurements are now keyed by store and label rather than store alone, and
+`measure_whole` locates a translated crop through physical coordinates instead of assuming the
+label spans the whole image.

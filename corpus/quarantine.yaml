@@ -1,0 +1,51 @@
+# Volumes that exist under data/ but must not be used yet.
+#
+# This is for knowledge the data cannot supply: a collection mid-ingest, a store known bad.
+# It is NOT for anything the builder can find out by looking — multi-channel stores, non-xyz
+# axes, volumes too small for a patch and volumes with no feasible ladder are all detected and
+# reported without a list.
+#
+# `match` is a glob over the volume name ("<parent>/<crop>"). Prefer a glob to a name list: the
+# repo this replaces carried 153 CellMap store names, and the collection is 22 stores today.
+#
+# Every entry needs `match`, `reason` and `since`. `kind` is "pause" (default) or "permanent":
+#
+#   pause      temporary, and something can change it. Must also name who can lift it (`ask`).
+#   permanent  a standing judgement about the data. Nobody to ask; it is not waiting on
+#              anything. Do not lift it because the reason looks stale.
+#
+# An exclusion nobody can justify is also one nobody dares lift, and this file decides what a
+# model does not train on.
+
+entries:
+  - match: "*-unstitched/*"
+    kind: permanent
+    since: 2026-09-01
+    reason: >
+      Unstitched crops are not a mosaic covering a large area — they are near-duplicate views of
+      the same tissue. Measured from the BigStitcher dataset.xml the tiles carry: all 105 tiles
+      of FlyID45 come from one source file and their positions span 625 x 541 x 943 px, while
+      each tile is 4096 x 2560 x 4301. Every one of the 5460 tile pairs overlaps, median 87%.
+      Their union bounding box is 76.8 G voxels against 4.74 T summed — a redundancy of ~62x.
+      Across all four acquisitions, 14.8 T of apparent data is roughly 0.31 T of distinct
+      tissue, 0.35% of the corpus.
+
+      Downweighting them does not fix this. A per-volume weight sets how often the group is
+      sampled; it cannot make 87% of any two tiles stop being the same voxels. The correct
+      weight is ~1/62, which makes them a rounding error while still costing 347 volumes of
+      dataloader overhead and heavy read amplification.
+
+      NOT an argument about resolution. These are 8.72 x 8.72 x 55.56 nm, but the STITCHED
+      mirrorscope volumes (FlyID49) are 4.906 x 4.906 x 31.25 nm — the same 6.4x anisotropy, and
+      also upsampled in z (3.9x) to reach an 8 nm isotropic ladder. Both are kept or dropped on
+      redundancy, not on z sampling; FlyID49 is in the config at ~11% of an epoch.
+
+      This reverses no earlier decision: no config ever shipped with these. All four pretraining
+      configs predating the recipe rewrite contain zero unstitched volumes, and the last census
+      committed before it (570 stores) had none. The four acquisitions landed on 2026-08-26.
+      What this prevents is them arriving by default — on the first rebuild after they landed
+      they took 266 of 367 volumes, 72% of the config, at 0.35% of the real tissue.
+
+      The fix is upstream and already possible: the stitching metadata exists, and FlyID49 shows
+      the pipeline emits a stitched product. A stitched FlyID22/41/45 will not match this glob
+      and is picked up automatically on the next census bump. Nothing is permanently lost.

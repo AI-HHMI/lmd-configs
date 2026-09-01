@@ -1,0 +1,105 @@
+{
+ "em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000::proofread-cell-hemibrain-v1.2": {
+  "label": "proofread-cell-hemibrain-v1.2",
+  "bbox_xyz": [
+   [
+    1988,
+    3012
+   ],
+   [
+    1988,
+    3012
+   ],
+   [
+    1988,
+    3012
+   ]
+  ],
+  "fg": 0.9714962998405099,
+  "instances": 4186,
+  "gvox": 1.073741824,
+  "note": "Drosophila EM, 8nm isotropic"
+ },
+ "em-mouse-MICrONS-minnie65/crop-001::proofread-cell-seg_m1300": {
+  "label": "proofread-cell-seg_m1300",
+  "bbox_xyz": [
+   [
+    3072,
+    5120
+   ],
+   [
+    3072,
+    5120
+   ],
+   [
+    0,
+    1024
+   ]
+  ],
+  "fg": 0.9750328010413796,
+  "instances": 32039,
+  "gvox": 4.294967296,
+  "note": "mouse cortex EM, 8x8x40nm"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-002_sub::proofread-cell-agglom-dense-v20240123": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    1229,
+    2253
+   ],
+   [
+    1642,
+    2666
+   ],
+   [
+    0,
+    534
+   ]
+  ],
+  "fg": 0.574608277738764,
+  "instances": 5839,
+  "gvox": 0.559939584,
+  "note": "mouse ExM at scale"
+ },
+ "em-mouse-Jiefu-cerebellum/crop-001::proofread-cell-agglom": {
+  "label": "proofread-cell-agglom",
+  "bbox_xyz": [
+   [
+    1892,
+    2916
+   ],
+   [
+    2321,
+    3345
+   ],
+   [
+    5189,
+    6213
+   ]
+  ],
+  "fg": 0.9689526837319136,
+  "gvox": 1.073741824,
+  "instances": 39464
+ },
+ "em-mouse-PYR-ca3-hippocampus/crop-001_ca3::proofread-cell-seg_m357": {
+  "label": "proofread-cell-seg_m357",
+  "bbox_xyz": [
+   [
+    4488,
+    5512
+   ],
+   [
+    4488,
+    5512
+   ],
+   [
+    512,
+    1536
+   ]
+  ],
+  "fg": 0.8803477250039577,
+  "gvox": 1.073741824,
+  "instances": 22462
+ }
+}

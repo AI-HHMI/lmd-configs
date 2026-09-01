@@ -1,0 +1,1296 @@
+# Per-volume intensity windows for the 24 non-uint8 volumes of
+#   lmvd_pretraining.yaml (this repo)
+# (245 of the 269 volumes are uint8 and are correctly served by miao's default
+#  dtype-max path; they are deliberately absent here.)
+#
+# miao applies these as: clamp(x, normalize_min, normalize_max) -> linear map to [0, 1]
+# (_normalize_image_tensor, src/miao/dataset.py). Values are RAW STORED ADU.
+#
+# Derivation
+#   normalize_min = p0.1, normalize_max = p99.9 of an EXACT integer bincount over
+#   uniformly-spread, chunk-aligned 128^3 level-0 blocks read straight from the store
+#   (98-252 blocks / 206-528 M voxels per volume; 0.09-13.2% of each volume).
+#   For em-celegans-funceworm-...-flattened the zarr fill_value spike at 0 (11.34% of
+#   voxels, an isolated delta 8.4 background-sigma off the tissue mode) is excluded from
+#   the percentile computation as synthetic padding, not data.
+#
+# Why p0.1 / p99.9 (measured on the 23 uint16 ExM volumes; ExM is sparse bright puncta on
+# a dark background, so the upper cut is the load-bearing choice):
+#   p_hi     % of signal voxels saturated (med/worst)   % of above-bg intensity lost (med/worst)   med std
+#   99.0        12.3 / 21.3                                4.13 / 9.46                             0.164
+#   99.5         6.16 / 10.5                                2.69 / 7.22                            0.143
+#   99.8         2.47 / 4.26                                1.54 / 5.15                            0.114
+#   99.9         1.24 / 2.11                                1.06 / 3.86                            0.094   <-- chosen
+#   99.99        0.12 / 0.21                                0.13 / 0.76                            0.043
+#   Tightening 99.9 -> 99.5 buys 1.5x contrast but saturates 5x more labelled structure.
+#   p0.1 at the bottom sits 1.7 background-sigma BELOW the background mode, so it clips
+#   only the dark tail of the read noise (0 signal mass); p1 would add just 5% std.
+#
+# Generated 2026-08-13. Evidence: scratchpad/normalize_evidence.csv
+# ---------------------------------------------------------------------------
+# Batch 2 (2026-08-24): the non-uint8 volumes brought in by source/lmd_all_source.yaml,
+# i.e. present in data/ but absent from the original 275-volume source. Same method as
+# batch 1 -- exact integer bincount over 150 seeded, chunk-aligned 128^3 level-0 blocks,
+# normalize_min = p0.1, normalize_max = p99.9 -- via generators/derive_windows.py.
+# ---------------------------------------------------------------------------
+
+em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0:
+  normalize_max: 33742
+  normalize_min: 0
+em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001:
+  normalize_max: 551
+  normalize_min: -1473
+exm-drosophila-flyliconn-ExPID06B-Brain2-PFA-AA-epox/crop-001_fullvol:
+  normalize_max: 478
+  normalize_min: 123
+exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized:
+  normalize_max: 630
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_raw:
+  normalize_max: 523
+  normalize_min: 135
+exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B2_Atto488_40XW_002/crop-001_fullvol:
+  normalize_max: 526
+  normalize_min: 146
+exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_PIPES_B2_Atto488_40XW_002/crop-001_fullvol:
+  normalize_max: 456
+  normalize_min: 119
+exm-drosophila-flyliconn-FlyID22-20260203_2ndGel_0.0655BIS_40XW004/crop-001_fullvol:
+  normalize_max: 1486
+  normalize_min: 277
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-001_setup34:
+  normalize_max: 1201
+  normalize_min: 170
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-002_setup48:
+  normalize_max: 1186
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-003_setup62:
+  normalize_max: 1650
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-004_setup76:
+  normalize_max: 1661
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-005_setup90:
+  normalize_max: 1671
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-006_setup104:
+  normalize_max: 1712
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-007_setup113:
+  normalize_max: 1377
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-008_setup114:
+  normalize_max: 1659
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-009_setup115:
+  normalize_max: 1559
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-010_setup116:
+  normalize_max: 1559
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-011_setup117:
+  normalize_max: 1536
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-012_setup118:
+  normalize_max: 1482
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-013_setup119:
+  normalize_max: 1414
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-014_setup120:
+  normalize_max: 1367
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-015_setup121:
+  normalize_max: 1259
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-016_setup132:
+  normalize_max: 1491
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-017_setup135:
+  normalize_max: 1278
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-018_setup146:
+  normalize_max: 1465
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-019_setup149:
+  normalize_max: 1359
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-020_setup160:
+  normalize_max: 1422
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-021_setup163:
+  normalize_max: 1275
+  normalize_min: 171
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-022_setup174:
+  normalize_max: 1628
+  normalize_min: 182
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-023_setup177:
+  normalize_max: 1464
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-024_setup188:
+  normalize_max: 1623
+  normalize_min: 182
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-025_setup191:
+  normalize_max: 1603
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-026_setup202:
+  normalize_max: 1765
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-027_setup205:
+  normalize_max: 1419
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-028_setup216:
+  normalize_max: 1771
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-029_setup219:
+  normalize_max: 1533
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-030_setup230:
+  normalize_max: 1840
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-031_setup233:
+  normalize_max: 1483
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-032_setup244:
+  normalize_max: 1792
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-033_setup247:
+  normalize_max: 1561
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-034_setup258:
+  normalize_max: 1857
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-035_setup261:
+  normalize_max: 1550
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-036_setup269:
+  normalize_max: 1730
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-037_setup270:
+  normalize_max: 1575
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-038_setup271:
+  normalize_max: 1832
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-039_setup272:
+  normalize_max: 1840
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-040_setup273:
+  normalize_max: 1779
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-041_setup274:
+  normalize_max: 1708
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-042_setup275:
+  normalize_max: 1596
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-043_setup276:
+  normalize_max: 1409
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-044_setup277:
+  normalize_max: 1267
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-045_setup286:
+  normalize_max: 2069
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-046_setup289:
+  normalize_max: 2063
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-047_setup300:
+  normalize_max: 1998
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-048_setup303:
+  normalize_max: 1821
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-049_setup314:
+  normalize_max: 1922
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-050_setup317:
+  normalize_max: 1755
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-051_setup328:
+  normalize_max: 2666
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-052_setup331:
+  normalize_max: 1722
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-053_setup342:
+  normalize_max: 1984
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-054_setup345:
+  normalize_max: 1815
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-055_setup355:
+  normalize_max: 1748
+  normalize_min: 171
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-056_setup356:
+  normalize_max: 1936
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-057_setup357:
+  normalize_max: 1963
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-058_setup358:
+  normalize_max: 1914
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-059_setup359:
+  normalize_max: 1823
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-060_setup360:
+  normalize_max: 1754
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-061_setup370:
+  normalize_max: 1966
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-062_setup373:
+  normalize_max: 1815
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-063_setup384:
+  normalize_max: 1975
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-064_setup387:
+  normalize_max: 1743
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-065_setup396:
+  normalize_max: 1205
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-066_setup397:
+  normalize_max: 1554
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-067_setup398:
+  normalize_max: 1793
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-068_setup399:
+  normalize_max: 1707
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-069_setup400:
+  normalize_max: 1681
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-070_setup401:
+  normalize_max: 1708
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-071_setup402:
+  normalize_max: 1445
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-072_setup403:
+  normalize_max: 1072
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-073_setup412:
+  normalize_max: 1690
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-074_setup415:
+  normalize_max: 1515
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-075_setup426:
+  normalize_max: 1646
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-076_setup429:
+  normalize_max: 1446
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-077_setup440:
+  normalize_max: 1466
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-078_setup443:
+  normalize_max: 1289
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210-unstitched/crop-079_setup454:
+  normalize_max: 1228
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW/crop-001_fullvol:
+  normalize_max: 953
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW003/crop-001_fullvol:
+  normalize_max: 891
+  normalize_min: 198
+exm-drosophila-flyliconn-FlyID25-20260216_MOPS_2ndGel_B1_40XW/crop-001_fullvol:
+  normalize_max: 1164
+  normalize_min: 237
+exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001:
+  normalize_max: 832
+  normalize_min: 214
+exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW/crop-001_fullvol:
+  normalize_max: 954
+  normalize_min: 215
+exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW003/crop-001_fullvol:
+  normalize_max: 919
+  normalize_min: 207
+exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW004/crop-001_fullvol:
+  normalize_max: 1713
+  normalize_min: 318
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-001_setup29:
+  normalize_max: 1312
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-002_setup37:
+  normalize_max: 1239
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-003_setup40:
+  normalize_max: 1613
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-004_setup48:
+  normalize_max: 1689
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-005_setup51:
+  normalize_max: 1906
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-006_setup59:
+  normalize_max: 1708
+  normalize_min: 182
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-007_setup62:
+  normalize_max: 1815
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-008_setup70:
+  normalize_max: 1864
+  normalize_min: 182
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-009_setup73:
+  normalize_max: 1841
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-010_setup81:
+  normalize_max: 1703
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-011_setup84:
+  normalize_max: 1890
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-012_setup90:
+  normalize_max: 1292
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-013_setup91:
+  normalize_max: 1600
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-014_setup92:
+  normalize_max: 1684
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-015_setup93:
+  normalize_max: 1787
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-016_setup94:
+  normalize_max: 1723
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-017_setup95:
+  normalize_max: 1775
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-018_setup96:
+  normalize_max: 1550
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-019_setup103:
+  normalize_max: 1782
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-020_setup106:
+  normalize_max: 1748
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-021_setup114:
+  normalize_max: 1836
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-022_setup117:
+  normalize_max: 1376
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-023_setup125:
+  normalize_max: 1624
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-024_setup128:
+  normalize_max: 1509
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-025_setup136:
+  normalize_max: 1822
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-026_setup139:
+  normalize_max: 1797
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-027_setup147:
+  normalize_max: 1744
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-028_setup150:
+  normalize_max: 1898
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-029_setup158:
+  normalize_max: 1696
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-030_setup161:
+  normalize_max: 1624
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-031_setup169:
+  normalize_max: 1758
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-032_setup172:
+  normalize_max: 1623
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-033_setup180:
+  normalize_max: 1768
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-034_setup183:
+  normalize_max: 1741
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-035_setup188:
+  normalize_max: 1459
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-036_setup189:
+  normalize_max: 1600
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-037_setup190:
+  normalize_max: 1829
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-038_setup191:
+  normalize_max: 1814
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-039_setup192:
+  normalize_max: 1796
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-040_setup193:
+  normalize_max: 2005
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-041_setup194:
+  normalize_max: 1910
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-042_setup195:
+  normalize_max: 1971
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-043_setup202:
+  normalize_max: 1834
+  normalize_min: 182
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-044_setup205:
+  normalize_max: 1875
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-045_setup213:
+  normalize_max: 1809
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-046_setup216:
+  normalize_max: 1572
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-047_setup221:
+  normalize_max: 1751
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-048_setup222:
+  normalize_max: 1755
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-049_setup223:
+  normalize_max: 2100
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-050_setup224:
+  normalize_max: 2302
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-051_setup225:
+  normalize_max: 2098
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-052_setup226:
+  normalize_max: 1995
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-053_setup227:
+  normalize_max: 1834
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-054_setup228:
+  normalize_max: 1497
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-055_setup235:
+  normalize_max: 2295
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-056_setup238:
+  normalize_max: 1914
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-057_setup246:
+  normalize_max: 2038
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-058_setup249:
+  normalize_max: 1829
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-059_setup257:
+  normalize_max: 1968
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-060_setup260:
+  normalize_max: 2001
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-061_setup267:
+  normalize_max: 2004
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-062_setup268:
+  normalize_max: 1869
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-063_setup269:
+  normalize_max: 1949
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-064_setup270:
+  normalize_max: 2099
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-065_setup271:
+  normalize_max: 2358
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-066_setup272:
+  normalize_max: 2053
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-067_setup273:
+  normalize_max: 1653
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-068_setup279:
+  normalize_max: 1591
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-069_setup282:
+  normalize_max: 2180
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-070_setup290:
+  normalize_max: 1632
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-071_setup293:
+  normalize_max: 1955
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-072_setup301:
+  normalize_max: 1578
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-073_setup302:
+  normalize_max: 1924
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-074_setup303:
+  normalize_max: 2002
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-075_setup304:
+  normalize_max: 1869
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-076_setup305:
+  normalize_max: 1841
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-077_setup306:
+  normalize_max: 1625
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-078_setup312:
+  normalize_max: 1490
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-079_setup315:
+  normalize_max: 1841
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-080_setup326:
+  normalize_max: 1680
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-081_setup337:
+  normalize_max: 1547
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-082_setup348:
+  normalize_max: 1449
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-001_setup4:
+  normalize_max: 708
+  normalize_min: 169
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-002_setup17:
+  normalize_max: 906
+  normalize_min: 172
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-003_setup20:
+  normalize_max: 752
+  normalize_min: 171
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-004_setup30:
+  normalize_max: 894
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-005_setup33:
+  normalize_max: 959
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-006_setup43:
+  normalize_max: 1072
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-007_setup46:
+  normalize_max: 931
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-008_setup56:
+  normalize_max: 1120
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-009_setup59:
+  normalize_max: 1235
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-010_setup69:
+  normalize_max: 1150
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-011_setup72:
+  normalize_max: 1161
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-012_setup82:
+  normalize_max: 1194
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-013_setup85:
+  normalize_max: 1143
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-014_setup95:
+  normalize_max: 1159
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-015_setup98:
+  normalize_max: 1122
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-016_setup108:
+  normalize_max: 1113
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-017_setup111:
+  normalize_max: 1183
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-018_setup121:
+  normalize_max: 1134
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-019_setup124:
+  normalize_max: 1131
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-020_setup134:
+  normalize_max: 1103
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-021_setup137:
+  normalize_max: 1168
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-022_setup147:
+  normalize_max: 1089
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-023_setup150:
+  normalize_max: 1090
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-024_setup160:
+  normalize_max: 926
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-025_setup163:
+  normalize_max: 1081
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-026_setup173:
+  normalize_max: 869
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-027_setup176:
+  normalize_max: 1102
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-028_setup186:
+  normalize_max: 1026
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-029_setup189:
+  normalize_max: 1090
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-030_setup199:
+  normalize_max: 1044
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-031_setup202:
+  normalize_max: 1110
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-032_setup212:
+  normalize_max: 1204
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-033_setup215:
+  normalize_max: 1220
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-034_setup225:
+  normalize_max: 1372
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-035_setup228:
+  normalize_max: 1197
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-036_setup238:
+  normalize_max: 1316
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-037_setup241:
+  normalize_max: 1182
+  normalize_min: 182
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-038_setup251:
+  normalize_max: 1217
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-039_setup254:
+  normalize_max: 1182
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-040_setup264:
+  normalize_max: 1471
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-041_setup267:
+  normalize_max: 1510
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-042_setup275:
+  normalize_max: 1280
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-043_setup276:
+  normalize_max: 1511
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-044_setup277:
+  normalize_max: 1510
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-045_setup278:
+  normalize_max: 1368
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-046_setup279:
+  normalize_max: 1506
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-047_setup280:
+  normalize_max: 1438
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-048_setup281:
+  normalize_max: 1443
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-049_setup282:
+  normalize_max: 1538
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-050_setup283:
+  normalize_max: 1279
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-051_setup290:
+  normalize_max: 1635
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-052_setup293:
+  normalize_max: 1539
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-053_setup303:
+  normalize_max: 1595
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-054_setup306:
+  normalize_max: 1364
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-055_setup316:
+  normalize_max: 1383
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-056_setup319:
+  normalize_max: 1367
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-057_setup329:
+  normalize_max: 1501
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-058_setup332:
+  normalize_max: 1374
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-059_setup342:
+  normalize_max: 1238
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-060_setup345:
+  normalize_max: 1471
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-061_setup355:
+  normalize_max: 1248
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-062_setup358:
+  normalize_max: 1336
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-063_setup368:
+  normalize_max: 1355
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-064_setup371:
+  normalize_max: 1355
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-065_setup379:
+  normalize_max: 1021
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-066_setup380:
+  normalize_max: 1215
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-067_setup381:
+  normalize_max: 1468
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-068_setup382:
+  normalize_max: 1395
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-069_setup383:
+  normalize_max: 1331
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-070_setup384:
+  normalize_max: 1247
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-071_setup385:
+  normalize_max: 1278
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-072_setup386:
+  normalize_max: 1281
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-073_setup387:
+  normalize_max: 1032
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-074_setup394:
+  normalize_max: 1399
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-075_setup397:
+  normalize_max: 1191
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-076_setup407:
+  normalize_max: 1320
+  normalize_min: 182
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-077_setup410:
+  normalize_max: 1184
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-078_setup420:
+  normalize_max: 1102
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-079_setup423:
+  normalize_max: 1024
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-080_setup429:
+  normalize_max: 901
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-081_setup430:
+  normalize_max: 1041
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-082_setup431:
+  normalize_max: 1096
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-083_setup432:
+  normalize_max: 1064
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-084_setup433:
+  normalize_max: 1059
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-085_setup434:
+  normalize_max: 1110
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-086_setup435:
+  normalize_max: 1133
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-087_setup436:
+  normalize_max: 1002
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-088_setup437:
+  normalize_max: 833
+  normalize_min: 171
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-089_setup446:
+  normalize_max: 1068
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-090_setup449:
+  normalize_max: 1005
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-091_setup459:
+  normalize_max: 1009
+  normalize_min: 180
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-092_setup462:
+  normalize_max: 984
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-093_setup469:
+  normalize_max: 1279
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-094_setup470:
+  normalize_max: 1415
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-095_setup471:
+  normalize_max: 1392
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-096_setup472:
+  normalize_max: 1556
+  normalize_min: 179
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-097_setup473:
+  normalize_max: 1349
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-098_setup474:
+  normalize_max: 1357
+  normalize_min: 177
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-099_setup475:
+  normalize_max: 1233
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-100_setup485:
+  normalize_max: 1325
+  normalize_min: 178
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-101_setup488:
+  normalize_max: 1216
+  normalize_min: 174
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-102_setup498:
+  normalize_max: 1310
+  normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-103_setup501:
+  normalize_max: 1057
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-104_setup511:
+  normalize_max: 1190
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-105_setup524:
+  normalize_max: 768
+  normalize_min: 173
+exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_clahe:
+  normalize_max: 2512
+  normalize_min: 356
+exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_raw:
+  normalize_max: 2447
+  normalize_min: 347
+exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_clahe:
+  normalize_max: 170
+  normalize_min: 20
+exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_raw:
+  normalize_max: 168
+  normalize_min: 21
+exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_clahe:
+  normalize_max: 879
+  normalize_min: 181
+exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_raw:
+  normalize_max: 971
+  normalize_min: 175
+exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_clahe:
+  normalize_max: 1121
+  normalize_min: 189
+exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_raw:
+  normalize_max: 1145
+  normalize_min: 191
+exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol:
+  normalize_max: 1489
+  normalize_min: 221
+exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001:
+  normalize_max: 1526
+  normalize_min: 206
+exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001:
+  normalize_max: 1448
+  normalize_min: 210
+exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central:
+  normalize_max: 4323
+  normalize_min: 0
+exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
+  normalize_max: 4498
+  normalize_min: 0
+exm-drosophila-flyliconn-matt-260601-60X-B2-1-027/crop-001:
+  normalize_max: 2918
+  normalize_min: 750
+exm-drosophila-flyliconn-matt-260601-60X-B2-1-028/crop-001:
+  normalize_max: 2924
+  normalize_min: 726
+exm-drosophila-flyliconn-matt-260601-60X-B2-1-029/crop-001:
+  normalize_max: 1876
+  normalize_min: 456
+exm-drosophila-flyliconn-matt-260601-60X-B2-2-030/crop-001:
+  normalize_max: 1951
+  normalize_min: 394
+exm-drosophila-flyliconn-matt-260601-60X-B2-2-031/crop-001:
+  normalize_max: 1761
+  normalize_min: 408
+exm-drosophila-flyliconn-matt-260601-60X-B2-2-032/crop-001:
+  normalize_max: 2908
+  normalize_min: 687
+exm-drosophila-flyliconn-matt-260601-60X-B4-1-040/crop-001:
+  normalize_max: 2331
+  normalize_min: 546
+exm-drosophila-flyliconn-matt-260601-60X-B4-1-041/crop-001:
+  normalize_max: 3114
+  normalize_min: 782
+exm-drosophila-flyliconn-matt-260601-60X-B4-1-042/crop-001:
+  normalize_max: 3107
+  normalize_min: 700
+exm-drosophila-flyliconn-matt-260601-60X-B4-2-043/crop-001:
+  normalize_max: 1568
+  normalize_min: 329
+exm-drosophila-flyliconn-matt-260601-60X-B4-2-044/crop-001:
+  normalize_max: 2790
+  normalize_min: 720
+exm-drosophila-flyliconn-matt-260601-60X-B4-2-045/crop-001:
+  normalize_max: 2729
+  normalize_min: 684
+exm-drosophila-nernlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol:
+  normalize_max: 1585
+  normalize_min: 336
+exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001:
+  normalize_max: 1130
+  normalize_min: 301
+exm-mouse-liconn-ExPID71-synapse-20260407_GFAP_CnX43_Pan/crop-001_40XW001:
+  normalize_max: 515
+  normalize_min: 87
+exm-mouse-liconn-ExPID71-synapse-20260407_GFAP_CnX43_Pan/crop-002_40XW002:
+  normalize_max: 585
+  normalize_min: 87
+exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-001_40XW008:
+  normalize_max: 504
+  normalize_min: 92
+exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-002_40XW009:
+  normalize_max: 525
+  normalize_min: 93
+exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-003_40XW010:
+  normalize_max: 385
+  normalize_min: 90
+exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001:
+  normalize_max: 584
+  normalize_min: 172
+exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001:
+  normalize_max: 919
+  normalize_min: 219
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-001_setup196:
+  normalize_max: 881
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-002_setup197:
+  normalize_max: 807
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-003_setup198:
+  normalize_max: 782
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-004_setup199:
+  normalize_max: 921
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-005_setup200:
+  normalize_max: 1047
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-006_setup201:
+  normalize_max: 1157
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-007_setup202:
+  normalize_max: 1049
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-008_setup203:
+  normalize_max: 1067
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-009_setup204:
+  normalize_max: 1004
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-010_setup205:
+  normalize_max: 955
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-011_setup206:
+  normalize_max: 785
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-012_setup207:
+  normalize_max: 876
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-013_setup208:
+  normalize_max: 822
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-014_setup209:
+  normalize_max: 582
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-015_setup210:
+  normalize_max: 776
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-016_setup211:
+  normalize_max: 844
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-017_setup212:
+  normalize_max: 843
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-018_setup213:
+  normalize_max: 949
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-019_setup214:
+  normalize_max: 987
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-020_setup215:
+  normalize_max: 1034
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-021_setup216:
+  normalize_max: 1010
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-022_setup217:
+  normalize_max: 1039
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-023_setup218:
+  normalize_max: 1131
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-024_setup219:
+  normalize_max: 974
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-025_setup220:
+  normalize_max: 806
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-026_setup221:
+  normalize_max: 868
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-027_setup222:
+  normalize_max: 843
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-028_setup223:
+  normalize_max: 626
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-029_setup224:
+  normalize_max: 916
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-030_setup225:
+  normalize_max: 1038
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-031_setup226:
+  normalize_max: 1009
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-032_setup227:
+  normalize_max: 1093
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-033_setup228:
+  normalize_max: 1161
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-034_setup229:
+  normalize_max: 1263
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-035_setup230:
+  normalize_max: 1243
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-036_setup231:
+  normalize_max: 1241
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-037_setup232:
+  normalize_max: 1306
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-038_setup233:
+  normalize_max: 1181
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-039_setup234:
+  normalize_max: 990
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-040_setup235:
+  normalize_max: 925
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-041_setup236:
+  normalize_max: 901
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-042_setup294:
+  normalize_max: 1182
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-043_setup295:
+  normalize_max: 1272
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-044_setup296:
+  normalize_max: 1187
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-045_setup297:
+  normalize_max: 1069
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-046_setup298:
+  normalize_max: 1106
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-047_setup299:
+  normalize_max: 1125
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-048_setup300:
+  normalize_max: 1155
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-049_setup301:
+  normalize_max: 1131
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-050_setup302:
+  normalize_max: 1166
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-051_setup303:
+  normalize_max: 1430
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-052_setup304:
+  normalize_max: 986
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-053_setup305:
+  normalize_max: 1047
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-054_setup306:
+  normalize_max: 946
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-055_setup307:
+  normalize_max: 332
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-056_setup308:
+  normalize_max: 1079
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-057_setup309:
+  normalize_max: 1024
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-058_setup310:
+  normalize_max: 1051
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-059_setup311:
+  normalize_max: 1040
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-060_setup312:
+  normalize_max: 1104
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-061_setup313:
+  normalize_max: 1119
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-062_setup314:
+  normalize_max: 1095
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-063_setup315:
+  normalize_max: 1164
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-064_setup316:
+  normalize_max: 1125
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-065_setup317:
+  normalize_max: 1183
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-066_setup318:
+  normalize_max: 1041
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-067_setup319:
+  normalize_max: 939
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-068_setup320:
+  normalize_max: 994
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-069_setup321:
+  normalize_max: 302
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-070_setup322:
+  normalize_max: 1095
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-071_setup323:
+  normalize_max: 1017
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-072_setup324:
+  normalize_max: 984
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-073_setup325:
+  normalize_max: 1034
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-074_setup326:
+  normalize_max: 1022
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-075_setup327:
+  normalize_max: 1058
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-076_setup328:
+  normalize_max: 1112
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-077_setup329:
+  normalize_max: 1156
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-078_setup330:
+  normalize_max: 1149
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-079_setup331:
+  normalize_max: 1182
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-080_setup332:
+  normalize_max: 1001
+  normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-081_setup333:
+  normalize_max: 1063
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-001_000x_000y_000z_96t_2c:
+  normalize_max: 1897
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-002_000x_000y_001z_96t_2c:
+  normalize_max: 1865
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-003_000x_000y_002z_96t_2c:
+  normalize_max: 3470
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-004_000x_001y_000z_96t_2c:
+  normalize_max: 1524
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-005_000x_001y_001z_96t_2c:
+  normalize_max: 1644
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-006_000x_001y_002z_96t_2c:
+  normalize_max: 3055
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-007_000x_002y_000z_96t_2c:
+  normalize_max: 1678
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-008_000x_002y_001z_96t_2c:
+  normalize_max: 1721
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-009_000x_002y_002z_96t_2c:
+  normalize_max: 2723
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-010_000x_003y_000z_96t_2c:
+  normalize_max: 1550
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-011_000x_003y_001z_96t_2c:
+  normalize_max: 1708
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-012_000x_003y_002z_96t_2c:
+  normalize_max: 2567
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-013_000x_004y_000z_96t_2c:
+  normalize_max: 1511
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-014_000x_004y_001z_96t_2c:
+  normalize_max: 2096
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-015_000x_004y_002z_96t_2c:
+  normalize_max: 2624
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-001_000x_000y_000z_288t_2c:
+  normalize_max: 1226
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-002_000x_000y_001z_288t_2c:
+  normalize_max: 1547
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-003_000x_000y_002z_288t_2c:
+  normalize_max: 1686
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-004_000x_001y_000z_288t_2c:
+  normalize_max: 1392
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-005_000x_001y_001z_288t_2c:
+  normalize_max: 1710
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-006_000x_001y_002z_288t_2c:
+  normalize_max: 1630
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-007_000x_002y_000z_288t_2c:
+  normalize_max: 1414
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-008_000x_002y_001z_288t_2c:
+  normalize_max: 1682
+  normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-009_000x_002y_002z_288t_2c:
+  normalize_max: 1673
+  normalize_min: 0

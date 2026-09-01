@@ -1,0 +1,18 @@
+kind: pretraining
+title: lmd-v0.0.1 pretraining — single scale (8 nm) — SimMIM / DINOv3
+corpus: census-20260901
+
+ladder_nm: [8]
+patch: 256
+size_weighting_exponent: 0.4
+
+# A floor, not a rule of the corpus. Its job is not to save space -- everything under 1e9 was
+# only 0.04% of the corpus -- but to stop tiny volumes being kept by the ladder search giving
+# them an absurdly fine rung: a 300^3 volume cannot hold a 256^3 patch at 8 nm, so the search
+# would shift it to ~2 nm and keep it at 4x upsampling. 1e8 (~464^3) admits 72 volumes across
+# 7 dataset parents that appear nowhere else. Omit the line entirely for no constraint.
+min_voxels: 1e8
+
+notes: >
+  Pairs with recipes/eval/instance_seg_v1_singlescale.yaml. The eval set is held out of this
+  config automatically, so a model pretrained here has never seen the data it is scored on.

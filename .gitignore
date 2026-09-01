@@ -1,3 +1,9 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.pytest_cache/
+
+# Experiments. A recipe here builds into scratch/ instead of the repo proper, so a throwaway
+# cannot become a committed config nobody can account for.
+recipes/scratch/
+scratch/
