@@ -28,7 +28,7 @@ from pathlib import Path
 import yaml
 
 from lmd import build_eval, build_pretraining
-from lmd.corpus import load_census
+from lmd.corpus import load_census, require_data
 from lmd.probe import require_miao
 from lmd.recipe import OUTPUT_ROOT, RecipeError, discover
 
@@ -65,6 +65,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     version = require_miao()
+    require_data()
     try:
         recipes = discover(args.recipes, include_scratch=bool(args.recipes))
     except RecipeError as e:

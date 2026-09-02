@@ -3,6 +3,7 @@
 
     python describe.py configs/pretraining/singlescale_census20260901.yaml
     python describe.py configs/eval/*.yaml --top 8
+    python describe.py corpus/census-20260901.csv     # complete inventory, nothing excluded
     python describe.py CONFIG --json > stats.json
 
 Read-only. Writes nothing, changes nothing, and needs no other generator run first: every
@@ -20,6 +21,11 @@ Sampling probabilities reproduce miao's own: for the 94 readable volumes of
 `lmd_pretraining_multiscale_min1Gvox_patch256_sizeexp0.4`, identical level choice and read cost
 and reachable sizes within 0.5% of `--exact`. Pass --exact to construct every volume with miao
 instead (minutes, opens every store -- run it as a cluster job).
+
+Given a census instead of a config it reports the complete inventory of ../data: every store,
+including the ones no config can contain, with a section saying what blocks each of them. A
+config is a contract with miao and can hold only volumes miao opens, so an inventory is the only
+place the rest are visible.
 
 Nothing here is a substitute for the generated config header, which records why each volume
 is present and why every rejected one is not. This answers the different question of what the
@@ -387,6 +393,107 @@ def build(cfg: dict, check_paths: bool) -> list[Vol]:
     return vols
 
 
+def build_from_census(name: str, check_paths: bool) -> list[Vol]:
+    """Every store in a census snapshot, as Vol records.
+
+    A census is the complete inventory: it lists what exists under data/, including the stores
+    no config can contain. That is the difference between this and describing a config. A config
+    is a contract with miao, so it can only hold volumes miao can open; an inventory has to
+    include the ones it cannot, because deciding whether to repair them is the reason to look.
+
+    The config-shaped fields are left empty. There is no scale ladder and no patch, and so no
+    sampling weight, and the sections that depend on them are skipped rather than filled with
+    zeroes that would read as real numbers.
+    """
+    from .corpus import load_census
+
+    vols = []
+    for st in load_census(name).stores:
+        parent, crop = store_key(str(st.path))
+        mod, sp, src = taxonomy(parent)
+        v = Vol(name=st.name, path=str(st.path), parent=parent, crop=crop,
+                modality=mod, species=sp, source=src,
+                ladder=[], ladder_overridden=False, patch_xyz=[], window=None,
+                label_key=None, bbox_xyz=None,
+                exists=st.path.exists() if check_paths else True)
+        if st.readable and st.shape and st.spatial_axes:
+            try:
+                v.shape_xyz = [int(x) for x in to_xyz(list(st.shape), st.spatial_axes)]
+                v.voxel_xyz = [float(x or 0.0) for x in to_xyz(list(st.voxel_nm), st.spatial_axes)]
+            except (KeyError, IndexError):        # a layout to_xyz cannot map
+                v.shape_xyz = list(st.shape)
+                v.voxel_xyz = [x or 0.0 for x in st.voxel_nm]
+            v.voxels = float(st.voxels)
+            v.dtype, v.axes, v.n_channels = st.dtype, st.axes, st.n_channels
+            v.labels = list(st.labels)
+            v.measured, v.origin = True, "census"
+            try:
+                v.itemsize = np.dtype(st.dtype).itemsize
+            except TypeError:
+                v.itemsize = 1
+        else:
+            v.exact_error = st.error
+        vols.append(v)
+    return vols
+
+
+def wrap_text(text: str, width: int) -> list[str]:
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        if len(cur) + len(w) + 1 > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def sec_usability(vols: list[Vol]) -> list[str]:
+    """Why each store can or cannot appear in a config.
+
+    The census alone cannot answer this: it records channel counts and axis names, not what miao
+    does with them. Both blocking causes are fixable in the data rather than here, so the voxels
+    behind each one are the number worth knowing before deciding whether that work is worth
+    doing.
+    """
+    causes = [
+        ("multi-channel (C != 1)", lambda v: v.n_channels != 1,
+         "a non-singleton channel axis breaks default_collate on any batch that mixes it with a "
+         "single-channel volume; the fix is to re-export one store per channel"),
+        ("time axis present", lambda v: "t" in (v.axes or ""),
+         'miao\'s SPATIAL_CHARS is set("xyzt"), so t is taken for a fourth spatial axis and '
+         "refused against an xyz output_axes; the fix is to drop the axis from the OME metadata"),
+        ("metadata unreadable", lambda v: not v.measured,
+         "the store's OME metadata could not be parsed at all"),
+    ]
+    o = [rule("USABILITY IN A CONFIG")]
+    blocked, rows = set(), []
+    for label, test, why in causes:
+        hit = [v for v in vols if test(v)]
+        if hit:
+            blocked.update(id(v) for v in hit)
+            rows.append((label, hit, why))
+    ok = [v for v in vols if id(v) not in blocked]
+    tot = sum(v.voxels for v in vols) or 1.0
+    o.append(f"  loadable by miao       {len(ok):>5} of {len(vols)} stores   "
+             f"{h_vox(sum(v.voxels for v in ok))}"
+             f"  ({100 * sum(v.voxels for v in ok) / tot:.1f}% of voxels)")
+    o.append("")
+    o.append("  blocked, by cause (a store can appear under more than one)")
+    for label, hit, why in rows:
+        o.append(f"    {label:<24}{len(hit):>5} stores  {h_vox(sum(v.voxels for v in hit)):>9}"
+                 f"  ({100 * sum(v.voxels for v in hit) / tot:.1f}% of voxels)")
+        for ln in wrap_text(why, 84):
+            o.append(f"      {ln}")
+    o.append("")
+    o.append("  Neither block is a policy choice and no config option lifts them. Quarantine and")
+    o.append("  the size floor are the exclusions this repo controls; see the pretraining recipes.")
+    o.append("")
+    return o
+
+
 def apply_weights(vols: list[Vol], exponent: float) -> None:
     w = np.array([v.size**exponent if v.size > 0 else 0.0 for v in vols], dtype=float)
     if w.sum() <= 0:
@@ -447,22 +554,29 @@ def breakdown(vols: list[Vol], key, title: str, top: int | None = None) -> list[
         groups[key(v)].append(v)
     tot_vox = sum(v.region_voxels for v in vols) or 1.0
     rows = sorted(groups.items(), key=lambda kv: -sum(x.region_voxels for x in kv[1]))
-    out = [rule(title), f"{'':<34}{'vols':>6}{'%vols':>8}{'level-0 vox':>14}{'%vox':>8}{'%epoch':>9}   share"]
+    # A census has no ladder and no patch, so no volume has a sampling weight. Printing an
+    # epoch column of zeroes would read as a measurement rather than an absence.
+    have_epoch = any(v.prob for v in vols)
+    ehead = f"{'%epoch':>9}   share" if have_epoch else ""
+    out = [rule(title),
+           f"{'':<34}{'vols':>6}{'%vols':>8}{'level-0 vox':>14}{'%vox':>8}{ehead}"]
     shown = rows if top is None else rows[:top]
     for name, gs in shown:
         vox = sum(x.region_voxels for x in gs)
         pep = sum(x.prob for x in gs)
+        ecell = f"{100 * pep:>8.1f}%   {bar(pep)}" if have_epoch else ""
         out.append(
             f"{short(name, 34):<34}{len(gs):>6}{100 * len(gs) / len(vols):>7.1f}%"
-            f"{h_vox(vox):>14}{100 * vox / tot_vox:>7.1f}%{100 * pep:>8.1f}%   {bar(pep)}"
+            f"{h_vox(vox):>14}{100 * vox / tot_vox:>7.1f}%{ecell}"
         )
     if top is not None and len(rows) > top:
         rest = [x for _, gs in rows[top:] for x in gs]
         vox = sum(x.region_voxels for x in rest)
         pep = sum(x.prob for x in rest)
+        ecell = f"{100 * pep:>8.1f}%   {bar(pep)}" if have_epoch else ""
         out.append(
             f"{f'({len(rows) - top} more)':<34}{len(rest):>6}{100 * len(rest) / len(vols):>7.1f}%"
-            f"{h_vox(vox):>14}{100 * vox / tot_vox:>7.1f}%{100 * pep:>8.1f}%   {bar(pep)}"
+            f"{h_vox(vox):>14}{100 * vox / tot_vox:>7.1f}%{ecell}"
         )
     out.append("")
     return out
@@ -571,9 +685,12 @@ def sec_size(vols: list[Vol], corpus: tuple[int, float] | None, top: int) -> lis
         o.append(f"    1e{d:<2d} - 1e{d + 1:<3d} {n:>4}  {'#' * n if n <= 60 else '#' * 60 + '+'}")
     o.append("")
     o.append(f"  largest {top} volumes")
-    o.append(f"    {'volume':<52}{'level-0 vox':>13}{'%epoch':>9}")
+    have_epoch = any(v.prob for v in vols)
+    o.append(f"    {'volume':<52}{'level-0 vox':>13}"
+             + (f"{'%epoch':>9}" if have_epoch else ""))
     for v in sorted(known, key=lambda x: -x.region_voxels)[:top]:
-        o.append(f"    {short(v.name, 52):<52}{h_vox(v.region_voxels):>13}{100 * v.prob:>8.2f}%")
+        ecell = f"{100 * v.prob:>8.2f}%" if have_epoch else ""
+        o.append(f"    {short(v.name, 52):<52}{h_vox(v.region_voxels):>13}{ecell}")
     o.append("")
     return o
 
@@ -694,9 +811,10 @@ def sec_labels(vols: list[Vol]) -> list[str]:
     known = [v for v in vols if v.measured]
     with_gt = [v for v in known if v.labels]
     o = [rule("GROUND TRUTH AVAILABLE IN THESE STORES")]
+    epoch = (f", {100 * sum(v.prob for v in with_gt):.1f}% of an epoch"
+             if any(v.prob for v in vols) else "")
     o.append(f"  volumes carrying any label   {len(with_gt)} of {len(known)}"
-             f"  ({100 * len(with_gt) / max(len(known), 1):.0f}%),"
-             f" {100 * sum(v.prob for v in with_gt):.1f}% of an epoch")
+             f"  ({100 * len(with_gt) / max(len(known), 1):.0f}%){epoch}")
     prov, cls = Counter(), Counter()
     for v in with_gt:
         seen_c = set()
@@ -782,6 +900,12 @@ def sec_eval(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
 
 
 def sec_integrity(vols: list[Vol], check_paths: bool) -> list[str]:
+    # Several checks below are statements about a volume RELATIVE TO A CONFIG: whether its
+    # intensity window is missing for the normalisation this config would apply, whether the
+    # coarsest rung fits. A census has neither ladder nor patch, so those questions do not
+    # arise, and asking them would report several hundred volumes as defective for lacking a
+    # window that nothing has asked them for.
+    is_config = any(v.ladder for v in vols)
     o = [rule("INTEGRITY")]
     problems = []
     for v in vols:
@@ -792,11 +916,11 @@ def sec_integrity(vols: list[Vol], check_paths: bool) -> list[str]:
         if not v.measured:
             problems.append(f"  UNREADABLE      {v.name}  (no OME metadata at its path;"
                             " excluded from every statistic above)")
-        if v.measured and v.dtype != "uint8" and v.window is None:
+        if is_config and v.measured and v.dtype != "uint8" and v.window is None:
             problems.append(f"  NO WINDOW       {v.name}  ({v.dtype}; miao would divide by the dtype max)")
-        if v.measured and v.n_channels != 1:
+        if is_config and v.measured and v.n_channels != 1:
             problems.append(f"  MULTI-CHANNEL   {v.name}  (C={v.n_channels}; breaks default_collate when mixed)")
-        if v.measured and v.shape_xyz:
+        if is_config and v.measured and v.shape_xyz and v.ladder and v.patch_xyz:
             span = [(hi - lo) for lo, hi in (v.bbox_xyz or [[0, s] for s in v.shape_xyz])]
             win = [p * r / s for p, r, s in zip(v.patch_xyz, v.ladder[-1], v.voxel_xyz)]
             if any(w > d + 1e-6 for w, d in zip(win, span)):
@@ -832,7 +956,40 @@ def as_json(path: Path, cfg: dict, vols: list[Vol]) -> dict:
     }
 
 
+def is_census(path: Path) -> bool:
+    """A census snapshot rather than a config: `corpus/census-20260901.csv`, or its bare name."""
+    return path.suffix == ".csv" or path.name.startswith("census-")
+
+
+def inventory(path: Path, args) -> dict:
+    """Describe a whole census: every store under data/, including those no config can hold."""
+    name = path.stem if path.suffix == ".csv" else path.name
+    vols = build_from_census(name, not args.no_check_paths)
+
+    lines = [rule(), f"{name}   COMPLETE INVENTORY of {len(vols)} stores under ../data", rule()]
+    lines += [
+        "  Every store the census recorded, with nothing excluded. This is deliberately not a",
+        "  config: it includes volumes miao cannot open, because deciding whether to repair them",
+        "  is the reason to look at an inventory at all. Sections that depend on a scale ladder",
+        "  or a patch size are omitted, since a census has neither.",
+        "",
+    ]
+    lines += sec_size(vols, None, args.top)
+    lines += sec_usability(vols)
+    lines += breakdown(vols, lambda v: v.species, "SPECIES")
+    lines += breakdown(vols, lambda v: v.modality, "MODALITY")
+    lines += breakdown(vols, lambda v: v.source, "SOURCE / LAB / PROJECT", top=args.top)
+    lines += breakdown(vols, lambda v: v.parent, "DATASET (store parent)", top=args.top)
+    lines += sec_labels(vols)
+    lines += sec_integrity(vols, not args.no_check_paths)
+    if not args.json:
+        print("\n".join(lines))
+    return as_json(path, {}, vols)
+
+
 def describe(path: Path, args, regions, subboxes) -> dict:
+    if is_census(path):
+        return inventory(path, args)
     cfg = yaml.safe_load(path.read_text())
     vols = build(cfg, not args.no_check_paths)
     exact = exact_sizes(path, vols) if args.exact else False

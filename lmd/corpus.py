@@ -39,6 +39,33 @@ REPO = Path(__file__).resolve().parents[1]
 # <root>/data, which is why the absolute paths inside a generated config resolve. Derived
 # rather than written out, so a second checkout elsewhere works, and overridable for tests.
 DATA = Path(os.environ.get("LMD_DATA") or REPO.parent / "data")
+
+
+def require_data() -> Path:
+    """The corpus directory, or a clear failure saying where it was expected.
+
+    Without this the absence of data/ is not an error at all: every store simply fails to open,
+    each build reports zero volumes, and `--check` announces that every committed config has
+    drifted. That reads as a corrupt repository rather than a checkout standing in the wrong
+    place, which is exactly the wrong conclusion to lead someone to.
+    """
+    if DATA.is_dir():
+        return DATA
+    msg = [
+        "the corpus directory does not exist:",
+        f"    {DATA}",
+        "",
+        "This repository expects to be checked out beside the data it describes, as",
+        "<root>/configs next to <root>/data, which is how the absolute paths inside a",
+        "generated config resolve. A clone anywhere else has to be told where the corpus is:",
+        "",
+        "    LMD_DATA=/groups/miaai/miaai/lmd-v0.0.1/data python build.py --check",
+        "",
+        "describe.py needs none of this and works on a committed config or census anywhere.",
+    ]
+    raise SystemExit("\n".join(msg))
+
+
 QUARANTINE = REPO / "corpus" / "quarantine.yaml"
 WINDOWS = REPO / "corpus" / "windows.yaml"
 
