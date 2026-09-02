@@ -11,6 +11,12 @@ dependencies = [
     "tensorstore>=0.1.50",
 ]
 
+[tool.setuptools]
+# Declared explicitly rather than left to auto-discovery. setuptools' flat-layout discovery sees
+# lmd/, jobs/, corpus/, configs/ and recipes/ as candidate packages, cannot choose between them,
+# and refuses to build at all -- so `pip install -e .` failed before fetching a single dependency.
+packages = ["lmd"]
+
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
 

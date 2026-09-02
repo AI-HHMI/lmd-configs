@@ -29,6 +29,32 @@ python describe.py CONFIG     # reports what is in a configuration; read-only an
 python build.py               # produces configurations from recipes; submit this to the cluster
 python measure.py             # refreshes the contents of corpus/; needed only occasionally
 ```
+## Installing
+
+The repository needs Python 3.11 or newer. Create a virtual environment and install it in
+editable mode, which brings in the dependencies and makes the `lmd` package importable from the
+three top-level scripts:
+
+```bash
+python3 -m venv venv
+./venv/bin/pip install -e ".[dev]"
+```
+
+Be aware that this is a large install. `miao-io` depends on PyTorch, so a fresh environment pulls
+torch and the CUDA runtime libraries and comes to several gigabytes.
+
+The repository also expects to be checked out beside the data it describes, as `<root>/configs`
+next to `<root>/data`. That is how the absolute paths inside a generated config resolve, and it is
+why `build.py` and `measure.py` find the corpus without being told where it is. If you have cloned
+it somewhere else, point `LMD_DATA` at the corpus:
+
+```bash
+LMD_DATA=/groups/miaai/miaai/lmd-v0.0.1/data python build.py --check
+```
+
+`describe.py` needs none of this. It reads committed configs and census files directly, so it
+works from any clone without the corpus present.
+
 ## Choosing a config
 There are currently four pre-built configurations:
 
