@@ -83,8 +83,19 @@ Copy an existing recipe, edit the settings you want to change, and rebuild:
 ```bash
 cp recipes/pretraining/singlescale.yaml recipes/pretraining/singlescale_patch128.yaml
 # e.g. edit the new file with: patch: 128
-bsub -P miaai -n 8 -o build.log jobs/build.sh
+bsub -P miaai -n 8 -o build.log \
+    'jobs/build.sh recipes/pretraining/singlescale_patch128.yaml'
 ```
+`jobs/build.sh` passes its arguments through to `build.py`, so naming a recipe builds only that
+one. Given no arguments, it builds every recipe under `recipes/`, which is the right default for a
+rebuild after a miao upgrade or a corpus change, but wasteful when you have added a single recipe,
+because the pretraining recipes open every candidate volume in the corpus. Building a subset never
+gives a different result from building everything, since each configuration depends only on its
+own recipe and the inputs that recipe pins.
+
+Recipes under `recipes/scratch/` are the one exception: the no-argument form skips them, so an
+experiment kept there has to be named on the command line to be built at all.
+
 `recipes/TEMPLATE.yaml` documents every field, what it controls, and what goes wrong if it is set
 badly. A recipe is fully validated before any volume is opened, so a misspelt key or an illegal
 value fails immediately and names the field, rather than producing a subtly wrong configuration

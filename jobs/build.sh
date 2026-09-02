@@ -1,9 +1,13 @@
 #!/bin/bash
-# Build every config from its recipe. Opens every candidate store and constructs it in miao,
-# so this is a cluster job, not something to run in an interactive session.
+# Build configs from their recipes. Arguments pass straight through to build.py, so this builds
+# every recipe by default and only the named ones when given paths. It opens every candidate
+# store and constructs it in miao, so submit it rather than running it interactively.
 #
 #   bsub -P miaai -J lmd-build -n 8 -o build.log jobs/build.sh
+#   bsub -P miaai -J lmd-build -n 8 -o build.log 'jobs/build.sh recipes/pretraining/foo.yaml'
 #   bsub -P miaai -J lmd-check -n 8 -o check.log 'jobs/build.sh --check'
+#
+# Recipes under recipes/scratch/ are skipped unless named explicitly.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 exec "${PYTHON:-python}" build.py "$@"
