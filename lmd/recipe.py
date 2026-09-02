@@ -75,6 +75,16 @@ PRETRAINING_OPTIONAL: dict = {
     # container holding ~9-13 bits crushes contrast ~100x relative to the uint8 volumes,
     # so neither policy is "just use the default".
     "on_missing_window": "refuse",
+    # Whether corpus/quarantine.yaml applies. True everywhere except a deliberately permissive
+    # config that exists to measure an upper bound rather than to train a comparable model.
+    # Setting it False is recorded in the generated header in full, including every entry it
+    # overrode and that entry's stated reason, because a quarantine entry is a considered
+    # judgement and ignoring one silently is exactly how such a judgement gets lost.
+    #
+    # The eval holdout is deliberately NOT overridable in the same way. Ignoring quarantine
+    # produces a config somebody has to justify; ignoring the holdout produces one that trains
+    # on the data it will be scored against, and no purpose here is worth that.
+    "apply_quarantine": True,
 }
 
 EVAL_REQUIRED = ("gates", "volumes")
@@ -147,6 +157,7 @@ class Recipe:
     notes: str
     search_margin: float = 1.25
     on_missing_window: str = "refuse"
+    apply_quarantine: bool = True
     size_weighting_exponent: float | None = None
     min_voxels: int = 0          # 0 == no size constraint
     gates: Gates | None = None
@@ -396,7 +407,10 @@ def load(path: Path | str) -> Recipe:
         if mv < 0:
             _fail(path, f"min_voxels must be >= 0, got {mv!r}. Omit it, or set 0, for no "
                         "size constraint at all.")
-        kw.update(size_weighting_exponent=swe, min_voxels=int(mv))
+        aq = raw.get("apply_quarantine", PRETRAINING_OPTIONAL["apply_quarantine"])
+        if not isinstance(aq, bool):
+            _fail(path, f"apply_quarantine must be true or false, got {aq!r}")
+        kw.update(size_weighting_exponent=swe, min_voxels=int(mv), apply_quarantine=aq)
     else:
         kw.update(gates=_check_gates(path, raw["gates"]),
                   volumes=_check_volumes(path, raw["volumes"]),

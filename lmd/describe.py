@@ -3,6 +3,7 @@
 
     python describe.py configs/pretraining/singlescale_census20260901.yaml
     python describe.py configs/eval/*.yaml --top 8
+    python describe.py corpus/census-20260901.csv     # complete inventory, nothing excluded
     python describe.py CONFIG --json > stats.json
 
 Read-only. Writes nothing, changes nothing, and needs no other generator run first: every
@@ -35,6 +36,8 @@ import json
 import math
 import statistics
 import sys
+import concurrent.futures as cf
+import os
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -242,6 +245,8 @@ class Vol:
     # derived
     size: float = 0.0                  # reachable stored voxels -> the sampling weight
     prob: float = 0.0
+    disk_bytes: float = 0.0            # bytes the whole store occupies, summed over the pyramid
+    disk_known: bool = False           # False when --no-disk, or the store could not be walked
     read_voxels: float = 0.0           # stored voxels read per delivered sample, all rungs
     levels_used: list[int] = field(default_factory=list)
     exists: bool = True
@@ -387,6 +392,163 @@ def build(cfg: dict, check_paths: bool) -> list[Vol]:
     return vols
 
 
+def store_disk_bytes(root: str) -> float:
+    """Bytes a store occupies on disk, summed over every file in it.
+
+    This is the only figure in this script not derived from metadata, and the only one that
+    touches more than a handful of files. It answers "how much space does this occupy", which
+    voxels multiplied by the data type cannot: that product is the uncompressed size of level 0
+    alone.
+
+    The two are not a compression ratio and must not be divided. This figure covers the WHOLE
+    store -- every pyramid level, plus any labels/ groups -- while the voxel count covers level
+    0 of the image only. For kasthuri15_ac3 the level-0 image is 104.9 MB uncompressed and 98.6
+    MB on disk, the rest of the pyramid brings that to 130.3 MB, and labels add a further 7.3
+    MB, for a 137.6 MB store. Depending on which of those a config draws on, the quotient can
+    land on either side of 1.
+
+    Cost is set by file count rather than by volume size, because these are sharded stores: the
+    17.7 T voxel CellMap liver volume holds 154,000 files and takes about 15 seconds, while a
+    669 G volume holds 7,600 and takes 2. Most stores hold fewer than a hundred files and finish
+    in well under a tenth of a second.
+    """
+    total = 0.0
+    stack = [root]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as it:
+                for e in it:
+                    if e.is_dir(follow_symlinks=False):
+                        stack.append(e.path)
+                    else:
+                        try:
+                            total += e.stat(follow_symlinks=False).st_size
+                        except OSError:
+                            pass
+        except OSError:
+            continue
+    return total
+
+
+def measure_disk(vols: list[Vol], workers: int = 16) -> None:
+    """Fill in disk_bytes for every volume, walking the stores concurrently.
+
+    The work is I/O bound and dominated by a few large stores, so concurrency turns several
+    minutes into tens of seconds. Volumes are keyed by path rather than by name because an eval
+    config can name two entries backed by the same store.
+    """
+    paths = {v.path for v in vols if v.exists}
+    if not paths:
+        return
+    with cf.ThreadPoolExecutor(max_workers=min(workers, len(paths))) as pool:
+        sizes = dict(zip(paths, pool.map(store_disk_bytes, paths)))
+    for v in vols:
+        if v.path in sizes:
+            v.disk_bytes = sizes[v.path]
+            v.disk_known = True
+
+
+def build_from_census(name: str, check_paths: bool) -> list[Vol]:
+    """Every store in a census snapshot, as Vol records.
+
+    A census is the complete inventory: it lists what exists under data/, including the stores
+    no config can contain. That is the difference between this and describing a config. A config
+    is a contract with miao, so it can only hold volumes miao can open; the inventory has to
+    include the ones it cannot, because deciding whether to fix them is the reason to look.
+
+    The config-shaped fields are left empty. There is no scale ladder, no patch and therefore no
+    sampling weight, so the sections that depend on them are skipped rather than filled with
+    zeroes that would read as real numbers.
+    """
+    from .corpus import load_census
+
+    vols = []
+    for st in load_census(name).stores:
+        parent, crop = store_key(str(st.path))
+        mod, sp, src = taxonomy(parent)
+        v = Vol(name=st.name, path=str(st.path), parent=parent, crop=crop,
+                modality=mod, species=sp, source=src,
+                ladder=[], ladder_overridden=False, patch_xyz=[], window=None,
+                label_key=None, bbox_xyz=None,
+                exists=st.path.exists() if check_paths else True)
+        if st.readable and st.shape and st.spatial_axes:
+            order = st.spatial_axes
+            try:
+                v.shape_xyz = [int(x) for x in to_xyz(list(st.shape), order)]
+                v.voxel_xyz = [float(x or 0.0) for x in to_xyz(list(st.voxel_nm), order)]
+            except (KeyError, IndexError):          # a layout to_xyz cannot map, e.g. not xyz
+                v.shape_xyz, v.voxel_xyz = list(st.shape), [x or 0.0 for x in st.voxel_nm]
+            v.voxels = float(st.voxels)
+            v.dtype, v.axes, v.n_channels = st.dtype, st.axes, st.n_channels
+            v.labels = list(st.labels)
+            v.measured, v.origin = True, "census"
+            try:
+                v.itemsize = np.dtype(st.dtype).itemsize
+            except TypeError:
+                v.itemsize = 1
+        else:
+            v.exact_error = st.error
+        vols.append(v)
+    return vols
+
+
+def sec_usability(vols: list[Vol]) -> list[str]:
+    """Why each store can or cannot appear in a config.
+
+    The census alone cannot say this: it records channel counts and axis names, not what miao
+    does with them. Both blocking causes are fixable in the data rather than here, so the voxels
+    behind each one are the number worth knowing before deciding whether that work is worth
+    doing.
+    """
+    causes = [
+        ("multi-channel (C != 1)", lambda v: v.n_channels != 1,
+         "a non-singleton channel axis breaks default_collate on any batch that mixes it with "
+         "a single-channel volume; the fix is to re-export one store per channel"),
+        ("time axis present", lambda v: "t" in (v.axes or ""),
+         "miao's SPATIAL_CHARS is set(\"xyzt\"), so t is taken for a fourth spatial axis and "
+         "refused against an xyz output_axes; the fix is to drop the axis from the OME metadata"),
+        ("metadata unreadable", lambda v: not v.measured,
+         "the store's OME metadata could not be parsed at all"),
+    ]
+    o = [rule("USABILITY IN A CONFIG")]
+    blocked = set()
+    rows = []
+    for label, test, why in causes:
+        hit = [v for v in vols if test(v)]
+        if hit:
+            blocked.update(id(v) for v in hit)
+            rows.append((label, hit, why))
+    ok = [v for v in vols if id(v) not in blocked]
+    tot = sum(v.voxels for v in vols) or 1.0
+    o.append(f"  loadable by miao       {len(ok):>5} of {len(vols)} stores"
+             f"   {h_vox(sum(v.voxels for v in ok))}  ({100 * sum(v.voxels for v in ok) / tot:.1f}% of voxels)")
+    o.append("")
+    o.append("  blocked, by cause (a store can appear under more than one)")
+    for label, hit, why in rows:
+        o.append(f"    {label:<24}{len(hit):>5} stores  {h_vox(sum(v.voxels for v in hit)):>9}"
+                 f"  ({100 * sum(v.voxels for v in hit) / tot:.1f}% of voxels)")
+        for ln in wrap_text(why, 84):
+            o.append(f"      {ln}")
+    o.append("")
+    o.append("  Neither block is a policy choice and no config option lifts them. Quarantine and")
+    o.append("  the size floor are the exclusions this repo controls; see the pretraining recipes.")
+    o.append("")
+    return o
+
+
+def wrap_text(text: str, width: int) -> list[str]:
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        if len(cur) + len(w) + 1 > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    if cur:
+        lines.append(cur)
+    return lines
+
+
 def apply_weights(vols: list[Vol], exponent: float) -> None:
     w = np.array([v.size**exponent if v.size > 0 else 0.0 for v in vols], dtype=float)
     if w.sum() <= 0:
@@ -441,28 +603,41 @@ def exact_sizes(cfg_path: Path, vols: list[Vol]) -> bool:
 
 
 def breakdown(vols: list[Vol], key, title: str, top: int | None = None) -> list[str]:
-    """One grouped table: volumes, level-0 voxels, and share of an epoch, per group."""
+    """One grouped table: volumes, level-0 voxels, disk footprint and share of an epoch.
+
+    The disk column is omitted rather than shown as zero when sizes were not measured, so the
+    table stays honest under --no-disk.
+    """
     groups: dict[str, list[Vol]] = defaultdict(list)
     for v in vols:
         groups[key(v)].append(v)
     tot_vox = sum(v.region_voxels for v in vols) or 1.0
     rows = sorted(groups.items(), key=lambda kv: -sum(x.region_voxels for x in kv[1]))
-    out = [rule(title), f"{'':<34}{'vols':>6}{'%vols':>8}{'level-0 vox':>14}{'%vox':>8}{'%epoch':>9}   share"]
+    have_disk = any(v.disk_known for v in vols)
+    have_epoch = any(v.prob for v in vols)
+    dhead = f"{'on disk':>10}" if have_disk else ""
+    ehead = f"{'%epoch':>9}   share" if have_epoch else ""
+    out = [rule(title), f"{'':<34}{'vols':>6}{'%vols':>8}{'level-0 vox':>14}{dhead}"
+                        f"{'%vox':>8}{ehead}"]
     shown = rows if top is None else rows[:top]
     for name, gs in shown:
         vox = sum(x.region_voxels for x in gs)
         pep = sum(x.prob for x in gs)
+        dcell = f"{h_bytes(sum(x.disk_bytes for x in gs)):>10}" if have_disk else ""
+        ecell = f"{100 * pep:>8.1f}%   {bar(pep)}" if have_epoch else ""
         out.append(
             f"{short(name, 34):<34}{len(gs):>6}{100 * len(gs) / len(vols):>7.1f}%"
-            f"{h_vox(vox):>14}{100 * vox / tot_vox:>7.1f}%{100 * pep:>8.1f}%   {bar(pep)}"
+            f"{h_vox(vox):>14}{dcell}{100 * vox / tot_vox:>7.1f}%{ecell}"
         )
     if top is not None and len(rows) > top:
         rest = [x for _, gs in rows[top:] for x in gs]
         vox = sum(x.region_voxels for x in rest)
         pep = sum(x.prob for x in rest)
+        dcell = f"{h_bytes(sum(x.disk_bytes for x in rest)):>10}" if have_disk else ""
+        ecell = f"{100 * pep:>8.1f}%   {bar(pep)}" if have_epoch else ""
         out.append(
             f"{f'({len(rows) - top} more)':<34}{len(rest):>6}{100 * len(rest) / len(vols):>7.1f}%"
-            f"{h_vox(vox):>14}{100 * vox / tot_vox:>7.1f}%{100 * pep:>8.1f}%   {bar(pep)}"
+            f"{h_vox(vox):>14}{dcell}{100 * vox / tot_vox:>7.1f}%{ecell}"
         )
     out.append("")
     return out
@@ -539,8 +714,13 @@ def sec_size(vols: list[Vol], corpus: tuple[int, float] | None, top: int) -> lis
     o = [rule("CORPUS SIZE")]
     o.append(f"  volumes                {len(vols)}" + ("" if len(known) == len(vols) else
              f"    ({len(vols) - len(known)} whose metadata could not be resolved, excluded below)"))
-    o.append(f"  level-0 voxels         {h_vox(tot)}  (stored bytes: {h_bytes(stored)})"
+    on_disk = sum(v.disk_bytes for v in known if v.disk_known)
+    have_disk = any(v.disk_known for v in known)
+    o.append(f"  level-0 voxels         {h_vox(tot)}  (uncompressed {h_bytes(stored)})"
              + ("   [sampled region: bounding_box, not the whole store]" if boxed else ""))
+    if have_disk:
+        o.append(f"  on disk                {h_bytes(on_disk)}"
+                 "   [whole stores: every pyramid level and any labels, not just level 0]")
     if boxed:
         o.append(f"  whole stores           {h_vox(sum(v.voxels for v in known))}"
                  f"   ({100 * tot / max(sum(v.voxels for v in known), 1):.1f}% of it is inside a bounding_box)")
@@ -558,6 +738,11 @@ def sec_size(vols: list[Vol], corpus: tuple[int, float] | None, top: int) -> lis
                  f"   median {h_vox(statistics.median(vox))}   p75 {h_vox(np.percentile(vox, 75))}   max {h_vox(vox[-1])}")
         o.append(f"                         mean {h_vox(tot / len(vox))}   the largest {min(5, len(vox))} hold"
                  f" {100 * sum(vox[-5:]) / tot:.0f}% of all voxels")
+        if have_disk:
+            dsk = sorted(v.disk_bytes for v in known if v.disk_known)
+            o.append(f"  per volume on disk     min {h_bytes(dsk[0])}   p25 {h_bytes(np.percentile(dsk, 25))}"
+                     f"   median {h_bytes(statistics.median(dsk))}   p75 {h_bytes(np.percentile(dsk, 75))}"
+                     f"   max {h_bytes(dsk[-1])}")
         phys = [float(np.prod(v.extent_nm)) * v.region_voxels / max(v.voxels, 1) for v in known]
         o.append(f"  physical volume        {h_vol(sum(phys))} total,"
                  f" median {h_vol(statistics.median(phys))} per volume")
@@ -571,9 +756,14 @@ def sec_size(vols: list[Vol], corpus: tuple[int, float] | None, top: int) -> lis
         o.append(f"    1e{d:<2d} - 1e{d + 1:<3d} {n:>4}  {'#' * n if n <= 60 else '#' * 60 + '+'}")
     o.append("")
     o.append(f"  largest {top} volumes")
-    o.append(f"    {'volume':<52}{'level-0 vox':>13}{'%epoch':>9}")
+    dhead = f"{'on disk':>10}" if have_disk else ""
+    have_epoch = any(v.prob for v in vols)
+    o.append(f"    {'volume':<52}{'level-0 vox':>13}{dhead}"
+             + (f"{'%epoch':>9}" if have_epoch else ""))
     for v in sorted(known, key=lambda x: -x.region_voxels)[:top]:
-        o.append(f"    {short(v.name, 52):<52}{h_vox(v.region_voxels):>13}{100 * v.prob:>8.2f}%")
+        dcell = f"{h_bytes(v.disk_bytes):>10}" if have_disk else ""
+        ecell = f"{100 * v.prob:>8.2f}%" if have_epoch else ""
+        o.append(f"    {short(v.name, 52):<52}{h_vox(v.region_voxels):>13}{dcell}{ecell}")
     o.append("")
     return o
 
@@ -694,9 +884,10 @@ def sec_labels(vols: list[Vol]) -> list[str]:
     known = [v for v in vols if v.measured]
     with_gt = [v for v in known if v.labels]
     o = [rule("GROUND TRUTH AVAILABLE IN THESE STORES")]
+    epoch = (f", {100 * sum(v.prob for v in with_gt):.1f}% of an epoch"
+             if any(v.prob for v in vols) else "")
     o.append(f"  volumes carrying any label   {len(with_gt)} of {len(known)}"
-             f"  ({100 * len(with_gt) / max(len(known), 1):.0f}%),"
-             f" {100 * sum(v.prob for v in with_gt):.1f}% of an epoch")
+             f"  ({100 * len(with_gt) / max(len(known), 1):.0f}%){epoch}")
     prov, cls = Counter(), Counter()
     for v in with_gt:
         seen_c = set()
@@ -782,6 +973,11 @@ def sec_eval(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
 
 
 def sec_integrity(vols: list[Vol], check_paths: bool) -> list[str]:
+    # Several checks are statements about a volume RELATIVE TO A CONFIG -- whether its window is
+    # missing for the normalisation this config will apply, whether the coarsest rung fits. A
+    # census has no ladder and no patch, so those questions do not arise and asking them would
+    # report 395 volumes as defective for lacking a window no config has asked them for.
+    is_config = any(v.ladder for v in vols)
     o = [rule("INTEGRITY")]
     problems = []
     for v in vols:
@@ -792,11 +988,11 @@ def sec_integrity(vols: list[Vol], check_paths: bool) -> list[str]:
         if not v.measured:
             problems.append(f"  UNREADABLE      {v.name}  (no OME metadata at its path;"
                             " excluded from every statistic above)")
-        if v.measured and v.dtype != "uint8" and v.window is None:
+        if is_config and v.measured and v.dtype != "uint8" and v.window is None:
             problems.append(f"  NO WINDOW       {v.name}  ({v.dtype}; miao would divide by the dtype max)")
-        if v.measured and v.n_channels != 1:
+        if is_config and v.measured and v.n_channels != 1:
             problems.append(f"  MULTI-CHANNEL   {v.name}  (C={v.n_channels}; breaks default_collate when mixed)")
-        if v.measured and v.shape_xyz:
+        if is_config and v.measured and v.shape_xyz and v.ladder and v.patch_xyz:
             span = [(hi - lo) for lo, hi in (v.bbox_xyz or [[0, s] for s in v.shape_xyz])]
             win = [p * r / s for p, r, s in zip(v.patch_xyz, v.ladder[-1], v.voxel_xyz)]
             if any(w > d + 1e-6 for w, d in zip(win, span)):
@@ -815,6 +1011,8 @@ def as_json(path: Path, cfg: dict, vols: list[Vol]) -> dict:
         "globals": {k: v for k, v in cfg.items() if k != "volumes"},
         "n_volumes": len(vols),
         "level0_voxels": sum(v.voxels for v in vols),
+        "disk_bytes": (sum(v.disk_bytes for v in vols if v.disk_known)
+                       if any(v.disk_known for v in vols) else None),
         "volumes": [
             {
                 "name": v.name, "path": v.path, "species": v.species, "modality": v.modality,
@@ -822,6 +1020,7 @@ def as_json(path: Path, cfg: dict, vols: list[Vol]) -> dict:
                 "voxel_nm_xyz": v.voxel_xyz, "dtype": v.dtype, "n_levels": v.n_levels,
                 "ladder_nm_xyz": v.ladder, "ladder_overridden": v.ladder_overridden,
                 "normalize_window": v.window, "label_key": v.label_key, "bbox_xyz": v.bbox_xyz,
+                "disk_bytes": v.disk_bytes if v.disk_known else None,
                 "reachable_voxels": v.size, "epoch_probability": v.prob,
                 "read_voxels_per_sample": v.read_voxels, "levels_read": v.levels_used,
                 "metadata_from": v.origin, "path_exists": v.exists, "labels": v.labels,
@@ -832,9 +1031,46 @@ def as_json(path: Path, cfg: dict, vols: list[Vol]) -> dict:
     }
 
 
+def is_census(path: Path) -> bool:
+    """A census snapshot rather than a config: `corpus/census-20260901.csv`, or its bare name."""
+    return path.suffix == ".csv" or path.name.startswith("census-")
+
+
+def inventory(path: Path, args) -> dict:
+    """Describe a whole census: every store under data/, including the ones no config can hold."""
+    name = path.stem if path.suffix == ".csv" else path.name
+    vols = build_from_census(name, not args.no_check_paths)
+    if not args.no_disk:
+        measure_disk(vols, args.disk_workers)
+
+    lines = [rule(), f"{name}   COMPLETE INVENTORY of {len(vols)} stores under ../data", rule()]
+    lines += [
+        "  Every store the census recorded, with nothing excluded. This is deliberately not a",
+        "  config: it includes volumes miao cannot open, because deciding whether to repair them",
+        "  is the reason to look at an inventory at all. Sections that depend on a scale ladder",
+        "  or a patch size are omitted, since a census has neither.",
+        "",
+    ]
+    lines += sec_size(vols, None, args.top)
+    lines += sec_usability(vols)
+    lines += breakdown(vols, lambda v: v.species, "SPECIES")
+    lines += breakdown(vols, lambda v: v.modality, "MODALITY")
+    lines += breakdown(vols, lambda v: v.source, "SOURCE / LAB / PROJECT", top=args.top)
+    lines += breakdown(vols, lambda v: v.parent, "DATASET (store parent)", top=args.top)
+    lines += sec_labels(vols)
+    lines += sec_integrity(vols, not args.no_check_paths)
+    if not args.json:
+        print("\n".join(lines))
+    return as_json(path, {}, vols)
+
+
 def describe(path: Path, args, regions, subboxes) -> dict:
+    if is_census(path):
+        return inventory(path, args)
     cfg = yaml.safe_load(path.read_text())
     vols = build(cfg, not args.no_check_paths)
+    if not args.no_disk:
+        measure_disk(vols, args.disk_workers)
     exact = exact_sizes(path, vols) if args.exact else False
     apply_weights(vols, cfg.get("size_weighting_exponent", 0.0))
 
@@ -869,6 +1105,11 @@ def main() -> int:
     ap.add_argument("--exact", action="store_true",
                     help="construct the volumes with miao for exact sizes; opens every store")
     ap.add_argument("--no-check-paths", action="store_true", help="skip the stat() of every store")
+    ap.add_argument("--no-disk", action="store_true",
+                    help="skip measuring disk footprint; the report then omits every on-disk "
+                         "column and runs on metadata alone")
+    ap.add_argument("--disk-workers", type=int, default=16,
+                    help="stores walked concurrently when measuring disk size (default 16)")
     ap.add_argument("--corpus", action="store_true",
                     help="also scan the whole data tree to report this config's share of it (~2 s)")
     ap.add_argument("--json", action="store_true", help="emit machine-readable JSON instead of a report")

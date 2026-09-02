@@ -1,0 +1,30 @@
+kind: pretraining
+title: lmd-v0.0.1 pretraining — maximally permissive (8 nm) — upper bound of the corpus
+
+corpus: census-20260901
+ladder_nm: [8]
+patch: 256
+size_weighting_exponent: 0.4
+
+# No min_voxels, so no size floor at all. Volumes far too small to hold a 256^3 patch at 8 nm
+# are kept by giving them a much finer ladder, which means heavy upsampling; the header names
+# every volume that got one, with its coarsest rung, so the cost is visible.
+apply_quarantine: false
+
+notes: >
+  This config exists to measure an upper bound, not to train a model that will be compared with
+  another. It takes everything in the census that miao can actually load, including the 347
+  unstitched mirrorscope tiles that corpus/quarantine.yaml permanently excludes and every volume
+  below the 1e8 floor the other recipes use.
+
+  Read the quarantine banner in the generated header before using it. The unstitched tiles are
+  roughly 62x redundant: 105 tiles of one acquisition overlap each other by a median of 87
+  percent, so they contribute far less distinct tissue than their voxel count suggests, and they
+  dominate any epoch they are part of.
+
+  Three limits remain and are not policy. Volumes with more than one channel cannot be batched,
+  because a non-singleton channel axis breaks default_collate. Volumes with a time axis cannot be
+  opened, because miao treats t as a fourth spatial axis and refuses it against an xyz
+  output_axes. Volumes named by an eval recipe stay held out, which is not overridable here:
+  ignoring quarantine gives a config somebody has to justify, while ignoring the holdout gives
+  one that trains on the data it is scored against.

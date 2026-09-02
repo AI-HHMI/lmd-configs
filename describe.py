@@ -3,6 +3,7 @@
 
     python describe.py configs/pretraining/singlescale_census20260901.yaml
     python describe.py configs/eval/*.yaml --top 8
+    python describe.py corpus/census-20260901.csv     # complete inventory, nothing excluded
     python describe.py CONFIG --json > stats.json
 
 Read-only. Writes nothing, changes nothing, and needs no other command run first: every
@@ -10,7 +11,9 @@ per-volume fact is read from the store's own OME metadata -- JSON only, never th
 config naming a volume added to data/ five minutes ago is described correctly. About a second
 for a 100-volume config.
 
-This is the right first command for anyone handed a config path and asked what it is.
+This is the right first command for anyone handed a config path and asked what it is. Pointed at
+a census under corpus/ instead, it reports the complete inventory of ../data, including the
+stores that no config can contain and why each is blocked.
 """
 
 import sys

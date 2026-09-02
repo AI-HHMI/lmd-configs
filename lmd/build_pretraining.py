@@ -34,7 +34,8 @@ NAMED_CAUSES = ("held out", "quarantined", "unreadable", "axes", "no feasible la
 
 def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
     windows = load_windows()
-    quarantine = load_quarantine()
+    quarantine = load_quarantine() if recipe.apply_quarantine else []
+    overridden_quarantine = load_quarantine() if not recipe.apply_quarantine else []
     holdout = eval_holdout(all_recipes or [])
     globals_ = recipe.globals()
 
@@ -130,12 +131,14 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
             "or set `on_missing_window: drop` in the recipe to build from the windowed subset "
             "for now.")
 
-    text = _emit(recipe, census, kept, dropped, overridden, quarantine, holdout)
+    text = _emit(recipe, census, kept, dropped, overridden, quarantine, holdout,
+                 overridden_quarantine)
     return text, {"kept": len(kept), "dropped": dropped, "overridden": len(overridden),
                   "windowed": sum(1 for v in kept if "normalize_min" in v)}
 
 
-def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout) -> str:
+def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout,
+          overridden_quarantine=()) -> str:
     by_cause: dict[str, list[tuple[str, str]]] = {}
     for name, cause, detail in dropped:
         by_cause.setdefault(cause, []).append((name, detail))
@@ -187,6 +190,18 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout) -> str
             "from",
             "# the eval recipes, not maintained by hand.",
         ]
+    if overridden_quarantine:
+        lines += ["#", "# " + "=" * 74,
+                  "# QUARANTINE IGNORED: this recipe sets `apply_quarantine: false`, so the",
+                  "# following entries of corpus/quarantine.yaml were NOT applied and the volumes",
+                  "# they exclude are present in this config. Each was written as a considered",
+                  "# judgement; read them before using this file for anything comparative."]
+        for q in overridden_quarantine:
+            n = sum(1 for s_ in census.stores if q.hits(s_.name))
+            tag = "PERMANENT" if q.permanent else f"paused since {q.since}"
+            lines.append(f"#   {q.match}  ({n} volumes, {tag})")
+            lines += [f"#     {ln}" for ln in hdr.wrap(q.reason, 88)]
+        lines.append("# " + "=" * 74)
     if quarantine:
         lines += ["#", "# Quarantined by corpus/quarantine.yaml:"]
         for q in quarantine:
