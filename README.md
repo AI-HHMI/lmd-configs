@@ -2,17 +2,17 @@
 
 This repository produces `miao` dataset configurations for the `lmd-v0.0.1` dataset 
 (which is the currently in the sibling directory `../data` on the Janelia cluster). 
-It contains two kinds of configuration: pretraining configs,which describe a large collection
+It contains two kinds of configuration: pretraining configs, which describe a large collection
 of unlabelled volumes for self-supervised training, and evaluation configs, which describe a 
 small, deliberately chosen set of annotated volumes for scoring a trained model.
 
-You do not write a configuration by hand. You write a short file called a recipe, which states
-what you want, and `build.py` produces the configuration from it. A recipe is typically eight
+Configurations are not written or edited manually. Instead, you write a short file called a recipe, 
+which states what you want, and `build.py` produces the configuration from it. A recipe is typically eight
 lines, whereas the configuration it produces is several hundred lines, because most of that file 
 is the result of opening every candidate volume and working out which ones fit and what scale ladder 
 each one needs.
 
-The repository is organised into six directories. You will normally only edit the first.
+The repository is organised into six directories. You will normally only edit the first one.
 
 | directory | contents |
 | --- | --- |
@@ -23,7 +23,7 @@ The repository is organised into six directories. You will normally only edit th
 | `jobs/` | shell wrappers for submitting the slow commands to the cluster |
 | `tests/` | fast checks that run in a few seconds |
 
-There are three commands. Most users only need the first two.
+There are three main commands. Most users only need the first two.
 ```bash
 python describe.py CONFIG     # reports what is in a configuration; read-only and immediate
 python build.py               # produces configurations from recipes; submit this to the cluster
@@ -67,7 +67,7 @@ loader = torch.utils.data.DataLoader(
 )
 ```
 
-You must use the `forkserver` or `spawn`multiprocessing context, because a fork-based DataLoader 
+You should use the `forkserver` or `spawn`multiprocessing context, because a fork-based DataLoader 
 aborts when `VolumeDataset` opens tensorstore handles. You should size the cluster reservation for 
 roughly ten gigabytes per worker, because a few strongly anisotropic volumes account for a large 
 share of the bytes read. When scoring a multi-scale evaluation, take rung zero: miao returns one 
