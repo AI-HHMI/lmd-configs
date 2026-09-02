@@ -1,16 +1,16 @@
 # lmd-configs
 
-This repository produces `miao` dataset configurations for the `lmd-v0.0.1` corpus, which lives
-in the sibling directory `../data`. It contains two kinds of configuration: pretraining configs,
-which describe a large collection of unlabelled volumes for self-supervised training, and
-evaluation configs, which describe a small, deliberately chosen set of annotated volumes for
-scoring a trained model.
+This repository produces `miao` dataset configurations for the `lmd-v0.0.1` dataset 
+(which is the currently in the sibling directory `../data` on the Janelia cluster). 
+It contains two kinds of configuration: pretraining configs,which describe a large collection
+of unlabelled volumes for self-supervised training, and evaluation configs, which describe a 
+small, deliberately chosen set of annotated volumes for scoring a trained model.
 
 You do not write a configuration by hand. You write a short file called a recipe, which states
 what you want, and `build.py` produces the configuration from it. A recipe is typically eight
-lines; the configuration it produces is several hundred, because most of that file is the result
-of opening every candidate volume and working out which ones fit and what scale ladder each one
-needs.
+lines, whereas the configuration it produces is several hundred lines, because most of that file 
+is the result of opening every candidate volume and working out which ones fit and what scale ladder 
+each one needs.
 
 The repository is organised into six directories. You will normally only edit the first.
 
@@ -24,12 +24,13 @@ The repository is organised into six directories. You will normally only edit th
 | `tests/` | fast checks that run in a few seconds |
 
 There are three commands. Most users only need the first two.
-
-    python describe.py CONFIG     reports what is in a configuration; read-only and immediate
-    python build.py               produces configurations from recipes; submit this to the cluster
-    python measure.py             refreshes the contents of corpus/; needed only occasionally
-
-## Choosing a configuration
+```bash
+    python describe.py CONFIG     # reports what is in a configuration; read-only and immediate
+    python build.py               # produces configurations from recipes; submit this to the cluster
+    python measure.py             # refreshes the contents of corpus/; needed only occasionally
+```
+## Choosing a config
+There are currently four pre-built configurations:
 
 | file | scale ladder | intended use |
 | --- | --- | --- |
@@ -51,7 +52,7 @@ size distribution, the species and modality mix, how far each volume is resample
 concentrated the sampling is, and how many bytes an epoch reads. It is read-only, takes about a
 second, and does not require anything else to have been run first.
 
-## Using a configuration
+## Using a config
 
 ```python
 import yaml, torch
@@ -66,25 +67,24 @@ loader = torch.utils.data.DataLoader(
 )
 ```
 
-Four things are worth knowing before you run this. You must use the `forkserver` or `spawn`
-multiprocessing context, because a fork-based DataLoader aborts when `VolumeDataset` opens
-tensorstore handles. You should size the cluster reservation for roughly ten gigabytes per worker,
-because a few strongly anisotropic volumes account for a large share of the bytes read. When
-scoring a multi-scale evaluation, take rung zero: miao returns one label per scale, and only the
-finest matches the stored ground truth, while the coarser rungs cover a larger physical extent and
-are context rather than targets. Finally, do not remove the `bounding_box` from an evaluation
-entry. It is a measured quantity, not a speed optimisation, and two volumes in the evaluation set
-have no annotation at all in their own central block, so dropping it would score empty space as
-background and return a plausible number that means nothing.
+You must use the `forkserver` or `spawn`multiprocessing context, because a fork-based DataLoader 
+aborts when `VolumeDataset` opens tensorstore handles. You should size the cluster reservation for 
+roughly ten gigabytes per worker, because a few strongly anisotropic volumes account for a large 
+share of the bytes read. When scoring a multi-scale evaluation, take rung zero: miao returns one 
+label per scale, and only the finest matches the stored ground truth, while the coarser rungs cover
+a larger physical extent and are context rather than targets. Finally, do not remove the `bounding_box` 
+from an evaluation entry. It is a measured quantity, not a speed optimisation, and two volumes in the 
+evaluation set have no annotation at all in their own central block, so dropping it would score empty 
+space as background and return a plausible number that means nothing.
 
-## Adding or changing a configuration
+## Adding or changing a config
 
-Copy an existing recipe, edit the settings you want to change, and rebuild.
-
+Copy an existing recipe, edit the settings you want to change, and rebuild:
+```bash
     cp recipes/pretraining/singlescale.yaml recipes/pretraining/singlescale_patch128.yaml
-    # edit the new file: patch: 128
+    # e.g. edit the new file with: patch: 128
     bsub -P miaai -n 8 -o build.log jobs/build.sh
-
+```
 `recipes/TEMPLATE.yaml` documents every field, what it controls, and what goes wrong if it is set
 badly. A recipe is fully validated before any volume is opened, so a misspelt key or an illegal
 value fails immediately and names the field, rather than producing a subtly wrong configuration
@@ -131,12 +131,12 @@ pins a dated snapshot of the corpus through its `corpus:` field, so a rebuild re
 existing configurations exactly. A training set that grew silently would invalidate comparisons
 against previously trained models in the same way that a changing evaluation set would.
 
-Adopting new data is therefore an explicit decision, and it takes three steps.
-
+Adopting new data is therefore an explicit decision, and it takes three steps:
+```bash
     bsub -P miaai -n 2 -o census.log 'jobs/measure.sh --census'
     # edit the recipes that should move: corpus: census-20261015
     bsub -P miaai -n 8 -o build.log jobs/build.sh
-
+```
 The census is a metadata-only pass over `../data` that takes a few seconds and writes a new dated
 file into `corpus/`. Editing the `corpus:` field of a recipe is a one-line change. Because the
 corpus date is part of the output filename, the rebuild writes a new configuration beside the old
@@ -149,12 +149,12 @@ share of an epoch, so a model can end up seeing substantially less of a dataset 
 file has not changed at all.
 
 Two situations require an extra step. If any of the new volumes are not `uint8` and have no
-intensity window, the build will refuse and list them, because miao would otherwise normalise them
+intensity window, the build will refuse and list them, because miao would otherwise normalize them
 by dividing by the maximum of their data type, which crushes the contrast of a sixteen-bit volume
 that only uses nine to thirteen bits. Run `jobs/measure.sh --windows` to derive the missing
-windows; this reads a large sample of each volume and takes hours, so submit it. If some of the
-new volumes should not be used at all, for example because they are still being ingested, add an
-entry to `corpus/quarantine.yaml` giving a glob pattern, a reason, a date, and either a person who
+windows; this reads a large sample of each volume and takes hours, so submit it as a job to the cluster. 
+If some of the new volumes should not be used at all, for example because they are still being ingested, 
+add an entry to `corpus/quarantine.yaml` giving a glob pattern, a reason, a date, and either a person who
 can lift the exclusion or a note that it is permanent.
 
 Finally, `build.py` and `describe.py` both report when the pinned census no longer matches what is
@@ -163,16 +163,13 @@ corpus means new data no longer arrives on its own, this message is the only thi
 it is there.
 
 ## Verifying
-
-    python -m pytest                                        # a few seconds
+```bash
+    python -m pytest                                         # a few seconds
     bsub -P miaai -n 8 -o check.log 'jobs/build.sh --check'  # regenerates and compares
-
+```
 The test suite checks that every configuration loads under miao, that every configuration has a
 recipe that produces it, that no evaluation recipe names a volume that is quarantined or does not
-exist, and that no ground truth in the corpus has been overlooked. That last check exists because
-CREMI, a standard public benchmark for neuron instance segmentation, sat unused in the corpus for
-several weeks: an enumerated evaluation set is stable by design, but stability also means nothing
-tells you when suitable new annotation arrives.
+exist, and that no ground truth in the corpus has been overlooked.
 
 `build.py --check` regenerates every configuration and compares it against what is committed,
 without writing anything. It reports drift, a configuration that no recipe produces, and a recipe
@@ -182,9 +179,8 @@ arithmetic, so a change in how miao selects levels changes the correct output.
 
 ## Things to know before extending this
 
-The corpus is not stable. It roughly doubled, from about 440 to 886 stores, over a few weeks, and
-a configuration generated during one of those changes acquired paths that no longer existed. The
-pinned census exists to prevent this.
+Keep in mind that the `lmd` dataset is currently not stable. New volumes are added constantly and 
+data paths might change silently. 
 
 Unstitched volumes are permanently excluded and should stay that way. They are individual
 acquisition tiles rather than assembled volumes, and measurement of their recorded positions shows
