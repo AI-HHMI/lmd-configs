@@ -25,9 +25,9 @@ The repository is organised into six directories. You will normally only edit th
 
 There are three commands. Most users only need the first two.
 ```bash
-    python describe.py CONFIG     # reports what is in a configuration; read-only and immediate
-    python build.py               # produces configurations from recipes; submit this to the cluster
-    python measure.py             # refreshes the contents of corpus/; needed only occasionally
+python describe.py CONFIG     # reports what is in a configuration; read-only and immediate
+python build.py               # produces configurations from recipes; submit this to the cluster
+python measure.py             # refreshes the contents of corpus/; needed only occasionally
 ```
 ## Choosing a config
 There are currently four pre-built configurations:
@@ -81,9 +81,9 @@ space as background and return a plausible number that means nothing.
 
 Copy an existing recipe, edit the settings you want to change, and rebuild:
 ```bash
-    cp recipes/pretraining/singlescale.yaml recipes/pretraining/singlescale_patch128.yaml
-    # e.g. edit the new file with: patch: 128
-    bsub -P miaai -n 8 -o build.log jobs/build.sh
+cp recipes/pretraining/singlescale.yaml recipes/pretraining/singlescale_patch128.yaml
+# e.g. edit the new file with: patch: 128
+bsub -P miaai -n 8 -o build.log jobs/build.sh
 ```
 `recipes/TEMPLATE.yaml` documents every field, what it controls, and what goes wrong if it is set
 badly. A recipe is fully validated before any volume is opened, so a misspelt key or an illegal
@@ -133,9 +133,9 @@ against previously trained models in the same way that a changing evaluation set
 
 Adopting new data is therefore an explicit decision, and it takes three steps:
 ```bash
-    bsub -P miaai -n 2 -o census.log 'jobs/measure.sh --census'
-    # edit the recipes that should move: corpus: census-20261015
-    bsub -P miaai -n 8 -o build.log jobs/build.sh
+bsub -P miaai -n 2 -o census.log 'jobs/measure.sh --census'
+# edit the recipes that should move: corpus: census-20261015
+bsub -P miaai -n 8 -o build.log jobs/build.sh
 ```
 The census is a metadata-only pass over `../data` that takes a few seconds and writes a new dated
 file into `corpus/`. Editing the `corpus:` field of a recipe is a one-line change. Because the
@@ -164,8 +164,8 @@ it is there.
 
 ## Verifying
 ```bash
-    python -m pytest                                         # a few seconds
-    bsub -P miaai -n 8 -o check.log 'jobs/build.sh --check'  # regenerates and compares
+python -m pytest                                         # a few seconds
+bsub -P miaai -n 8 -o check.log 'jobs/build.sh --check'  # regenerates and compares
 ```
 The test suite checks that every configuration loads under miao, that every configuration has a
 recipe that produces it, that no evaluation recipe names a volume that is quarantined or does not
