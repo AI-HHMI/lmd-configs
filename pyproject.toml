@@ -11,6 +11,9 @@ dependencies = [
     "tensorstore>=0.1.50",
 ]
 
+[tool.setuptools]
+packages = ["lmd"]
+
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
 

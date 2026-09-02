@@ -16,11 +16,12 @@ import csv
 from datetime import date
 from pathlib import Path
 
-from .corpus import CENSUS_COLUMNS, DATA, REPO
+from .corpus import CENSUS_COLUMNS, DATA, REPO, require_data
 from .ome import OmeError, read_store
 
 
 def scan(data: Path = DATA) -> list[dict]:
+    require_data()
     rows = []
     for store in sorted(data.glob("*/*.zarr")):
         parent, crop = store.parent.name, store.stem

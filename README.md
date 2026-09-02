@@ -29,6 +29,32 @@ python describe.py CONFIG     # reports what is in a configuration; read-only an
 python build.py               # produces configurations from recipes; submit this to the cluster
 python measure.py             # refreshes the contents of corpus/; needed only occasionally
 ```
+## Installing
+
+The repository needs Python 3.11 or newer. Create a virtual environment and install it in
+editable mode, which brings in the dependencies and makes the `lmd` package importable from the
+three top-level scripts:
+
+```bash
+python3 -m venv venv
+./venv/bin/pip install -e ".[dev]"
+```
+
+Be aware that this is a large install. `miao-io` depends on PyTorch, so a fresh environment pulls
+torch and the CUDA runtime libraries and comes to several gigabytes.
+
+The repository also expects to be checked out beside the data it describes, as `<root>/configs`
+next to `<root>/data`. That is how the absolute paths inside a generated config resolve, and it is
+why `build.py` and `measure.py` find the corpus without being told where it is. If you have cloned
+it somewhere else, point `LMD_DATA` at the corpus:
+
+```bash
+LMD_DATA=/groups/miaai/miaai/lmd-v0.0.1/data python build.py --check
+```
+
+`describe.py` needs none of this. It reads committed configs and census files directly, so it
+works from any clone without the corpus present.
+
 ## Choosing a config
 There are currently four pre-built configurations:
 
@@ -47,10 +73,22 @@ Every volume named in an evaluation configuration is automatically excluded from
 pretraining configuration, so a model pretrained here has never seen the data it will be scored
 on. You do not need to arrange this yourself and you cannot accidentally defeat it.
 
-To see what any configuration actually contains, run `python describe.py` on it. This reports the
-size distribution, the species and modality mix, how far each volume is resampled, how
-concentrated the sampling is, and how many bytes an epoch reads. It is read-only, takes about a
-second, and does not require anything else to have been run first.
+`describe.py` takes either a config or a census file and describes its contents:
+
+```bash
+python describe.py configs/pretraining/singlescale_census20260901.yaml   # one config
+python describe.py corpus/census-20260901.csv                            # the whole corpus
+```
+
+Given a config, it reports what a model trained on that config would see: the size distribution,
+the species and modality mix, how far each volume is resampled, how concentrated the sampling is,
+and how many bytes an epoch reads.
+
+Given a census, it reports the complete inventory of `../data` instead. Every store is included,
+even the ones no config can contain, and a short section says how many miao can load and what
+blocks the rest.
+
+Both are read-only, take about a second, and need nothing else to have been run first.
 
 ## Using a config
 
