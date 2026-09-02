@@ -1,0 +1,179 @@
+# ===========================================================================================
+# RECIPE TEMPLATE — copy the block you need into recipes/<kind>/<your-name>.yaml
+# ===========================================================================================
+#
+# A recipe is the only file in this repo you author by hand. It states INTENT; `build.py`
+# turns it into a miao config by opening every candidate store and searching for a per-volume
+# ladder that fits. A six-line recipe routinely produces a several-hundred-line config.
+#
+# Two rules make the format worth having:
+#
+#   1. Everything that decides what ends up in a config is here. There are no build.py flags
+#      that change content. That is what lets a config be reproduced from committed files, and
+#      what lets `build.py --check` tell an intentional setting from a typo.
+#
+#   2. `corpus:` pins a dated census, so rebuilding never silently changes a config someone has
+#      already trained on. Adopting newly ingested data is a one-line edit here.
+#
+# This file is NOT itself a recipe: build.py globs recipes/*/*.yaml, one directory down, so a
+# reference document at the top level is skipped. Recipes under recipes/scratch/ are gitignored
+# and build into configs/scratch/ — that is where to put an experiment.
+#
+# Every field below is validated before any store is opened. An unknown key, a missing required
+# one, or a ladder that is not an octave series fails immediately, naming the field.
+#
+# ===========================================================================================
+# COMMON — both kinds
+# ===========================================================================================
+#
+#   kind:        REQUIRED. "pretraining" or "eval".
+#
+#   title:       REQUIRED. One line, becomes the first line of the generated config.
+#
+#   corpus:      REQUIRED. A census snapshot under corpus/, without the .csv, e.g.
+#                "census-20260901". Take a new one with `python measure.py --census`.
+#                Bumping this is how you adopt newly ingested volumes; it produces a NEW
+#                output file rather than overwriting the old one.
+#
+#   ladder_nm:   REQUIRED. The scale ladder in nm, as an octave series, finest first.
+#                  [8]           single scale     — SimMIM / DINOv3
+#                  [8, 16, 32]   three rungs      — MAE / MUViT
+#                Each rung must be exactly twice the previous; the per-volume search only ever
+#                produces octave ladders, so a non-octave request would be silently rewritten.
+#                A model's ladder is part of its input contract: a multi-scale model cannot be
+#                run by a single-scale loader, and an eval must match the pretraining variant.
+#
+#   patch:       REQUIRED. Cubic output patch, in voxels. The single most consequential setting
+#                for which volumes survive: the coarsest rung needs patch x rung nm of extent on
+#                every axis, so doubling it doubles the size a volume must be to qualify.
+#
+#   output_axes:       optional, default "lcxyz".
+#   samples_per_epoch: optional, default 1000.
+#   cache_bytes:       optional, default unset (miao's own default).
+#   notes:             optional. Free text, for anything a reader should know.
+#   search_margin:     optional, default 1.25. Advanced. Headroom the ladder search leaves on
+#                      each axis so no volume is left with a single valid patch centre (which
+#                      would return one identical patch forever). Changes which ladder a volume
+#                      gets, so it lives here rather than in the builder.
+#
+# ===========================================================================================
+# kind: pretraining  — SELECTS volumes from the census by rule
+# ===========================================================================================
+#
+#   size_weighting_exponent:  REQUIRED. How volume sampling is weighted by size.
+#                             0.0 samples every volume equally; 1.0 in proportion to size.
+#                             Changes no volume and no ladder, but changes the distribution a
+#                             model sees more than almost anything else here.
+#
+#   min_voxels:               OPTIONAL, default 0 = NO SIZE CONSTRAINT. A level-0 spatial voxel
+#                             floor. Omit it to take every volume in the census regardless of
+#                             size; set e.g. 1e9 to drop volumes too small to hold a patch
+#                             usefully. This is one recipe's opinion, not a property of the
+#                             corpus — different recipes legitimately want different floors or
+#                             none at all.
+#
+#   on_missing_window:        OPTIONAL, default "refuse". What to do when a non-uint8 volume has
+#                             no entry in corpus/windows.yaml.
+#                               "refuse"  stop the build and list them. Correct when the set is
+#                                         expected to be fully windowed — silently dropping
+#                                         volumes from a pretraining corpus is as bad as
+#                                         silently mis-scaling them.
+#                               "drop"    exclude them, loudly, in the header. Correct when you
+#                                         want a config now from the windowed subset.
+#                                         A "drop" build is PROVISIONAL and says so in its
+#                                         header: the windows registry is append-only rather
+#                                         than a dated pin, so deriving the missing windows
+#                                         later makes the same recipe produce a larger config
+#                                         under the same name. Under "refuse" that cannot
+#                                         happen — a successful build implies every qualifying
+#                                         volume was already windowed.
+#                             miao's default normalization divides by the dtype maximum, which
+#                             for a 16-bit container holding ~9-13 bits crushes contrast ~100x
+#                             relative to the uint8 volumes — so neither policy is "use the
+#                             default". Derive the missing ones with `measure.py --windows`.
+#
+# Volumes are NOT listed. They are selected, and three kinds of exclusion apply automatically:
+#   measured    the builder finds out by looking — multi-channel, non-xyz axes, no feasible
+#               ladder, unreadable. Nothing to maintain.
+#   quarantine  corpus/quarantine.yaml, glob-matched, reason and date required.
+#   holdout     every volume any eval recipe names, so a pretraining config can never contain
+#               a volume it will be scored on. Derived, never written by hand.
+#
+# --- example -------------------------------------------------------------------------------
+# kind: pretraining
+# title: 8 nm single scale — SimMIM / DINOv3
+# corpus: census-20260901
+# ladder_nm: [8]
+# patch: 256
+# size_weighting_exponent: 0.4
+# min_voxels: 1e9              # omit this line for no size constraint
+# on_missing_window: refuse    # or "drop"
+#
+# ===========================================================================================
+# kind: eval  — ENUMERATES its volumes
+# ===========================================================================================
+#
+# An eval recipe names its volumes explicitly. This is NOT what makes it stable -- `corpus:`
+# pins a dated snapshot for every recipe of either kind, so no config changes until somebody
+# edits a committed input. Enumeration is here because an eval set is a curated judgement about
+# which annotated volumes are worth scoring, which no rule can express, whereas a pretraining
+# set is defined by a property and so is selected by rule. Put the version in the filename
+# (instance_seg_v1_...), so a revised eval is a new file rather than a mutated one; scores are
+# reported against a named eval set.
+#
+#   gates:      REQUIRED. Thresholds every named volume must clear.
+#     min_gt_density:  REQUIRED. Fraction of the eval region that must be annotated, 0-1. An
+#                      eval region that is mostly unannotated cannot be scored without a
+#                      validity mask, and nothing in this corpus ships one.
+#     budget_gvox:     REQUIRED. Total level-0 voxels across all entries. Whole-cube affinity
+#                      prediction runs ~1-2 h per 12 G voxels on one H100.
+#     min_distinct_labels: OPTIONAL. Distinct non-zero label values miao must actually DELIVER per
+#                      patch. For instance segmentation that is an instance count; for
+#                      semantic segmentation it is a CLASS count, so a low value (3)
+#                      rejects a degenerate region that is all one class. Set it either
+#                      way: a
+#                      box can be dense and well formed while miao still returns one instance
+#                      per patch, because it resamples labels through float32 and 64-bit
+#                      segment ids collapse. The dtype stays int64 and looks fine.
+#     patch_probes:    OPTIONAL, default 4. Patches drawn per volume to measure the above.
+#     min_region_gvox: OPTIONAL, default 0 (no constraint). Smallest annotated region worth
+#                      scoring, in level-0 image voxels. A gate, not a selection rule: entries
+#                      are still named by hand, this only rejects one too small to be
+#                      meaningful. Useful where a specimen offers many annotated crops of very
+#                      different sizes, as CellMap does (18-42 per volume, spanning 0.008 G to
+#                      216 G).
+#
+#   volumes:    REQUIRED, non-empty. Each entry:
+#     store:    REQUIRED. Volume name as the census spells it, "<parent>/<crop>".
+#     name:     REQUIRED. Short, stable name used in the output config. Must be unique.
+#     label:    REQUIRED. Label group under labels/. Must be real GT — `auto_pred-*` is model
+#               output, and scoring against it measures agreement with another segmentation.
+#     region:   OPTIONAL, default "whole" — use the label's full measured extent. Or a centred
+#               sub-box edge [x, y, z] in level-0 voxels, for a volume too large to score whole.
+#               This is also what `measure.py --gt` reads to decide what to measure, so there is
+#               no second list to keep in sync.
+#     note:     OPTIONAL. Why this volume is in the set. Emitted into the config header.
+#
+#   rejected:   OPTIONAL. Volumes considered and turned down, as {what, why}. Recorded in the
+#               header so the next person does not re-derive the reason.
+#
+# --- example -------------------------------------------------------------------------------
+# kind: eval
+# title: cell / neuron instance segmentation v1 — 8 nm
+# corpus: census-20260901
+# ladder_nm: [8]
+# patch: 256
+# gates:
+#   min_gt_density: 0.30
+#   budget_gvox: 25
+#   min_distinct_labels: 5
+# volumes:
+#   - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
+#     name: kasthuri15_ac3
+#     label: public_gt-cell-kasthuri15
+#     note: mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
+#   - store: em-mouse-MICrONS-minnie65/crop-001
+#     name: microns_minnie65
+#     label: proofread-cell-seg_m1300
+#     region: [2048, 2048, 1024]
+#     note: mouse visual cortex EM. Highest instance count in the corpus.

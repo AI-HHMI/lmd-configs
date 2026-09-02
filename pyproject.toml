@@ -1,0 +1,23 @@
+[project]
+name = "lmd-configs"
+version = "0.1.0"
+description = "miao dataset configs for the lmd-v0.0.1 corpus, generated from recipes"
+requires-python = ">=3.11"
+dependencies = [
+    # miao >= 0.3.0 is not cosmetic. Earlier versions ignore the group-level OME transform, so
+    # every ExM volume resolves 15-32x too coarse and is given a different ladder, and they drop
+    # size_weighting_exponent as an unknown key. The result is a plausible, wrong config rather
+    # than an error. lmd.probe.require_miao checks this at startup.
+    "miao-io>=0.3.0",
+    "numpy>=1.24",
+    "pyyaml>=6.0",
+    "zarr>=2.16",
+    "tensorstore>=0.1.50",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
