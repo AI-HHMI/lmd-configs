@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import csv
 import fnmatch
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,32 +37,47 @@ REPO = Path(__file__).resolve().parents[1]
 # The corpus is the repo's sibling: this checkout lives at <root>/configs and the data at
 # <root>/data, which is why the absolute paths inside a generated config resolve. Derived
 # rather than written out, so a second checkout elsewhere works, and overridable for tests.
-DATA = Path(os.environ.get("LMD_DATA") or REPO.parent / "data")
+DATA_PATH_FILE = REPO / "corpus" / "data_path.yaml"
+
+
+def _declared_corpus() -> Path:
+    """The corpus path declared in corpus/data_path.yaml.
+
+    Read from a file rather than written into this module because where the data lives is a
+    fact about the environment, not something this package should own. The file ships with the
+    right value, so nothing has to be configured to use a fresh clone.
+    """
+    try:
+        declared = (yaml.safe_load(DATA_PATH_FILE.read_text()) or {}).get("data")
+    except (OSError, yaml.YAMLError) as exc:
+        raise SystemExit(f"cannot read {DATA_PATH_FILE}: {exc}") from exc
+    if not declared:
+        raise SystemExit(
+            f"{DATA_PATH_FILE} declares no corpus path. It needs one line:\n\n"
+            "    data: /groups/miaai/miaai/lmd-v0.0.1/data")
+    return Path(declared)
+
+
+DATA = _declared_corpus()
 
 
 def require_data() -> Path:
-    """The corpus directory, or a clear failure saying where it was expected.
+    """The corpus directory, or a clear failure.
 
-    Without this the absence of data/ is not an error at all: every store simply fails to open,
-    each build reports zero volumes, and `--check` announces that every committed config has
-    drifted. That reads as a corrupt repository rather than a checkout standing in the wrong
-    place, which is exactly the wrong conclusion to lead someone to.
+    Without this the absence of the corpus is not an error at all: every store simply fails to
+    open, each build reports zero volumes, and `--check` announces that every committed config
+    has drifted. That reads as a corrupt repository rather than an unreachable filesystem.
     """
     if DATA.is_dir():
         return DATA
-    msg = [
-        "the corpus directory does not exist:",
-        f"    {DATA}",
+    raise SystemExit("\n".join([
+        f"the corpus directory does not exist:\n    {DATA}",
         "",
-        "This repository expects to be checked out beside the data it describes, as",
-        "<root>/configs next to <root>/data, which is how the absolute paths inside a",
-        "generated config resolve. A clone anywhere else has to be told where the corpus is:",
-        "",
-        "    LMD_DATA=/groups/miaai/miaai/lmd-v0.0.1/data python build.py --check",
+        f"That path is declared in {DATA_PATH_FILE.relative_to(REPO)}. Either the filesystem is",
+        "not mounted or you cannot read it, or the corpus has moved and that file needs updating.",
         "",
         "describe.py needs none of this and works on a committed config or census anywhere.",
-    ]
-    raise SystemExit("\n".join(msg))
+    ]))
 
 
 QUARANTINE = REPO / "corpus" / "quarantine.yaml"
