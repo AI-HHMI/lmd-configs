@@ -29,19 +29,14 @@ python describe.py CONFIG     # reports what is in a configuration; read-only an
 python build.py               # produces configurations from recipes; submit this to the cluster
 python measure.py             # refreshes the contents of corpus/; needed only occasionally
 ```
-## Installing
+## Installation
 
-The repository needs Python 3.11 or newer. Create a virtual environment and install it in
-editable mode, which brings in the dependencies and makes the `lmd` package importable from the
-three top-level scripts:
+The repository needs Python 3.11 or newer. To install the repository in editable mode:
 
 ```bash
-python3 -m venv venv
-./venv/bin/pip install -e ".[dev]"
+pip install -e .
+pip install -e ".[dev]"       # includes pytest for development
 ```
-
-Be aware that this is a large install. `miao-io` depends on PyTorch, so a fresh environment pulls
-torch and the CUDA runtime libraries and comes to several gigabytes.
 
 The repository also expects to be checked out beside the data it describes, as `<root>/configs`
 next to `<root>/data`. That is how the absolute paths inside a generated config resolve, and it is
