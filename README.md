@@ -1,7 +1,6 @@
 # lmd-configs
 
-This repository produces `miao` dataset configurations for the `lmd-v0.0.1` dataset 
-(which is the currently in the sibling directory `../data` on the Janelia cluster). 
+This repository produces `miao` dataset configurations for the `lmd-v0.0.1` dataset.
 It contains two kinds of configuration: pretraining configs, which describe a large collection
 of unlabelled volumes for self-supervised training, and evaluation configs, which describe a 
 small, deliberately chosen set of annotated volumes for scoring a trained model.
@@ -29,33 +28,19 @@ python describe.py CONFIG     # reports what is in a configuration; read-only an
 python build.py               # produces configurations from recipes; submit this to the cluster
 python measure.py             # refreshes the contents of corpus/; needed only occasionally
 ```
-## Installing
+## Installation
 
-The repository needs Python 3.11 or newer. Create a virtual environment and install it in
-editable mode, which brings in the dependencies and makes the `lmd` package importable from the
-three top-level scripts:
+The repository needs Python 3.11 or newer. To install the repository in editable mode:
 
 ```bash
-python3 -m venv venv
-./venv/bin/pip install -e ".[dev]"
+pip install -e .
+pip install -e ".[dev]"       # includes pytest for development
 ```
 
-Be aware that this is a large install. `miao-io` depends on PyTorch, so a fresh environment pulls
-torch and the CUDA runtime libraries and comes to several gigabytes.
+The corpus path is set in `corpus/data_path.yaml`, which ships with the correct value. 
+If the corpus ever moves, you would need to edit just that one line.
 
-The repository also expects to be checked out beside the data it describes, as `<root>/configs`
-next to `<root>/data`. That is how the absolute paths inside a generated config resolve, and it is
-why `build.py` and `measure.py` find the corpus without being told where it is. If you have cloned
-it somewhere else, point `LMD_DATA` at the corpus:
-
-```bash
-LMD_DATA=/groups/miaai/miaai/lmd-v0.0.1/data python build.py --check
-```
-
-`describe.py` needs none of this. It reads committed configs and census files directly, so it
-works from any clone without the corpus present.
-
-## Choosing a config
+## Pre-built configs
 There are currently four pre-built configurations:
 
 | file | scale ladder | intended use |

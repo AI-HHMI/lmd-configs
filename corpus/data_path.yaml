@@ -1,0 +1,15 @@
+# Where the lmd-v0.0.1 corpus lives.
+#
+# Everything else under corpus/ describes ../data. This file says where ../data actually is.
+#
+# It ships with the correct value, so a fresh clone works with nothing to set up: no environment
+# variable to export in every shell, and no requirement that the checkout sit in any particular
+# place on the filesystem. The path is here rather than in code because the location of the data
+# is a fact about the environment, not something this package should own. If the corpus ever
+# moves, one person edits the line below and commits, and everybody else gets it on their next
+# pull.
+#
+# Only build.py and measure.py read the corpus. describe.py does not, so it works on a committed
+# config or census from any clone, whether or not this path is reachable.
+
+data: /groups/miaai/miaai/lmd-v0.0.1/data
