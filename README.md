@@ -5,13 +5,13 @@ It contains two kinds of configuration: pretraining configs, which describe a la
 of unlabelled volumes for self-supervised training, and evaluation configs, which describe a 
 small, deliberately chosen set of annotated volumes for scoring a trained model.
 
-Configurations are not written or edited manually. Instead, you write a short file called a recipe, 
-which states what you want, and `build.py` produces the configuration from it. A recipe is typically eight
-lines, whereas the configuration it produces is several hundred lines, because most of that file 
-is the result of opening every candidate volume and working out which ones fit and what scale ladder 
-each one needs.
+Configurations are not written or edited manually. Instead, you write a short file called a recipe 
+and `build.py` produces the configuration from it. A recipe is typically eight
+lines describing the basic features of a configuration, whereas the configuration file it produces is 
+typically several hundred lines, because most of that file is the result of opening every candidate volume 
+and working out which ones fit and what scale ladder each one needs.
 
-The repository is organised into six directories. You will normally only edit the first one.
+The repository is organised into six directories. You will normally only need to edit the first one.
 
 | directory | contents |
 | --- | --- |
@@ -30,7 +30,7 @@ python measure.py             # refreshes the contents of corpus/; needed only o
 ```
 ## Installation
 
-The repository needs Python 3.11 or newer. To install the repository in editable mode:
+The repository needs Python 3.11 or newer. After cloning the repository, install it in editable mode:
 
 ```bash
 pip install -e .
@@ -41,7 +41,7 @@ The corpus path is set in `corpus/data_path.yaml`, which ships with the correct 
 If the corpus ever moves, you would need to edit just that one line.
 
 ## Pre-built configs
-There are currently four pre-built configurations:
+There are currently six pre-built configurations:
 
 | file | scale ladder | intended use |
 | --- | --- | --- |
@@ -49,6 +49,8 @@ There are currently four pre-built configurations:
 | `configs/pretraining/multiscale_census20260901.yaml` | 8, 16, 32 nm | MAE, MUViT |
 | `configs/eval/instance_seg_v1_singlescale_census20260901.yaml` | 8 nm | scoring a single-scale model |
 | `configs/eval/instance_seg_v1_multiscale_census20260901.yaml` | 8, 16, 32 nm | scoring a multi-scale model |
+| `configs/eval/instance_seg_v1_fast_singlescale_census20260901.yaml` | 8 nm | faster single-scale eval config |
+| `configs/eval/instance_seg_v1_fast_multiscale_census20260901.yaml` | 8, 16, 32 nm | faster multi-scale eval config |
 
 The evaluation configuration must match the scale ladder of the pretraining configuration a model
 was trained under, because the ladder is part of the model's input contract. A multi-scale model
@@ -58,6 +60,7 @@ Every volume named in an evaluation configuration is automatically excluded from
 pretraining configuration, so a model pretrained here has never seen the data it will be scored
 on. You do not need to arrange this yourself and you cannot accidentally defeat it.
 
+## Inspecting a config
 `describe.py` takes either a config or a census file and describes its contents:
 
 ```bash
