@@ -78,7 +78,13 @@ PRETRAINING_OPTIONAL: dict = {
 }
 
 EVAL_REQUIRED = ("gates", "volumes")
-EVAL_OPTIONAL: dict = {"rejected": []}
+# `crop_regions_to` makes a cheap sibling of an eval: same volumes, same labels, same gates,
+# but each measured region is cropped to a centred box of this size before it is emitted. It
+# exists because scoring cost is dominated by mutex watershed, which is roughly linear in voxels
+# and needed 1.70 TB resident for a single 7 G voxel volume. Cropping keeps every modality in the
+# set, which is what a fast eval has to preserve if its rankings are to mean anything, and gives
+# up absolute comparability, which it does not need.
+EVAL_OPTIONAL: dict = {"rejected": [], "crop_regions_to": None}
 
 # Keys of one `rejected:` entry. `what` and `why` are prose for a reader. `specimens` is the
 # machine-checkable part: the exact store parents this rejection accounts for, which is what
@@ -150,6 +156,7 @@ class Recipe:
     size_weighting_exponent: float | None = None
     min_voxels: int = 0          # 0 == no size constraint
     gates: Gates | None = None
+    crop_regions_to: list[int] | None = None
     volumes: list[EvalVolume] = field(default_factory=list)
     rejected: list[dict] = field(default_factory=list)
 
@@ -398,9 +405,15 @@ def load(path: Path | str) -> Recipe:
                         "size constraint at all.")
         kw.update(size_weighting_exponent=swe, min_voxels=int(mv))
     else:
+        crop = raw.get("crop_regions_to")
+        if crop is not None and (not isinstance(crop, list) or len(crop) != 3
+                                 or not all(isinstance(e, int) and e > 0 for e in crop)):
+            _fail(path, f"crop_regions_to must be three positive integers [x, y, z] in level-0 "
+                        f"voxels, got {crop!r}")
         kw.update(gates=_check_gates(path, raw["gates"]),
                   volumes=_check_volumes(path, raw["volumes"]),
-                  rejected=_check_rejected(path, raw.get("rejected", [])))
+                  rejected=_check_rejected(path, raw.get("rejected", [])),
+                  crop_regions_to=crop)
 
     return Recipe(**kw)
 

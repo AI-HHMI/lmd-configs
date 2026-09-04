@@ -33,6 +33,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
+
 import yaml
 
 from . import header as hdr
@@ -44,6 +46,55 @@ REPO = Path(__file__).resolve().parents[1]
 BUILDER = Path(__file__).resolve()
 REGIONS = REPO / "corpus" / "gt_regions.json"
 SUBBOXES = REPO / "corpus" / "gt_subboxes.json"
+
+
+def crop_floor(store, patch: int, coarsest_nm: float, margin: float) -> list[int]:
+    """Smallest crop, per xyz axis in voxels, that still holds a patch at the recipe's ladder.
+
+    A crop is specified in voxels but what constrains the ladder is physical extent, and voxel
+    sizes across this set run from 4 nm to 40 nm. A 512-voxel crop is 4096 nm of hemibrain and
+    2048 nm of CREMI, and the latter is below the 2560 nm a 256-voxel patch needs at the 8 nm
+    rung -- so cropping alone silently pushed three CREMI volumes onto a 6.4 nm ladder. That
+    would have made a fast eval resample volumes the full eval does not, which is precisely the
+    difference it must not introduce.
+    """
+    need_nm = patch * coarsest_nm * margin
+    order = store.spatial_axes or "xyz"
+    out = []
+    for axis in "xyz":
+        try:
+            vox = float(store.voxel_nm[order.index(axis)] or 0.0)
+        except (ValueError, IndexError):
+            vox = 0.0
+        out.append(int(np.ceil(need_nm / vox)) if vox > 0 else 0)
+    return out
+
+
+def crop_bbox(bbox: list[list[int]], edge: list[int],
+              floor: list[int] | None = None) -> list[list[int]]:
+    """A centred box of at most `edge` inside a measured bounding box.
+
+    Crops the MEASURED REGION rather than the store. That distinction is the whole point: a
+    centred sub-box of the store misses the annotation entirely on the volumes whose GT sits in
+    an offset corner, and two entries here have 0% ground truth in their own central block. The
+    recipe's `region:` field does centre on the store, correctly, because it exists for volumes
+    whose GT spans everything and which are simply too large to score whole.
+
+    An axis shorter than the requested edge is left alone rather than padded, so a thin volume
+    keeps all of the tissue it has.
+    """
+    floor = floor or [0, 0, 0]
+    out = []
+    for (lo, hi), e, f in zip(bbox, edge, floor):
+        e = max(e, f)                     # never crop below what the ladder needs
+        span = hi - lo
+        if span <= e:
+            out.append([lo, hi])
+            continue
+        centre = (lo + hi) // 2
+        start = max(lo, centre - e // 2)
+        out.append([start, start + e])
+    return out
 
 
 def _measurements() -> tuple[dict, dict]:
@@ -93,8 +144,15 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
             skipped.append((ev.name, f"GT only {100 * rec['fg']:.1f}% dense inside the region "
                                      f"(gate {100 * gates.min_gt_density:.0f}%)"))
             continue
-        if total_g + rec["gvox"] > gates.budget_gvox:
-            skipped.append((ev.name, f"{rec['gvox']:.1f} G voxels would exceed the "
+        # Budget is checked before the ladder is known, so this bounds the emitted size using
+        # the recipe's own ladder. A volume whose ladder is later shifted finer gets a smaller
+        # floor and so a smaller box, never a larger one, which keeps this an upper bound.
+        emitted_g = (rec["gvox"] if recipe.crop_regions_to is None else
+                     float(np.prod([hi - lo for lo, hi in crop_bbox(
+                         rec["bbox_xyz"], recipe.crop_regions_to,
+                         crop_floor(store, recipe.patch, limit, recipe.search_margin))])) / 1e9)
+        if total_g + emitted_g > gates.budget_gvox:
+            skipped.append((ev.name, f"{emitted_g:.1f} G voxels would exceed the "
                                      f"{gates.budget_gvox:.0f} G budget"))
             continue
 
@@ -105,6 +163,12 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
         if ev.store in windows:
             vol.update(windows[ev.store])
 
+        # The ladder is decided on the FULL measured region, exactly as an uncropped eval
+        # decides it, and only then is the region cropped. Doing it the other way round lets a
+        # crop change which ladder a volume gets -- cropping CREMI to 512 voxels of 4 nm data
+        # leaves 2048 nm, under the 2560 nm a 256 patch needs at 8 nm, and the search rescues it
+        # onto a 6.4 nm ladder. A cropped eval exists to reproduce the ranking of the full one,
+        # so it must not resample volumes the full one does not.
         res = probe(vol, globals_)
         if not res.ok:
             ladder, res = fit_ladder(vol, globals_, n_rungs, limit,
@@ -114,6 +178,15 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
                 continue
             vol["resolutions"] = ladder
             overridden.append((ev.name, [r[0] for r in ladder]))
+
+        bbox = rec["bbox_xyz"]
+        if recipe.crop_regions_to is not None:
+            settled = vol.get("resolutions") or recipe.resolutions()
+            floor = crop_floor(store, recipe.patch, float(max(settled[-1])),
+                               recipe.search_margin)
+            bbox = crop_bbox(bbox, recipe.crop_regions_to, floor)
+            vol["bounding_box"] = bbox
+        gvox = float(np.prod([hi - lo for lo, hi in bbox])) / 1e9
 
         # Patches are drawn once, on the settled ladder: this is the expensive read, and the
         # delivered-id count is only meaningful for the ladder actually emitted.
@@ -133,10 +206,9 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
                             f"from the store; see lmd/probe.py"))
             continue
 
-        notes[ev.name] = (ev.note, float(rec["fg"]), int(rec["instances"]),
-                          float(rec["gvox"]), res.delivered)
+        notes[ev.name] = (ev.note, float(rec["fg"]), int(rec["instances"]), gvox, res.delivered)
         kept.append(vol)
-        total_g += rec["gvox"]
+        total_g += gvox
 
     text = _emit(recipe, census, kept, skipped, overridden, notes, total_g)
     return text, {"kept": len(kept), "skipped": skipped, "gvox": total_g,
@@ -149,7 +221,29 @@ def _emit(recipe, census, kept, skipped, overridden, notes, total_g) -> str:
     lines += [
         "#",
         f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, "
-        f"{len(overridden)} with a ladder override.",
+        f"{len(overridden)} with a ladder override.",]
+    if recipe.crop_regions_to is not None:
+        lines += [
+            "#",
+            "# " + "=" * 74,
+            f"# CROPPED EVAL: every bounding_box below is a centred "
+            f"{'x'.join(map(str, recipe.crop_regions_to))} crop of the",
+            "# measured annotated region, not the region itself. This exists to be cheap enough",
+            "# to run between experiments: scoring cost is dominated by mutex watershed, which is",
+            "# roughly linear in voxels and needed 1.70 TB resident for one 7 G voxel volume.",
+            "#",
+            "# Its scores are NOT comparable with the uncropped eval, or with any published",
+            "# number. Panoptic quality and nERL both move with the extent scored -- the same",
+            "# model on the same data gives 0.30 whole-cube against 0.42 on a 512^3 block. Use it",
+            "# to rank checkpoints against each other, and confirm the ranking on the full eval",
+            "# before drawing a conclusion from it.",
+            "#",
+            "# The GT density and instance counts listed below are for the FULL measured region,",
+            "# because that is what was measured. The delivered-labels figure is not: it comes",
+            "# from patches drawn inside the cropped box, so it describes what is actually scored.",
+            "# " + "=" * 74,
+        ]
+    lines += [
         "#",
         "# Every entry carries a `bounding_box`: the MEASURED non-zero extent of the label, in",
         "# image level-0 voxels, xyz order. It is not a crop for speed. Several volumes annotate",
