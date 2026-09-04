@@ -1,0 +1,404 @@
+# lmd-v0.0.1 instance-segmentation eval v1 FAST (cells / neurons) — multi-scale (8/16/32 nm) — MAE / MUViT
+#
+# GENERATED FILE — do not edit by hand. Every setting that decides what is in here
+# lives in the recipe below; there are no command-line options that change content.
+#
+#   rebuild   python build.py recipes/eval/instance_seg_v1_fast_multiscale.yaml
+#   verify    python build.py --check          # regenerates, diffs, writes nothing
+#
+#   recipe    recipes/eval/instance_seg_v1_fast_multiscale.yaml  sha256:d06f4cdd54343343
+#   corpus    corpus/census-20260901.csv  sha256:9d7852f41824f455  (886 stores)
+#   input     corpus/gt_regions.json  sha256:f7fe5511bd8b22a6
+#   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
+#   input     corpus/windows.yaml  sha256:52355857ac6f0eef
+#   builder   lmd/build_eval.py  sha256:a5822958ac8f4c09
+#   miao      0.4.0
+#
+# 12 volumes, 6.9 G level-0 voxels total, 9 with a ladder override.
+#
+# ==========================================================================
+# CROPPED EVAL: every bounding_box below is a centred 512x512x512 crop of the
+# measured annotated region, not the region itself. This exists to be cheap enough
+# to run between experiments: scoring cost is dominated by mutex watershed, which is
+# roughly linear in voxels and needed 1.70 TB resident for one 7 G voxel volume.
+#
+# Its scores are NOT comparable with the uncropped eval, or with any published
+# number. Panoptic quality and nERL both move with the extent scored -- the same
+# model on the same data gives 0.30 whole-cube against 0.42 on a 512^3 block. Use it
+# to rank checkpoints against each other, and confirm the ranking on the full eval
+# before drawing a conclusion from it.
+#
+# The GT density and instance counts listed below are for the FULL measured region,
+# because that is what was measured. The delivered-labels figure is not: it comes
+# from patches drawn inside the cropped box, so it describes what is actually scored.
+# ==========================================================================
+#
+# Every entry carries a `bounding_box`: the MEASURED non-zero extent of the label, in
+# image level-0 voxels, xyz order. It is not a crop for speed. Several volumes annotate
+# an offset sub-box, and two have 0.0% GT foreground in their own central block — drop
+# the box and the eval scores unannotated space as background.
+#
+# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared
+# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger
+# physical extent and are context, not targets. nERL is not comparable across extents.
+#
+# There are deliberately NO task / metric / split keys: miao sets extra="forbid", so a
+# config carrying them raises on load rather than having them ignored.
+#
+# Contents:
+#   kasthuri15_ac3                 0.031 G   92.4% GT      333 instances  ~126 delivered per patch
+#     mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
+#     ladder shifted to [2.62144, 5.24288, 10.48576] nm — its bounding box cannot hold the default coarsest rung
+#   kasthuri15_ac4                 0.031 G   89.8% GT      400 instances  ~135 delivered per patch
+#     mouse cortex, ATUM-ssTEM 6x6x29 nm. Second Kasthuri block.
+#     ladder shifted to [2.62144, 5.24288, 10.48576] nm — its bounding box cannot hold the default coarsest rung
+#   zebrafish_fish2_quadcube1      2.235 G   58.5% GT    5,363 instances  ~1498 delivered per patch
+#     zebrafish brain EM, 8x8x7.5 nm, near-isotropic.
+#   zebrafish_fish2_doublecube1    2.238 G   48.9% GT   11,690 instances  ~2192 delivered per patch
+#     zebrafish brain EM, 8x8x7.5 nm. Densest instance count in the set.
+#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~113 delivered per patch
+#     mouse dentate gyrus LICONN ExM. The annotation is an offset sub-box: this volume has
+#     0.0% GT foreground in its own central 256^3 block, which is why the measured
+#     bounding_box is not optional.
+#     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
+#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~199 delivered per patch
+#     mouse hippocampus CA1 LICONN ExM. Annotation is an offset sub-box, as for DG.
+#     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
+#   hemibrain_ellipsoid_body       1.074 G   97.1% GT    4,186 instances  ~247 delivered per patch
+#     Drosophila central brain EM, 8 nm isotropic. The corpus is Drosophila-heavy for
+#     pretraining, and this is the only Drosophila instance GT dense enough to score.
+#     ladder shifted to [6.4, 12.8, 25.6] nm — its bounding box cannot hold the default coarsest rung
+#   liconn_expid82                 0.380 G   57.5% GT    5,839 instances  ~584 delivered per patch
+#     mouse LICONN ExM at connectomic scale, dense agglomerated GT.
+#     ladder shifted to [6.4, 12.8, 25.6] nm — its bounding box cannot hold the default coarsest rung
+#   cremi_sample_a                 0.195 G  100.0% GT   12,424 instances  ~11723 delivered per patch
+#     CREMI sample A. The canonical public benchmark for Drosophila neuron instance
+#     segmentation, 4x4x40 nm ssTEM. Only the three *_train_padded volumes carry GT; CREMI
+#     withholds the test annotations, so A+/B+/C+ have no label groups at all. "padded" means
+#     3072x3072x200 around a smaller annotated core, which is exactly what the measured
+#     bounding_box is for.
+#     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
+#   cremi_sample_b                 0.195 G  100.0% GT    1,101 instances  ~695 delivered per patch
+#     CREMI sample B. Same acquisition as A, different block.
+#     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
+#   cremi_sample_c                 0.195 G  100.0% GT    1,882 instances  ~1167 delivered per patch
+#     CREMI sample C. Same acquisition as A, different block.
+#     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
+#   jiefu_cerebellum               0.262 G   96.9% GT   39,464 instances  ~5527 delivered per patch
+#     Mouse cerebellum, 16 nm isotropic — the only isotropic mammalian entry, and a cerebellar
+#     specimen the set otherwise lacks. 311 G voxels whole (37x the largest whole entry), so a
+#     centred sub-box. Uses the agglomerated proofread labels, matching liconn_expid82;
+#     auto_pred-cell-supervoxel is model output and excluded.
+#
+# Named in the recipe but excluded by a gate:
+#   liconn_mouse_cortex          GT only 10.8% dense inside the region (gate 30%)
+#   microns_minnie65             miao delivers a median of 1 instance(s) per patch (gate 5) despite 32,039 measured in th
+#     e region — labels are being destroyed in transit, not missing from the store; see
+#     lmd/probe.py
+#   pyr_ca3_hippocampus          miao delivers a median of 1 instance(s) per patch (gate 5) despite 22,462 measured in th
+#     e region — labels are being destroyed in transit, not missing from the store; see
+#     lmd/probe.py
+#
+# Considered and rejected by hand, recorded so the reason is not re-derived:
+#   em-zebrafinch-FFN-j0126-areaX
+#     33 crops of the FFN j0126 songbird dataset with public_gt-cell-neuron_ids — a fourth
+#     species and a well-known public benchmark, so worth wanting. Unusable at this patch
+#     size: the crops are 3-8 M voxels each, and a single 256^3 patch is 16.8 M, so every
+#     store is smaller than one patch. Scoring them needs a separate recipe at patch 128 or
+#     below, which is a different eval rather than an addition to this one.
+#   lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain
+#     Light-microscopy time series: the labels are manual_gt-cell-t0 / t9 / t31, one per
+#     timepoint, and the stores carry a time axis that miao cannot map — SPATIAL_CHARS is
+#     set("xyzt"), so t is taken for a fourth spatial axis and refused against an xyz
+#     output_axes. Voxels are 108 x 108 x 200 nm, an order of magnitude coarser than the EM
+#     and ExM volumes this eval is built from, so it would not be a like-for-like comparison
+#     even if it loaded.
+#   em-drosophila-cremi crop-004/005/006 (samples A+, B+, C+)
+#     The CREMI test volumes carry no label groups at all — the challenge withholds test
+#     annotations. They are real image data and remain available for pretraining.
+#   em-mouse-PYR-ca3-hippocampus crop-002_ca3, crop-003_ca3
+#     Same specimen and preparation as crop-001, which already represents it. This set spans
+#     modalities and specimens rather than maximising entry count — the same reason hemibrain
+#     is represented by one crop of three.
+#   exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002
+#     manual_gt-cell-combined is only 1.7% dense inside its own bounding box — a handful of
+#     traced neurons in a large box, not a dense segmentation. Excellent for inter-annotator
+#     agreement (three independent annotators ship alongside), unusable for a dense instance
+#     score without a validity mask.
+#   every CellMap dataset (22 stores)
+#     After the 2026-09-01 re-ingest all 287 CellMap label groups are public_gt-all_organelles
+#     — organelle semantic segmentation. Not one carries a cell instance label, so nothing
+#     there belongs in a cell-instance eval. The older public_gt-cell-*_whole_cell_mask
+#     labels, previously rejected for being a semantic mask that put ONE label over 99.2% of
+#     jrc-cos7-1b, no longer exist. Those 22 volumes are scored instead by
+#     recipes/eval/organelle_semantic_seg_v1_*, which is the same corpus, ladder and patch
+#     against a different task.
+#   em-hydra-zhang2025 (3 crops), em-drosophila-flyem-hemibrain crop-002 / crop-003
+#     190-1331 G voxels each. Affordable only as sub-boxes; hemibrain is already represented
+#     by crop-001, and Hydra would add a fourth specimen at a cost the budget does not allow.
+#   volumes carrying only auto_pred-cell-* labels
+#     model output, not ground truth: scoring against it measures agreement with another
+#     segmentation, not with an annotator.
+
+# ---------------------------------------------------------------------------
+# Global settings — apply to every volume unless overridden per volume below.
+# ---------------------------------------------------------------------------
+resolutions:
+- - 8.0
+  - 8.0
+  - 8.0
+- - 16.0
+  - 16.0
+  - 16.0
+- - 32.0
+  - 32.0
+  - 32.0
+patch_size:
+- 256
+- 256
+- 256
+output_axes: lcxyz
+samples_per_epoch: 1000
+
+# ---------------------------------------------------------------------------
+# Volumes (12).
+# ---------------------------------------------------------------------------
+volumes:
+- name: kasthuri15_ac3
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-cell-kasthuri15
+  bounding_box:
+  - - 232
+    - 792
+  - - 232
+    - 792
+  - - 0
+    - 100
+  resolutions:
+  - - 2.62144
+    - 2.62144
+    - 2.62144
+  - - 5.24288
+    - 5.24288
+    - 5.24288
+  - - 10.48576
+    - 10.48576
+    - 10.48576
+- name: kasthuri15_ac4
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-cell-kasthuri15
+  bounding_box:
+  - - 232
+    - 792
+  - - 232
+    - 792
+  - - 0
+    - 100
+  resolutions:
+  - - 2.62144
+    - 2.62144
+    - 2.62144
+  - - 5.24288
+    - 5.24288
+    - 5.24288
+  - - 10.48576
+    - 10.48576
+    - 10.48576
+- name: zebrafish_fish2_quadcube1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-cell-seg230927
+  bounding_box:
+  - - 360
+    - 1640
+  - - 360
+    - 1640
+  - - 0
+    - 1364
+- name: zebrafish_fish2_doublecube1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-cell-seg230927
+  bounding_box:
+  - - 360
+    - 1640
+  - - 360
+    - 1640
+  - - 373
+    - 1739
+- name: liconn_mouse_dg
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 1416
+    - 1892
+  - - 516
+    - 996
+  - - 83
+    - 276
+  normalize_max: 1130
+  normalize_min: 301
+  resolutions:
+  - - 4.096
+    - 4.096
+    - 4.096
+  - - 8.192
+    - 8.192
+    - 8.192
+  - - 16.384
+    - 16.384
+    - 16.384
+- name: liconn_mouse_hippocampus
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 496
+    - 976
+  - - 496
+    - 976
+  - - 44
+    - 236
+  normalize_max: 919
+  normalize_min: 219
+  resolutions:
+  - - 4.096
+    - 4.096
+    - 4.096
+  - - 8.192
+    - 8.192
+    - 8.192
+  - - 16.384
+    - 16.384
+    - 16.384
+- name: hemibrain_ellipsoid_body
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-cell-hemibrain-v1.2
+  bounding_box:
+  - - 1988
+    - 3012
+  - - 1988
+    - 3012
+  - - 1988
+    - 3012
+  resolutions:
+  - - 6.4
+    - 6.4
+    - 6.4
+  - - 12.8
+    - 12.8
+    - 12.8
+  - - 25.6
+    - 25.6
+    - 25.6
+- name: liconn_expid82
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-cell-agglom-dense-v20240123
+  bounding_box:
+  - - 1319
+    - 2163
+  - - 1732
+    - 2576
+  - - 0
+    - 534
+  resolutions:
+  - - 6.4
+    - 6.4
+    - 6.4
+  - - 12.8
+    - 12.8
+    - 12.8
+  - - 25.6
+    - 25.6
+    - 25.6
+- name: cremi_sample_a
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-001_sampleA_train_padded.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-cell-neuron_ids
+  bounding_box:
+  - - 912
+    - 2160
+  - - 912
+    - 2160
+  - - 38
+    - 163
+  resolutions:
+  - - 4.096
+    - 4.096
+    - 4.096
+  - - 8.192
+    - 8.192
+    - 8.192
+  - - 16.384
+    - 16.384
+    - 16.384
+- name: cremi_sample_b
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-002_sampleB_train_padded.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-cell-neuron_ids
+  bounding_box:
+  - - 912
+    - 2160
+  - - 912
+    - 2160
+  - - 37
+    - 162
+  resolutions:
+  - - 4.096
+    - 4.096
+    - 4.096
+  - - 8.192
+    - 8.192
+    - 8.192
+  - - 16.384
+    - 16.384
+    - 16.384
+- name: cremi_sample_c
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-cell-neuron_ids
+  bounding_box:
+  - - 912
+    - 2160
+  - - 912
+    - 2160
+  - - 37
+    - 162
+  resolutions:
+  - - 4.096
+    - 4.096
+    - 4.096
+  - - 8.192
+    - 8.192
+    - 8.192
+  - - 16.384
+    - 16.384
+    - 16.384
+- name: jiefu_cerebellum
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Jiefu-cerebellum/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-cell-agglom
+  bounding_box:
+  - - 2084
+    - 2724
+  - - 2513
+    - 3153
+  - - 5381
+    - 6021

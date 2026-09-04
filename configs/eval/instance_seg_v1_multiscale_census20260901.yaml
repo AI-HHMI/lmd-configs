@@ -11,7 +11,7 @@
 #   input     corpus/gt_regions.json  sha256:f7fe5511bd8b22a6
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
 #   input     corpus/windows.yaml  sha256:52355857ac6f0eef
-#   builder   lmd/build_eval.py  sha256:c26667506e50026d
+#   builder   lmd/build_eval.py  sha256:a5822958ac8f4c09
 #   miao      0.4.0
 #
 # 12 volumes, 17.5 G level-0 voxels total, 9 with a ladder override.
@@ -32,42 +32,42 @@
 #   kasthuri15_ac3                 0.105 G   92.4% GT      333 instances  ~114 delivered per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
 #     ladder shifted to [2.62144, 5.24288, 10.48576] nm — its bounding box cannot hold the default coarsest rung
-#   kasthuri15_ac4                 0.105 G   89.8% GT      400 instances  ~133 delivered per patch
+#   kasthuri15_ac4                 0.105 G   89.8% GT      400 instances  ~145 delivered per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. Second Kasthuri block.
 #     ladder shifted to [2.62144, 5.24288, 10.48576] nm — its bounding box cannot hold the default coarsest rung
-#   zebrafish_fish2_quadcube1      5.456 G   58.5% GT    5,363 instances  ~1495 delivered per patch
+#   zebrafish_fish2_quadcube1      5.456 G   58.5% GT    5,363 instances  ~1491 delivered per patch
 #     zebrafish brain EM, 8x8x7.5 nm, near-isotropic.
-#   zebrafish_fish2_doublecube1    8.448 G   48.9% GT   11,690 instances  ~2238 delivered per patch
+#   zebrafish_fish2_doublecube1    8.448 G   48.9% GT   11,690 instances  ~2326 delivered per patch
 #     zebrafish brain EM, 8x8x7.5 nm. Densest instance count in the set.
-#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~116 delivered per patch
+#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~118 delivered per patch
 #     mouse dentate gyrus LICONN ExM. The annotation is an offset sub-box: this volume has
 #     0.0% GT foreground in its own central 256^3 block, which is why the measured
 #     bounding_box is not optional.
 #     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
-#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~200 delivered per patch
+#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~210 delivered per patch
 #     mouse hippocampus CA1 LICONN ExM. Annotation is an offset sub-box, as for DG.
 #     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
-#   hemibrain_ellipsoid_body       1.074 G   97.1% GT    4,186 instances  ~251 delivered per patch
+#   hemibrain_ellipsoid_body       1.074 G   97.1% GT    4,186 instances  ~246 delivered per patch
 #     Drosophila central brain EM, 8 nm isotropic. The corpus is Drosophila-heavy for
 #     pretraining, and this is the only Drosophila instance GT dense enough to score.
 #     ladder shifted to [6.4, 12.8, 25.6] nm — its bounding box cannot hold the default coarsest rung
-#   liconn_expid82                 0.560 G   57.5% GT    5,839 instances  ~596 delivered per patch
+#   liconn_expid82                 0.560 G   57.5% GT    5,839 instances  ~546 delivered per patch
 #     mouse LICONN ExM at connectomic scale, dense agglomerated GT.
 #     ladder shifted to [6.4, 12.8, 25.6] nm — its bounding box cannot hold the default coarsest rung
-#   cremi_sample_a                 0.195 G  100.0% GT   12,424 instances  ~11612 delivered per patch
+#   cremi_sample_a                 0.195 G  100.0% GT   12,424 instances  ~12140 delivered per patch
 #     CREMI sample A. The canonical public benchmark for Drosophila neuron instance
 #     segmentation, 4x4x40 nm ssTEM. Only the three *_train_padded volumes carry GT; CREMI
 #     withholds the test annotations, so A+/B+/C+ have no label groups at all. "padded" means
 #     3072x3072x200 around a smaller annotated core, which is exactly what the measured
 #     bounding_box is for.
 #     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
-#   cremi_sample_b                 0.195 G  100.0% GT    1,101 instances  ~687 delivered per patch
+#   cremi_sample_b                 0.195 G  100.0% GT    1,101 instances  ~697 delivered per patch
 #     CREMI sample B. Same acquisition as A, different block.
 #     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
-#   cremi_sample_c                 0.195 G  100.0% GT    1,882 instances  ~1119 delivered per patch
+#   cremi_sample_c                 0.195 G  100.0% GT    1,882 instances  ~1120 delivered per patch
 #     CREMI sample C. Same acquisition as A, different block.
 #     ladder shifted to [4.096, 8.192, 16.384] nm — its bounding box cannot hold the default coarsest rung
-#   jiefu_cerebellum               1.074 G   96.9% GT   39,464 instances  ~1699 delivered per patch
+#   jiefu_cerebellum               1.074 G   96.9% GT   39,464 instances  ~5731 delivered per patch
 #     Mouse cerebellum, 16 nm isotropic — the only isotropic mammalian entry, and a cerebellar
 #     specimen the set otherwise lacks. 311 G voxels whole (37x the largest whole entry), so a
 #     centred sub-box. Uses the agglomerated proofread labels, matching liconn_expid82;
