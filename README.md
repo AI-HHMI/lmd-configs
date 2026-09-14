@@ -127,8 +127,8 @@ half an hour later.
 
 Every setting that determines the contents of a configuration is set in its recipe. `build.py` has
 no options that change what ends up in a file: not the patch size, not the scale ladder, not the
-size floor, not the corpus. Naming recipes on the command line only selects which ones to build,
-and each one produces the same output either way. This is what makes a configuration reproducible
+size floor, not the selection, not the corpus. Naming recipes on the command line only selects
+which ones to build, and each one produces the same output either way. This is what makes a configuration reproducible
 from committed files alone, and it is what allows `build.py --check` to distinguish a deliberate
 setting from a mistake.
 
@@ -144,9 +144,11 @@ invalidate comparisons between models just as thoroughly as an evaluation set th
 What differs between them is how the volume list is expressed, and the reason is the nature of
 the two sets rather than any difference in how strictly they are held fixed. A pretraining set is
 defined by a property, so a pretraining recipe **selects**: it states a scale ladder, a patch
-size, a sampling exponent and an optional size floor, and the builder finds every volume in the
-pinned snapshot that satisfies them. It never lists volumes, which is why adopting newly ingested
-data is a one-line change to the pin. An evaluation set is a curated judgement about which
+size, a sampling exponent, an optional size floor and, optionally, a `select:` block naming the
+part of the corpus to draw from, and the builder finds every volume in the pinned snapshot that
+satisfies them. It never enumerates volumes, which is why adopting newly ingested data is a
+one-line change to the pin: a volume that arrives later satisfies the same rule as the ones
+already there. An evaluation set is a curated judgement about which
 annotated volumes are worth scoring and cannot be reduced to a rule, so an evaluation recipe
 **enumerates** its volumes, and each entry carries a note saying why it belongs there.
 
@@ -158,6 +160,42 @@ measurement and the build, so there is nothing to keep in step.
 If you revise an evaluation set that has already been used to produce published numbers, create a
 new version rather than editing the existing one. The version is part of the filename, so
 `instance_seg_v2` is a new file alongside `instance_seg_v1` and the older scores remain meaningful.
+
+## Selecting a subset
+
+To select a specific modality, species, lab, or any other subset that can be named with a pattern, 
+you can add a `select:` block to the recipe:
+
+```yaml
+kind: pretraining
+title: lmd-v0.0.1 pretraining — LICONN only — single scale (8 nm)
+corpus: census-20260901
+ladder_nm: [8]
+patch: 256
+size_weighting_exponent: 0.4
+min_voxels: 1e8
+select:
+  source: [liconn, flyliconn]
+```
+
+`select:` takes any of five keys:
+-  `modality`, `species` and `source` match the first three
+`-`-separated tokens of a store's parent name, which follows the convention
+`<modality>-<species>-<source>-<rest>`, so `exm-mouse-liconn-ExPID150` is ExM, mouse, LICONN.
+- `include` and `exclude` are glob patterns over the full volume name `<parent>/<crop>`, matched the
+same way `corpus/quarantine.yaml` matches. 
+
+Every key you give must be satisfied, and within a key
+any listed value counts, so `species: [mouse]` together with `source: [liconn, flyliconn]` gives
+mouse LICONN only. The naming convention is the only machine-readable provenance the corpus has,
+and `python describe.py corpus/census-20260901.csv` lists the modality, species and source tokens
+present, which is where to look up a spelling.
+
+A selection is a recipe's choice of what to train on, not a judgement about the data. A store that
+no recipe should use, because it is mid-ingest or known bad, belongs in `corpus/quarantine.yaml`
+with a reason and an owner, and is excluded from every configuration; a store that one recipe does
+not want is excluded in that recipe, and every other recipe keeps it. Evaluation recipes have no
+`select:`, because they enumerate their volumes.
 
 ## When new volumes appear in `../data`
 

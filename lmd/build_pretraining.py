@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Turn a pretraining recipe into a miao config.
 
-The recipe says "this ladder, this patch, everything in this census above this floor". Which
-volumes satisfy that, and what per-volume ladder each needs, is the output of a search over the
-corpus -- not a template substitution. Cheap gates come from the pinned census and touch no
+The recipe says "this ladder, this patch, everything in this census above this floor" -- or,
+with a `select:` block, the part of the census it names. Which volumes satisfy that, and what
+per-volume ladder each needs, is the output of a search over the corpus -- not a template
+substitution. Cheap gates come from the pinned census and touch no
 store; every volume that survives them is then constructed in miao, and one that does not fit
 gets the coarsest octave ladder that does.
 
@@ -22,6 +23,7 @@ import yaml
 from . import header as hdr
 from .corpus import Census, Quarantined, eval_holdout, load_quarantine, load_windows
 from .probe import fit_ladder, miao_version, probe
+from .recipe import SELECT_KEYS
 
 REPO = Path(__file__).resolve().parents[1]
 BUILDER = Path(__file__).resolve()
@@ -44,6 +46,21 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
     n_rungs = len(recipe.ladder_nm)
     limit = float(max(recipe.ladder_nm))
 
+    # A recipe pins its census, so a select: value that matches nothing there can never match
+    # anything for this recipe. Refuse now, before a single store is opened, rather than write
+    # a config that is silently smaller -- or silently not narrowed -- than the recipe reads.
+    select = recipe.select
+    if select is not None:
+        problems = select.check(s.name for s in census.stores)
+        if problems:
+            raise SystemExit(
+                f"the select: block of {recipe.path.name} cannot be satisfied by "
+                f"{census.name}:\n" + "\n".join(f"    {p}" for p in problems) + "\n\n"
+                "A recipe pins its census, so a value that matches nothing there can never "
+                "match anything for this recipe: fix the spelling, or drop the value. "
+                f"`python describe.py corpus/{census.name}.csv` lists the modality, species "
+                "and source tokens present.")
+
     kept: list[dict] = []
     dropped: list[tuple[str, str, str]] = []      # (name, cause, detail)
     overridden: list[tuple[str, float]] = []      # (name, coarsest rung nm)
@@ -53,6 +70,9 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
         name = store.name
         if i % 50 == 0:
             print(f"  [{i}/{len(census.stores)}] {len(kept)} kept", flush=True)
+        if select is not None and not select.matches(name):
+            dropped.append((name, "not selected", "outside the recipe's select: block"))
+            continue
         if not store.readable:
             dropped.append((name, "unreadable", store.error))
             continue
@@ -132,7 +152,8 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
 
     text = _emit(recipe, census, kept, dropped, overridden, quarantine, holdout)
     return text, {"kept": len(kept), "dropped": dropped, "overridden": len(overridden),
-                  "windowed": sum(1 for v in kept if "normalize_min" in v)}
+                  "windowed": sum(1 for v in kept if "normalize_min" in v),
+                  "not_selected": sum(1 for _, c, _ in dropped if c == "not selected")}
 
 
 def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout) -> str:
@@ -143,6 +164,8 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout) -> str
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
                            extra_inputs=[REPO / "corpus" / "windows.yaml",
                                          REPO / "corpus" / "quarantine.yaml"])
+    no_floor = ("every selected volume was considered regardless of size."
+                if recipe.select is not None else "every volume in the census was considered.")
 
     # A `drop` build is the one case where a rebuild can change this file without anyone
     # editing a recipe. corpus/windows.yaml is an append-only registry, not a dated pin like
@@ -168,7 +191,7 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout) -> str
         f"# {len(kept)} volumes: {len(overridden)} with a per-volume `resolutions` override, "
         f"{sum(1 for v in kept if 'normalize_min' in v)} with an intensity window.",
         f"# {len(dropped)} of {len(census.stores)} censused stores were dropped.",
-        ("# size floor    none — every volume in the census was considered."
+        (f"# size floor    none — {no_floor}"
          if not recipe.has_size_floor else
          f"# size floor    {recipe.min_voxels:,} level-0 spatial voxels "
          f"({recipe.min_voxels / 1e9:g} G)"),
@@ -177,6 +200,23 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout) -> str
         "distribution,",
         "# species / modality mix, sampling concentration, and bytes read per epoch.",
     ]
+
+    if recipe.select is not None:
+        n_out = sum(1 for _, c, _ in dropped if c == "not selected")
+        lines += ["#", "# selection    this recipe draws from PART of the census:"]
+        for key in SELECT_KEYS:
+            vals = getattr(recipe.select, key)
+            if vals:
+                lines.append(f"#   {key:12s} {', '.join(vals)}")
+        lines += [
+            f"#              {len(census.stores) - n_out} of {len(census.stores)} censused "
+            f"stores match; the other {n_out} are dropped as \"not selected\".",
+            "#              modality / species / source are the first three tokens of the "
+            "parent name.",
+            "#              A selection is this recipe's choice of data, not a judgement about "
+            "the data:",
+            "#              a store no recipe should use belongs in corpus/quarantine.yaml.",
+        ]
 
     if holdout:
         lines += [
@@ -187,6 +227,13 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout) -> str
             "from",
             "# the eval recipes, not maintained by hand.",
         ]
+        if recipe.select is not None:
+            # Most held-out volumes never reach the holdout check under a selection: they are
+            # dropped as "not selected" first. Say so, or the count above and the "held out"
+            # row in the table below look like they disagree.
+            n_in = sum(1 for _, c, _ in dropped if c == "held out")
+            lines.append(f"# {n_in} of the {len(holdout)} are inside this selection; the rest "
+                         "were dropped as \"not selected\" first.")
     if quarantine:
         lines += ["#", "# Quarantined by corpus/quarantine.yaml:"]
         for q in quarantine:

@@ -92,7 +92,29 @@
 #                             relative to the uint8 volumes — so neither policy is "use the
 #                             default". Derive the missing ones with `measure.py --windows`.
 #
-# Volumes are NOT listed. They are selected, and three kinds of exclusion apply automatically:
+#   select:                   OPTIONAL. Draw from PART of the census instead of all of it. A
+#                             mapping with one or more of these keys; every key given must be
+#                             satisfied, and within a key any listed value matches:
+#                               modality: [exm]                  1st token of the parent name
+#                               species:  [mouse, drosophila]    2nd token
+#                               source:   [liconn, flyliconn]    3rd token: the lab / project
+#                               include:  ["exm-*-liconn-*/*"]   globs over "<parent>/<crop>"
+#                               exclude:  ["*/crop-001_raw"]     globs; any match drops
+#                             Store parents are named <modality>-<species>-<source>-<rest>,
+#                             the only machine-readable provenance the corpus has, and
+#                             `python describe.py corpus/<census>.csv` lists the tokens present.
+#                             Globs match the way corpus/quarantine.yaml matches. A value that
+#                             matches nothing in the pinned census BLOCKS the build: the recipe
+#                             pins that census, so the value can never match anything for this
+#                             recipe -- it is a typo, or a pattern for a future census -- and the
+#                             alternative is a config silently smaller than the recipe reads.
+#                             A selection is this recipe's choice of data, not a judgement about
+#                             the data: a store no recipe should use belongs in quarantine.yaml,
+#                             with a reason and an owner. Omit `select:` to draw from the whole
+#                             census, as every recipe before it did.
+#
+# Volumes are NOT listed. They are selected -- from the whole census, or the part a `select:`
+# block names -- and three kinds of exclusion then apply automatically:
 #   measured    the builder finds out by looking — multi-channel, non-xyz axes, no feasible
 #               ladder, unreadable. Nothing to maintain.
 #   quarantine  corpus/quarantine.yaml, glob-matched, reason and date required.
@@ -108,6 +130,17 @@
 # size_weighting_exponent: 0.4
 # min_voxels: 1e9              # omit this line for no size constraint
 # on_missing_window: refuse    # or "drop"
+#
+# --- example: part of the corpus -----------------------------------------------------------
+# kind: pretraining
+# title: 8 nm single scale — LICONN only
+# corpus: census-20260901
+# ladder_nm: [8]
+# patch: 256
+# size_weighting_exponent: 0.4
+# min_voxels: 1e8
+# select:
+#   source: [liconn, flyliconn]  # mouse LICONN and fly LICONN are two different source tokens
 #
 # ===========================================================================================
 # kind: eval  — ENUMERATES its volumes

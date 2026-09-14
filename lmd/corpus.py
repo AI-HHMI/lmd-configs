@@ -88,6 +88,21 @@ CENSUS_COLUMNS = ["parent", "crop", "zarr_version", "n_levels", "axes", "spatial
                   "error", "note"]
 
 
+def taxonomy(parent: str) -> tuple[str, str, str]:
+    """`<modality>-<species>-<source>-<rest>` -> (modality, species, source), as raw tokens.
+
+    Store parents follow a naming convention -- `em-mouse-CellMap-jrc-mus-liver`,
+    `exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702` -- and its first three
+    `-`-separated tokens are the only machine-readable provenance the corpus has: nothing inside
+    a store says which species or lab it came from. `describe.py` reports the modality / species
+    / source mix by this split, and a pretraining recipe's `select:` block narrows by it, so the
+    two cannot disagree about which volumes are LICONN. Tokens after the third are the specimen
+    and are not interpreted. A missing token comes back as "", which matches nothing.
+    """
+    bits = parent.split("-") + ["", "", ""]
+    return bits[0], bits[1], bits[2]
+
+
 @dataclass(frozen=True)
 class Store:
     """One .zarr store as the census recorded it."""

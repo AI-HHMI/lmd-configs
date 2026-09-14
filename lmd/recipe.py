@@ -28,10 +28,13 @@ every volume and then wrote a valid, empty config with exit code 0.
 
 from __future__ import annotations
 
+import fnmatch
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+
+from .corpus import taxonomy
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -75,7 +78,14 @@ PRETRAINING_OPTIONAL: dict = {
     # container holding ~9-13 bits crushes contrast ~100x relative to the uint8 volumes,
     # so neither policy is "just use the default".
     "on_missing_window": "refuse",
+    # Which part of the census to draw from. Absent means all of it, which is what every recipe
+    # meant before this key existed. See `Selection`.
+    "select": None,
 }
+
+# Keys of a `select:` block. The first three are the taxonomy tokens of a store's parent name;
+# the last two are globs over the full "<parent>/<crop>" name.
+SELECT_KEYS = ("modality", "species", "source", "include", "exclude")
 
 EVAL_REQUIRED = ("gates", "volumes")
 # `crop_regions_to` makes a cheap sibling of an eval: same volumes, same labels, same gates,
@@ -140,6 +150,77 @@ class EvalVolume:
 
 
 @dataclass(frozen=True)
+class Selection:
+    """Which part of the census a pretraining recipe draws from.
+
+    Absent from a recipe, the selection is the whole census, which is what every recipe meant
+    before this existed. Stated, it narrows: every key given must be satisfied, and within a key
+    any listed value matches. `modality`, `species` and `source` are the first three tokens of a
+    store's parent name, `<modality>-<species>-<source>-<rest>`, the split `lmd.corpus.taxonomy`
+    makes and `describe.py` reports by. `include` and `exclude` are globs over the full volume
+    name "<parent>/<crop>", matched the way corpus/quarantine.yaml matches.
+
+    This is one recipe's choice of what to train on, not a judgement about the data. A store no
+    recipe should use -- mid-ingest, known bad -- belongs in quarantine.yaml with a reason and an
+    owner, and is excluded from every config; a store this recipe merely does not want is
+    excluded here, and every other recipe keeps it.
+    """
+
+    modality: tuple[str, ...] = ()
+    species: tuple[str, ...] = ()
+    source: tuple[str, ...] = ()
+    include: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
+
+    def matches(self, name: str) -> bool:
+        """Does the volume "<parent>/<crop>" satisfy every stated key?"""
+        mod, sp, src = taxonomy(name.split("/", 1)[0])
+        if self.modality and mod not in self.modality:
+            return False
+        if self.species and sp not in self.species:
+            return False
+        if self.source and src not in self.source:
+            return False
+        if self.include and not any(fnmatch.fnmatch(name, g) for g in self.include):
+            return False
+        if self.exclude and any(fnmatch.fnmatch(name, g) for g in self.exclude):
+            return False
+        return True
+
+    def check(self, names) -> list[str]:
+        """Why these store names cannot satisfy the selection, or [] if they can.
+
+        Run against the pinned census before a build. A recipe pins its census, so a value that
+        matches nothing there can never match anything for that recipe: it is a misspelling, or
+        a pattern meant for a future census, and either way the alternative is a config that is
+        silently smaller -- or silently not narrowed at all -- than the recipe reads. The
+        generator this repo replaced once wrote a valid, empty config with exit code 0.
+        """
+        names = list(names)
+        axes = ("modality", "species", "source")
+        present: dict[str, set[str]] = {a: set() for a in axes}
+        for n in names:
+            for axis, tok in zip(axes, taxonomy(n.split("/", 1)[0])):
+                if tok:
+                    present[axis].add(tok)
+        problems = []
+        for axis in axes:
+            for tok in getattr(self, axis):
+                if tok not in present[axis]:
+                    have = ", ".join(sorted(present[axis], key=str.lower))
+                    problems.append(f"select.{axis}: {tok!r} is the {axis} of no store. "
+                                    f"Present: {have}")
+        for key in ("include", "exclude"):
+            for g in getattr(self, key):
+                if not any(fnmatch.fnmatch(n, g) for n in names):
+                    problems.append(f"select.{key}: {g!r} matches no store name")
+        if not problems and not any(self.matches(n) for n in names):
+            problems.append("every value matches some store, but no store satisfies all of "
+                            "them at once")
+        return problems
+
+
+@dataclass(frozen=True)
 class Recipe:
     path: Path
     kind: str
@@ -155,6 +236,7 @@ class Recipe:
     on_missing_window: str = "refuse"
     size_weighting_exponent: float | None = None
     min_voxels: int = 0          # 0 == no size constraint
+    select: Selection | None = None   # None == the whole census
     gates: Gates | None = None
     crop_regions_to: list[int] | None = None
     volumes: list[EvalVolume] = field(default_factory=list)
@@ -339,6 +421,37 @@ def _check_rejected(path: Path, raw) -> list[dict]:
     return list(raw)
 
 
+def _check_select(path: Path, raw) -> Selection:
+    if not isinstance(raw, dict) or not raw:
+        _fail(path, f"select must be a mapping with at least one of {list(SELECT_KEYS)}, got "
+                    f"{raw!r}. Omit it entirely to draw from the whole census.")
+    unknown = sorted(set(raw) - set(SELECT_KEYS))
+    if unknown:
+        _fail(path, f"select has unknown key(s) {unknown}. Legal: {list(SELECT_KEYS)}. "
+                    "modality / species / source are the first three '-' tokens of a store's "
+                    "parent name; include / exclude are globs over \"<parent>/<crop>\".")
+    kw: dict = {}
+    for key in SELECT_KEYS:
+        if key not in raw:
+            continue
+        vals = raw[key]
+        if (not isinstance(vals, list) or not vals
+                or not all(isinstance(v, str) and v.strip() for v in vals)):
+            _fail(path, f"select.{key} must be a non-empty list of strings, e.g. "
+                        f"[liconn, flyliconn]; got {vals!r}")
+        if len(set(vals)) != len(vals):
+            _fail(path, f"select.{key} lists a value twice: {vals!r}")
+        if key in ("modality", "species", "source"):
+            for v in vals:
+                if "-" in v or "/" in v:
+                    _fail(path, f"select.{key}: {v!r} contains '-' or '/', but a {key} is one "
+                                f"'-'-separated token of the parent name (\"exm-mouse-liconn-...\" "
+                                f"-> modality exm, species mouse, source liconn). For a name "
+                                f"pattern use include: [\"exm-mouse-liconn-*/*\"].")
+        kw[key] = tuple(vals)
+    return Selection(**kw)
+
+
 def load(path: Path | str) -> Recipe:
     """Read and fully validate one recipe. Raises RecipeError with a message that names the
     file, the offending field, and what was expected."""
@@ -355,6 +468,9 @@ def load(path: Path | str) -> Recipe:
     kind = raw.get("kind")
     if kind not in KINDS:
         _fail(path, f"kind must be one of {list(KINDS)}, got {kind!r}")
+    if kind == "eval" and "select" in raw:
+        _fail(path, "select is a pretraining key. An eval recipe enumerates its volumes under "
+                    "`volumes:`; there is nothing for a selection rule to narrow.")
 
     per_kind_req = PRETRAINING_REQUIRED if kind == "pretraining" else EVAL_REQUIRED
     per_kind_opt = PRETRAINING_OPTIONAL if kind == "pretraining" else EVAL_OPTIONAL
@@ -403,7 +519,8 @@ def load(path: Path | str) -> Recipe:
         if mv < 0:
             _fail(path, f"min_voxels must be >= 0, got {mv!r}. Omit it, or set 0, for no "
                         "size constraint at all.")
-        kw.update(size_weighting_exponent=swe, min_voxels=int(mv))
+        kw.update(size_weighting_exponent=swe, min_voxels=int(mv),
+                  select=_check_select(path, raw["select"]) if "select" in raw else None)
     else:
         crop = raw.get("crop_regions_to")
         if crop is not None and (not isinstance(crop, list) or len(crop) != 3
