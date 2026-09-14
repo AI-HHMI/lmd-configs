@@ -11,6 +11,18 @@ lines describing the basic features of a configuration, whereas the configuratio
 typically several hundred lines, because most of that file is the result of opening every candidate volume 
 and working out which ones fit and what scale ladder each one needs.
 
+## Installation
+
+The repository needs Python 3.11 or newer. After cloning the repository, you can install it in editable mode:
+
+```bash
+pip install -e .
+pip install -e ".[dev]"       # includes pytest for development
+```
+
+The corpus path is set in `corpus/data_path.yaml`, which ships with the correct value. 
+If the corpus ever moves, you would need to edit just that one line.
+
 ## Structure
 
 The repository is organised into six directories. You will normally only need to edit the first one.
@@ -30,17 +42,6 @@ python describe.py CONFIG     # reports what is in a configuration; read-only an
 python build.py               # produces configurations from recipes; submit this to the cluster
 python measure.py             # refreshes the contents of corpus/; needed only occasionally
 ```
-## Installation
-
-The repository needs Python 3.11 or newer. After cloning the repository, you can install it in editable mode:
-
-```bash
-pip install -e .
-pip install -e ".[dev]"       # includes pytest for development
-```
-
-The corpus path is set in `corpus/data_path.yaml`, which ships with the correct value. 
-If the corpus ever moves, you would need to edit just that one line.
 
 ## Pre-built configs
 There are currently six pre-built configurations:
