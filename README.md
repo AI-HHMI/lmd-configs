@@ -11,6 +11,8 @@ lines describing the basic features of a configuration, whereas the configuratio
 typically several hundred lines, because most of that file is the result of opening every candidate volume 
 and working out which ones fit and what scale ladder each one needs.
 
+## Structure
+
 The repository is organised into six directories. You will normally only need to edit the first one.
 
 | directory | contents |
@@ -30,7 +32,7 @@ python measure.py             # refreshes the contents of corpus/; needed only o
 ```
 ## Installation
 
-The repository needs Python 3.11 or newer. After cloning the repository, install it in editable mode:
+The repository needs Python 3.11 or newer. After cloning the repository, you can install it in editable mode:
 
 ```bash
 pip install -e .
@@ -68,17 +70,16 @@ python describe.py configs/pretraining/singlescale_census20260901.yaml   # one c
 python describe.py corpus/census-20260901.csv                            # the whole corpus
 ```
 
-Given a config, it reports what a model trained on that config would see: the size distribution,
-the species and modality mix, how far each volume is resampled, how concentrated the sampling is,
-and how many bytes an epoch reads.
+Given a config, it reports the size distribution, the species and modality mix, how far each volume is resampled, 
+how concentrated the sampling is, and how many bytes an epoch reads.
 
-Given a census, it reports the complete inventory of `../data` instead. Every store is included,
-even the ones no config can contain, and a short section says how many miao can load and what
+Given a census, it reports the complete inventory of `../data` instead. Every store is included in the report,
+even the ones no config can contain, and a short section says how many `miao` can load and what
 blocks the rest.
 
-Both are read-only, take about a second, and need nothing else to have been run first.
+Both are read-only, take about a second to run, and need nothing else to have been run first.
 
-## Using a config
+<!-- ## Using a config
 
 ```python
 import yaml, torch
@@ -101,11 +102,11 @@ label per scale, and only the finest matches the stored ground truth, while the 
 a larger physical extent and are context rather than targets. Finally, do not remove the `bounding_box` 
 from an evaluation entry. It is a measured quantity, not a speed optimisation, and two volumes in the 
 evaluation set have no annotation at all in their own central block, so dropping it would score empty 
-space as background and return a plausible number that means nothing.
+space as background and return a plausible number that means nothing. -->
 
 ## Adding or changing a config
 
-Copy an existing recipe, edit the settings you want to change, and rebuild:
+You can add or change a config by copying an existing recipe, editing the settings you want to change, and rebuilding:
 ```bash
 cp recipes/pretraining/singlescale.yaml recipes/pretraining/singlescale_patch128.yaml
 # e.g. edit the new file with: patch: 128
@@ -114,20 +115,17 @@ bsub -P miaai -n 8 -o build.log \
 ```
 `jobs/build.sh` passes its arguments through to `build.py`, so naming a recipe builds only that
 one. Given no arguments, it builds every recipe under `recipes/`, which is the right default for a
-rebuild after a miao upgrade or a corpus change, but wasteful when you have added a single recipe,
+rebuild after a `miao` upgrade or a corpus change, but wasteful when you have added a single recipe,
 because the pretraining recipes open every candidate volume in the corpus. Building a subset never
 gives a different result from building everything, since each configuration depends only on its
 own recipe and the inputs that recipe pins.
-
-Recipes under `recipes/scratch/` are the one exception: the no-argument form skips them, so an
-experiment kept there has to be named on the command line to be built at all.
 
 `recipes/TEMPLATE.yaml` documents every field, what it controls, and what goes wrong if it is set
 badly. A recipe is fully validated before any volume is opened, so a misspelt key or an illegal
 value fails immediately and names the field, rather than producing a subtly wrong configuration
 half an hour later.
 
-Every setting that determines the contents of a configuration lives in its recipe. `build.py` has
+Every setting that determines the contents of a configuration is set in its recipe. `build.py` has
 no options that change what ends up in a file: not the patch size, not the scale ladder, not the
 size floor, not the corpus. Naming recipes on the command line only selects which ones to build,
 and each one produces the same output either way. This is what makes a configuration reproducible
