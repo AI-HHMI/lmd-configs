@@ -20,6 +20,15 @@ Method (matches how the committed 24 were derived):
   exact integer bincount over `--blocks` seeded, chunk-aligned 128^3 level-0 blocks, then
   normalize_min = p0.1, normalize_max = p99.9.
 
+Float volumes (float32 ExM exports, first seen 2026-09-20) take the same blocks and the same
+percentiles, computed exactly over the sampled values rather than through a bincount, and are
+written to the registry as floats. This matters more for them than for the 16-bit volumes:
+miao's fallback for a float dtype is NO scaling at all (`_normalize_image_tensor` divides by
+the dtype maximum only for integer types), so a float32 volume holding values in the hundreds
+to tens of thousands would reach the model unnormalized. A zarr fill value shows up in float
+data as an isolated spike at exactly 0.0 (1.6% of one iSIM volume) and is stripped the same way
+the integer path strips its zero spike, by comparing it with its immediate neighbourhood.
+
 Why those percentiles: the corpus is mostly expansion microscopy, i.e. sparse bright
 puncta on a dark background, so the upper cut is load-bearing. p99.9 saturates ~1% of
 above-background structure (worst case 2.1%); p99.5 saturates 6.2% and p99 saturates
@@ -65,20 +74,12 @@ def level0_store(vol: dict):
     return store, meta
 
 
-def histogram(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, int, str]:
-    """Exact integer bincount over a seeded lattice of level-0 blocks."""
-    store, meta = level0_store(vol)
-    dtype = str(meta.scales[0].dtype)
-    if dtype == "uint8":
-        raise SystemExit(f"{vol['name']}: uint8 needs no window (miao's /255 is correct)")
-    if not np.issubdtype(np.dtype(dtype), np.integer):
-        raise SystemExit(f"{vol['name']}: dtype {dtype} is not integer; derive by hand")
+def block_slices(store, meta, n_blocks: int, seed: int) -> list[tuple]:
+    """A seeded lattice of chunk-aligned 128^3 level-0 blocks, as index tuples over every axis.
 
-    info = np.iinfo(np.dtype(dtype))
-    offset = -info.min  # shift so int16 indexes from 0
-    counts = np.zeros(info.max - info.min + 1, dtype=np.int64)
-
-    # Spatial axes only; a channel axis (if any) is read in full.
+    Spatial axes only are tiled; a channel axis (if any) is read in full. Shared by the integer
+    and float paths so that the two sample exactly the same voxels for the same seed.
+    """
     from miao.axes import spatial_indices
 
     sp = spatial_indices("".join(meta.axis_names))
@@ -92,7 +93,7 @@ def histogram(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, int, str
     if len(grid) > n_blocks:
         grid = grid[rng.choice(len(grid), n_blocks, replace=False)]
 
-    total = 0
+    out = []
     for origin in grid:
         sl = []
         j = 0
@@ -103,10 +104,44 @@ def histogram(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, int, str
                 j += 1
             else:
                 sl.append(slice(None))
-        blk = np.asarray(store[tuple(sl)].read().result()).ravel()
+        out.append(tuple(sl))
+    return out
+
+
+def histogram(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, int, str]:
+    """Exact integer bincount over a seeded lattice of level-0 blocks."""
+    store, meta = level0_store(vol)
+    dtype = str(meta.scales[0].dtype)
+    if dtype == "uint8":
+        raise SystemExit(f"{vol['name']}: uint8 needs no window (miao's /255 is correct)")
+    if not np.issubdtype(np.dtype(dtype), np.integer):
+        raise SystemExit(f"{vol['name']}: dtype {dtype} is not integer; use float_samples")
+
+    info = np.iinfo(np.dtype(dtype))
+    offset = -info.min  # shift so int16 indexes from 0
+    counts = np.zeros(info.max - info.min + 1, dtype=np.int64)
+
+    for sl in block_slices(store, meta, n_blocks, seed):
+        blk = np.asarray(store[sl].read().result()).ravel()
         counts += np.bincount(blk.astype(np.int64) + offset, minlength=counts.size)
-        total += blk.size
     return counts, offset, dtype
+
+
+def float_samples(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, str]:
+    """Every finite value of the same seeded lattice of level-0 blocks, for a float volume.
+
+    150 blocks of 128^3 float32 is 1.26 GB in memory, which is what it costs to make the
+    percentiles exact rather than binned; a bin fine enough for the dark tail of a volume whose
+    maximum is a few hot voxels would need more.
+    """
+    store, meta = level0_store(vol)
+    dtype = str(meta.scales[0].dtype)
+    if np.issubdtype(np.dtype(dtype), np.integer):
+        raise SystemExit(f"{vol['name']}: dtype {dtype} is integer; use histogram")
+    parts = [np.asarray(store[sl].read().result()).ravel()
+             for sl in block_slices(store, meta, n_blocks, seed)]
+    vals = np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
+    return vals[np.isfinite(vals)], dtype
 
 
 def strip_fill_spike(counts: np.ndarray, offset: int) -> bool:
@@ -141,6 +176,61 @@ def window(counts: np.ndarray, offset: int, lo_pct: float = DEFAULT_LO_PCT,
     return lo, max(hi, lo + 1)
 
 
+def strip_zero_spike(vals: np.ndarray) -> tuple[np.ndarray, bool]:
+    """Float analogue of `strip_fill_spike`: drop exact 0.0 when it is an isolated delta.
+
+    Same two tests as the integer path. The spike must hold at least 1e-3 of the sample, and it
+    must stand 50x above the MEAN of its neighbourhood. The integer path averages over the 200
+    one-ADU bins on either side of zero; a float histogram has no natural bin, so the
+    neighbourhood is the values within 1e-4 of the sampled range on either side of zero,
+    treated as 200 equal slices -- i.e. the spike must exceed a quarter of everything in it.
+    Measured 2026-09-20 on the iSIM volumes: 1.58% and 0.18% exact zeros against non-zero
+    values starting at 0.003 and 4.7 and a p0.1 of 16 and 39, i.e. padding, not signal.
+    """
+    n = vals.size
+    if n == 0:
+        return vals, False
+    zeros = int(np.count_nonzero(vals == 0))
+    if zeros / n < 1e-3:
+        return vals, False
+    delta = 1e-4 * float(vals.max() - vals.min())
+    near = int(np.count_nonzero((vals != 0) & (np.abs(vals) <= delta)))
+    if zeros > 50 * max(near / 200.0, 1e-9):
+        return vals[vals != 0], True
+    return vals, False
+
+
+def float_window(vals: np.ndarray, lo_pct: float = DEFAULT_LO_PCT,
+                 hi_pct: float = DEFAULT_HI_PCT) -> tuple[float, float]:
+    """Exact percentiles of the sampled values, to 6 significant digits."""
+    lo, hi = (float(x) for x in np.percentile(vals, [lo_pct, hi_pct]))
+    lo = float(f"{lo:.6g}")
+    hi = float(f"{hi:.6g}")
+    if hi <= lo:
+        hi = float(np.nextafter(np.float32(lo), np.float32(np.inf)))
+    return lo, hi
+
+
+def measure(vol: dict, n_blocks: int, seed: int, lo_pct: float, hi_pct: float
+            ) -> tuple[float, float, str, bool]:
+    """(normalize_min, normalize_max, dtype, fill-spike stripped) for one volume, by dtype."""
+    _, meta = level0_store(vol)
+    dtype = str(meta.scales[0].dtype)
+    if dtype == "uint8":
+        raise SystemExit(f"{vol['name']}: uint8 needs no window (miao's /255 is correct)")
+    if np.issubdtype(np.dtype(dtype), np.integer):
+        counts, offset, dtype = histogram(vol, n_blocks, seed)
+        stripped = strip_fill_spike(counts, offset)
+        lo, hi = window(counts, offset, lo_pct, hi_pct)
+        return lo, hi, dtype, stripped
+    vals, dtype = float_samples(vol, n_blocks, seed)
+    vals, stripped = strip_zero_spike(vals)
+    if vals.size == 0:
+        raise SystemExit(f"{vol['name']}: no finite non-fill values in the sampled blocks")
+    lo, hi = float_window(vals, lo_pct, hi_pct)
+    return lo, hi, dtype, stripped
+
+
 def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
            registry: Path | None = None, workers: int = 1,
            lo_pct: float = DEFAULT_LO_PCT, hi_pct: float = DEFAULT_HI_PCT) -> dict:
@@ -149,6 +239,8 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
     Never overwrites an existing entry: a window is an expensive measurement (an exact integer
     histogram over 206-528 M level-0 voxels) and re-deriving one with a different --blocks would
     silently move a window that configs have already been built against.
+
+    Integer volumes get integer window bounds, float volumes float ones (see `measure`).
     """
     registry = registry or (REPO / "corpus" / "windows.yaml")
     known = yaml.safe_load(registry.read_text()) if registry.is_file() else {}
@@ -183,12 +275,10 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
             print(f"  skip  {name}: not in census {census.name}", file=sys.stderr)
             return
         try:
-            counts, offset, dtype = histogram(store.stub(), blocks, seed)
+            lo, hi, dtype, stripped = measure(store.stub(), blocks, seed, lo_pct, hi_pct)
         except (SystemExit, Exception) as e:  # noqa: BLE001
             print(f"  skip  {name}: {e}", file=sys.stderr)
             return
-        stripped = strip_fill_spike(counts, offset)
-        lo, hi = window(counts, offset, lo_pct, hi_pct)
         note = "  (fill-value spike at 0 excluded)" if stripped else ""
         with lock:
             derived[name] = {"normalize_min": lo, "normalize_max": hi}

@@ -19,6 +19,15 @@ Two rules give the recipe its whole value, and both are load-bearing:
    is a pure function of (recipe, census, miao version) and rebuilding never silently mutates a
    config someone has already trained on. Adopting new data is a one-line edit to this file.
 
+3. **The recipe's filename is derived from its settings, and enforced** (since 2026-09-20). The
+   name lists every setting that decides a config's content -- `8nm_p256_swe0.4_min1e8_up8` --
+   so a directory of hundreds of recipes reads as a table, and `discover` refuses a recipe whose
+   filename disagrees with its contents, printing the name it must have. A name that is computed
+   cannot lie, which is the objection there was to informative names. The config is the recipe's
+   name plus the census tag, in a `configs/` tree that mirrors `recipes/` directory for directory;
+   the directories are FAMILIES -- `pretraining/baseline/`, `eval/instance_seg/v1/`, one per
+   purpose, sweep or experiment -- and the family is the human-chosen part of the path.
+
 Validation is deliberately noisy. An unknown key, a missing one, or a ladder that is not an
 octave series fails here -- before any store is opened -- naming the file, the field and the
 legal values. The failure this replaces was silent: a source file missing `output_axes` made
@@ -29,6 +38,7 @@ every volume and then wrote a valid, empty config with exit code 0.
 from __future__ import annotations
 
 import fnmatch
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,11 +50,23 @@ REPO = Path(__file__).resolve().parents[1]
 
 KINDS = ("pretraining", "eval")
 
-# Generated configs live under one root, mirroring recipes/: recipes/eval/x.yaml ->
-# configs/eval/x_<corpus>.yaml. One directory holding every build artifact makes
-# "this is generated" structural rather than something a reader has to know, and keeps
-# the repo root to directories that each do one job.
+# Generated configs live under one root, mirroring recipes/ at any depth:
+# recipes/eval/singlescale/instance_seg/v1/x.yaml -> configs/eval/singlescale/instance_seg/v1/x_<corpus>.yaml. One
+# directory holding every build artifact makes "this is generated" structural rather than
+# something a reader has to know, and keeps the repo root to directories that each do one job.
 OUTPUT_ROOT = "configs"
+RECIPE_ROOT = "recipes"
+# The top-level directory under recipes/ says the kind (and must agree with `kind:`), except
+# the gitignored scratch lane, which may hold either. The second says the scale class -- a
+# single-scale and a multi-scale model have incompatible input contracts and are never trained
+# or scored by the same loader, so their recipes and configs never share a directory.
+TOP_DIRS = ("pretraining", "eval", "scratch")
+SCALE_DIRS = ("singlescale", "multiscale")
+# Files whose name starts with "_" are not recipes. Reserved for family-level shared settings
+# (`_defaults.yaml`) and sweep definitions, which will be expanded into recipes when the first
+# sweep is needed; skipping them now means adding them later breaks nothing.
+NON_RECIPE_PREFIX = "_"
+DEFAULT_MARGIN = 1.25
 
 # Keys every recipe may carry, with the defaults for those that are optional. These four are
 # miao globals that do not change which volumes are selected or what ladder they get; they are
@@ -52,6 +74,14 @@ OUTPUT_ROOT = "configs"
 # filename because they change nothing about the distribution a model sees.
 COMMON_REQUIRED = ("kind", "title", "corpus", "ladder_nm", "patch")
 COMMON_OPTIONAL = {
+    # The one human-written part of a name, and only where nothing could be derived: a selection
+    # by include / exclude globs must be named by a tag, because nothing says what "*-liconn-*"
+    # is meant to be, and it appears in the name as `glob-<tag>`. Anywhere else a tag is refused:
+    # a selection by modality / species / source tokens is named `sel-<tokens>` from the tokens
+    # themselves, so the name cannot disagree with the selection, and an eval set is identified
+    # by its family directory (task and version). Lowercase letters, digits and hyphens;
+    # underscores are the separator between the parts of a derived name.
+    "tag": "",
     "output_axes": "lcxyz",
     "samples_per_epoch": 1000,
     "cache_bytes": None,
@@ -81,6 +111,18 @@ PRETRAINING_OPTIONAL: dict = {
     # Which part of the census to draw from. Absent means all of it, which is what every recipe
     # meant before this key existed. See `Selection`.
     "select": None,
+    # Resolution cap: how far a volume may be UPSAMPLED to reach the finest rung, per axis.
+    # A number applies the same cap on x, y and z; a three-list [x, y, z] sets each. None (the
+    # default) is no cap, which is what every recipe meant before this key existed. Judged
+    # against the ladder a volume actually receives, so a small volume whose ladder was shifted
+    # finer is judged on the finer rung. See `lmd.build_pretraining.too_coarse`.
+    "max_upsample": None,
+    # Whether the volumes an eval recipe scores are DROPPED from this config. False (the
+    # default) keeps them and reports every overlap in the header: pretraining is label-free,
+    # and the eval scores a small box of most of them (3% of the voxels it removed, measured
+    # 2026-09-20). True is the strict variant for a claim about unseen specimens, or for a fair
+    # comparison against a model that never saw them.
+    "hold_out_eval_volumes": False,
 }
 
 # Keys of a `select:` block. The first three are the taxonomy tokens of a store's parent name;
@@ -237,10 +279,13 @@ class Recipe:
     size_weighting_exponent: float | None = None
     min_voxels: int = 0          # 0 == no size constraint
     select: Selection | None = None   # None == the whole census
+    max_upsample: tuple[float, float, float] | None = None   # per xyz axis; None == no cap
+    hold_out_eval_volumes: bool = False
     gates: Gates | None = None
     crop_regions_to: list[int] | None = None
     volumes: list[EvalVolume] = field(default_factory=list)
     rejected: list[dict] = field(default_factory=list)
+    tag: str = ""
 
     # -- derived ------------------------------------------------------------
 
@@ -249,9 +294,95 @@ class Recipe:
         return bool(self.min_voxels)
 
     @property
+    def scale_class(self) -> str:
+        """`singlescale` for a one-rung ladder, `multiscale` otherwise: the second directory level."""
+        return "singlescale" if len(self.ladder_nm) == 1 else "multiscale"
+
+    @property
+    def rel_dir(self) -> Path:
+        """The recipe's directory relative to recipes/: `pretraining/singlescale/baseline`,
+        `eval/multiscale/instance_seg/v1`, `scratch`. Mirrored under configs/."""
+        try:
+            return self.path.resolve().parent.relative_to((REPO / RECIPE_ROOT).resolve())
+        except ValueError:
+            # A recipe outside the repo's recipes/ tree (tests, ad-hoc paths): file its output
+            # by kind and scale class, so it still lands under configs/<kind>/<scale>/.
+            return Path(self.kind) / self.scale_class
+
+    @property
+    def family(self) -> str:
+        """The directories between the scale class and the file: the human-chosen grouping."""
+        parts = self.rel_dir.parts
+        return "/".join(parts[2:]) if len(parts) > 2 else ""
+
+    @property
     def name(self) -> str:
-        """The recipe's filename stem, which is also the config's name."""
-        return self.path.stem
+        """Scale class, family and filename stem, e.g. `singlescale/baseline/8nm_p256_swe0.4_min1e8_up8`,
+        `multiscale/instance_seg/v1/8-16-32nm_p256_crop512`. Unique across the repo (paths are)."""
+        parts = self.rel_dir.parts[1:]
+        return "/".join([*parts, self.path.stem])
+
+    @property
+    def derived_name(self) -> str:
+        """The filename stem this recipe's settings dictate.
+
+        Every setting that changes what a config contains is in it, in a fixed order, so that a
+        directory listing reads as a table and two recipes cannot differ invisibly. Settings that
+        change no volume and no ladder (output_axes, samples_per_epoch, cache_bytes) are not.
+        Optional parts appear only when they are not the default, so the common case stays short.
+
+            pretraining  [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
+                         _<up8|up4x4x8|upany>[_heldout][_provisional][_margin<m>]
+            eval         <ladder>nm_p<patch>[_crop<edge>]
+
+        `sel-<tokens>` is derived from a modality / species / source selection and so cannot
+        disagree with it; `glob-<tag>` is the only human-written part, required when a recipe
+        selects by include / exclude patterns, which nothing could name automatically.
+
+        The family directory carries the rest of the meaning (which experiment, which eval task
+        and version), and the census tag is appended to the config filename by `out_path`.
+        """
+        parts: list[str] = []
+        if self.select is not None:
+            toks = [*self.select.modality, *self.select.species, *self.select.source]
+            if toks:
+                parts.append("sel-" + "-".join(toks))          # derived: cannot disagree
+            if self.select.include or self.select.exclude:
+                parts.append(f"glob-{self.tag}")               # human-named: the tag is required
+        parts.append("-".join(f"{r:g}" for r in self.ladder_nm) + "nm")
+        parts.append(f"p{self.patch}")
+        if self.kind == "pretraining":
+            parts.append(f"swe{self.size_weighting_exponent:g}")
+            parts.append(f"min{_short_number(self.min_voxels)}" if self.min_voxels else "nofloor")
+            if self.max_upsample is None:
+                parts.append("upany")
+            elif len(set(self.max_upsample)) == 1:
+                parts.append(f"up{self.max_upsample[0]:g}")
+            else:
+                parts.append("up" + "x".join(f"{c:g}" for c in self.max_upsample))
+            if self.hold_out_eval_volumes:
+                parts.append("heldout")
+            if self.on_missing_window == "drop":
+                parts.append("provisional")
+            if abs(self.search_margin - DEFAULT_MARGIN) > 1e-9:
+                parts.append(f"margin{self.search_margin:g}")
+        elif self.crop_regions_to:
+            edge = self.crop_regions_to
+            parts.append("crop" + (str(edge[0]) if len(set(edge)) == 1
+                                   else "x".join(str(e) for e in edge)))
+        return "_".join(parts)
+
+    def name_problem(self) -> str | None:
+        """Why this recipe's filename is wrong, or None. Enforced by `discover`, not by `load`, so
+        that a recipe can be read from anywhere (tests, a scratch copy) while every recipe in the
+        repo tree is held to its name."""
+        want = self.derived_name
+        if self.path.stem == want:
+            return None
+        return (f"{self.path}: a recipe is named by its settings, and these settings spell"
+                f"\n    {want}.yaml\n"
+                "Rename the file (git mv) -- or, if the NAME is what you meant, change the "
+                "settings to match it.")
 
     @property
     def corpus_tag(self) -> str:
@@ -264,16 +395,17 @@ class Recipe:
 
     @property
     def out_path(self) -> Path:
-        """Output config path. The recipe's own name, plus the corpus tag.
+        """Output config path: the recipe's directory mirrored under configs/, the recipe's own
+        (derived, enforced) filename, plus the corpus tag.
 
-        Settings are NOT encoded here. The recipe is six lines and authoritative, so encoding
-        `patch` into the filename would only create a way for the name to contradict the
-        contents. The corpus tag *is* appended, because it is the one input that changes
-        without a human renaming anything -- which is what makes bumping `corpus:` produce a
-        new file beside the old one rather than overwriting a config someone trained on.
+        The settings are in the name because the name is computed from them and checked, so it
+        cannot contradict the contents -- the objection an earlier version of this repo had to
+        informative names. The corpus tag is appended rather than derived with the rest because
+        it is the one input that changes without a human renaming anything, which is what makes
+        bumping `corpus:` produce a new file beside the old one rather than overwriting a config
+        someone trained on.
         """
-        return (REPO / OUTPUT_ROOT / self.path.parent.name
-                / f"{self.name}_{self.corpus_tag}.yaml")
+        return REPO / OUTPUT_ROOT / self.rel_dir / f"{self.path.stem}_{self.corpus_tag}.yaml"
 
     def resolutions(self) -> list[list[float]]:
         """The ladder as miao wants it: one isotropic [r, r, r] per rung, finest first."""
@@ -291,6 +423,14 @@ class Recipe:
         if self.cache_bytes is not None:
             g["cache_bytes"] = self.cache_bytes
         return g
+
+
+def _short_number(v: float) -> str:
+    """1e8 -> "1e8", 2.5e8 -> "2.5e8", 512 -> "512": the shortest exact-enough spelling for a name."""
+    v = float(v)
+    if v.is_integer() and v < 1e4:
+        return str(int(v))
+    return f"{v:.3g}".replace("e+0", "e").replace("e+", "e").replace("e-0", "e-")
 
 
 # --- validation ------------------------------------------------------------
@@ -421,6 +561,21 @@ def _check_rejected(path: Path, raw) -> list[dict]:
     return list(raw)
 
 
+def _check_max_upsample(path: Path, raw) -> tuple[float, float, float] | None:
+    """A positive number (same cap on every axis) or three positive numbers in x, y, z order."""
+    if raw is None:
+        return None
+    vals = raw if isinstance(raw, list) else [raw, raw, raw]
+    ok = (len(vals) == 3 and all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                                 and v > 0 for v in vals))
+    if not ok:
+        _fail(path, f"max_upsample must be a positive number (the same cap on every axis) or "
+                    f"three positive numbers [x, y, z], got {raw!r}. It is the largest factor "
+                    "by which a volume's native voxel may exceed the finest rung on that axis: "
+                    "8 admits 64 nm voxels under an 8 nm rung. Omit it for no cap.")
+    return tuple(float(v) for v in vals)
+
+
 def _check_select(path: Path, raw) -> Selection:
     if not isinstance(raw, dict) or not raw:
         _fail(path, f"select must be a mapping with at least one of {list(SELECT_KEYS)}, got "
@@ -499,8 +654,18 @@ def load(path: Path | str) -> Recipe:
     if omw not in ("refuse", "drop"):
         _fail(path, f"on_missing_window must be \"refuse\" or \"drop\", got {omw!r}")
 
+    tag = str(raw.get("tag", "") or "")
+    if tag and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", tag):
+        _fail(path, f"tag must be lowercase letters, digits and hyphens (it becomes the "
+                    f"`glob-<tag>` part of the filename; underscores separate the parts), "
+                    f"got {tag!r}")
+    if tag and kind == "eval":
+        _fail(path, "tag is not an eval key. An eval set is identified by its family directory "
+                    "(task and version, e.g. recipes/eval/singlescale/instance_seg/v1/); a "
+                    "different set is a new version, not a differently named file.")
+
     kw: dict = dict(
-        path=path, kind=kind, title=str(raw["title"]), corpus=corpus,
+        path=path, kind=kind, title=str(raw["title"]), corpus=corpus, tag=tag,
         ladder_nm=ladder, patch=patch,
         output_axes=str(raw.get("output_axes", COMMON_OPTIONAL["output_axes"])),
         samples_per_epoch=int(raw.get("samples_per_epoch", COMMON_OPTIONAL["samples_per_epoch"])),
@@ -519,8 +684,23 @@ def load(path: Path | str) -> Recipe:
         if mv < 0:
             _fail(path, f"min_voxels must be >= 0, got {mv!r}. Omit it, or set 0, for no "
                         "size constraint at all.")
-        kw.update(size_weighting_exponent=swe, min_voxels=int(mv),
-                  select=_check_select(path, raw["select"]) if "select" in raw else None)
+        hold = raw.get("hold_out_eval_volumes", PRETRAINING_OPTIONAL["hold_out_eval_volumes"])
+        if not isinstance(hold, bool):
+            _fail(path, f"hold_out_eval_volumes must be true or false, got {hold!r}")
+        select = _check_select(path, raw["select"]) if "select" in raw else None
+        has_glob = select is not None and bool(select.include or select.exclude)
+        if has_glob and not tag:
+            _fail(path, "a selection by include/exclude globs needs a `tag:` naming what the "
+                        "pattern means (it appears in the filename as glob-<tag>); nothing "
+                        "derivable can say what \"*-liconn-*\" is for")
+        if tag and not has_glob:
+            _fail(path, f"tag {tag!r} is not allowed here: a tag only names a glob selection. "
+                        "A selection by modality/species/source is named sel-<tokens> from the "
+                        "tokens themselves, and a recipe without select: has no free-text name "
+                        "part -- the family directory is where a human names things.")
+        kw.update(size_weighting_exponent=swe, min_voxels=int(mv), select=select,
+                  max_upsample=_check_max_upsample(path, raw.get("max_upsample")),
+                  hold_out_eval_volumes=hold)
     else:
         crop = raw.get("crop_regions_to")
         if crop is not None and (not isinstance(crop, list) or len(crop) != 3
@@ -536,15 +716,38 @@ def load(path: Path | str) -> Recipe:
 
 
 def discover(paths: list[Path] | None = None, *, include_scratch: bool = False) -> list[Recipe]:
-    """Every committed recipe, or just the ones named.
+    """Every committed recipe, or just the ones named -- each held to its derived filename.
 
-    `recipes/TEMPLATE.yaml` is not a recipe and lives at the top level, so globbing one
-    directory down excludes it by construction. `recipes/scratch/` is gitignored and skipped
-    unless asked for explicitly by path.
+    Recipes live at any depth under recipes/<kind>/<scale class>/<family...>/. `recipes/TEMPLATE.yaml` is not a
+    recipe and sits at the top level, so only files at least one directory down are considered.
+    Files starting with "_" are reserved (family defaults, sweeps) and skipped. `recipes/scratch/`
+    is gitignored and skipped unless asked for explicitly by path; its recipes are held to the
+    naming rule like any other, so a scratch config is also self-describing.
     """
     if paths:
-        return [load(p) for p in paths]
-    found = sorted((REPO / "recipes").glob("*/*.yaml"))
-    if not include_scratch:
-        found = [p for p in found if p.parent.name != "scratch"]
-    return [load(p) for p in found]
+        found = [Path(p) for p in paths]
+    else:
+        found = sorted(p for p in (REPO / RECIPE_ROOT).glob("*/**/*.yaml")
+                       if not p.name.startswith(NON_RECIPE_PREFIX))
+        if not include_scratch:
+            found = [p for p in found if p.relative_to(REPO / RECIPE_ROOT).parts[0] != "scratch"]
+    recipes = [load(p) for p in found]
+    for r in recipes:
+        top = r.rel_dir.parts[0] if r.rel_dir.parts else ""
+        if top not in TOP_DIRS:
+            raise RecipeError(f"{r.path}: recipes live under recipes/<kind>/..., where <kind> is "
+                              f"one of {list(TOP_DIRS)}; this one is under {top!r}")
+        if top != "scratch" and top != r.kind:
+            raise RecipeError(f"{r.path}: is under recipes/{top}/ but declares kind: {r.kind}")
+        if top != "scratch":
+            scale = r.rel_dir.parts[1] if len(r.rel_dir.parts) > 1 else ""
+            if scale != r.scale_class:
+                raise RecipeError(
+                    f"{r.path}: a recipe lives under recipes/<kind>/<scale class>/..., and its "
+                    f"ladder {r.ladder_nm} makes it {r.scale_class!r}; this one is under "
+                    f"{scale!r}. Move it (git mv) to recipes/{r.kind}/{r.scale_class}/"
+                    f"{'/'.join(r.rel_dir.parts[2:])}".rstrip("/") + "/")
+        problem = r.name_problem()
+        if problem:
+            raise RecipeError(problem)
+    return recipes

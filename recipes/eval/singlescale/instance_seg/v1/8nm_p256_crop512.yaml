@@ -1,8 +1,8 @@
 kind: eval
-title: lmd-v0.0.1 instance-segmentation eval v1 FAST (cells / neurons) — multi-scale (8/16/32 nm) — MAE / MUViT
-corpus: census-20260901
+title: lmd-v0.0.1 instance-segmentation eval v1 FAST (cells / neurons) — single scale (8 nm) — SimMIM / DINOv3
+corpus: census-20260920
 
-ladder_nm: [8, 16, 32]
+ladder_nm: [8]
 patch: 256
 
 gates:
@@ -17,7 +17,7 @@ gates:
 crop_regions_to: [512, 512, 512]
 
 notes: >
-  A cheap sibling of instance_seg_v1_multiscale. Identical volumes, labels and gates; the only
+  A cheap sibling of singlescale/instance_seg/v1/8nm_p256. Identical volumes, labels and gates; the only
   difference is that each measured region is cropped to a centred 512^3 box before it is emitted.
   It exists so that a checkpoint can be scored between experiments rather than overnight.
 
@@ -98,22 +98,24 @@ volumes:
 
   - store: em-drosophila-cremi/crop-001_sampleA_train_padded
     name: cremi_sample_a
-    label: public_gt-cell-neuron_ids
+    label: proofread-cell-neuron_ids
     note: >
       CREMI sample A. The canonical public benchmark for Drosophila neuron instance
-      segmentation, 4x4x40 nm ssTEM. Only the three *_train_padded volumes carry GT; CREMI
+      segmentation, 4x4x40 nm ssTEM. The label group was renamed on disk from
+      public_gt-cell-neuron_ids to proofread-cell-neuron_ids on 2026-09-03 (same data);
+      census-20260920 records the new name. Only the three *_train_padded volumes carry GT; CREMI
       withholds the test annotations, so A+/B+/C+ have no label groups at all. "padded" means
       3072x3072x200 around a smaller annotated core, which is exactly what the measured
       bounding_box is for.
 
   - store: em-drosophila-cremi/crop-002_sampleB_train_padded
     name: cremi_sample_b
-    label: public_gt-cell-neuron_ids
+    label: proofread-cell-neuron_ids
     note: CREMI sample B. Same acquisition as A, different block.
 
   - store: em-drosophila-cremi/crop-003_sampleC_train_padded
     name: cremi_sample_c
-    label: public_gt-cell-neuron_ids
+    label: proofread-cell-neuron_ids
     note: CREMI sample C. Same acquisition as A, different block.
 
   - store: em-mouse-PYR-ca3-hippocampus/crop-001_ca3
@@ -190,3 +192,28 @@ rejected:
     why: >
       model output, not ground truth: scoring against it measures agreement with another
       segmentation, not with an annotator.
+  - what: em-drosophila-flyem-cns-mito-gt-v6 (198 crops, proofread-cell-v1.0 added 2026-09-14..20)
+    specimens: [em-drosophila-flyem-cns-mito-gt-v6]
+    why: >
+      Cell labels arrived on all 198 mitochondria crops between census-20260914 and
+      census-20260920. Not added to v1, which is frozen, and most crops are too small for it
+      anyway: 2 M to 4.3 G voxels, median 25 M, so 136 of the 198 cannot hold a 256^3 patch with
+      the search margin. The 37 crops of 512^3 and above (the largest 2048x2048x1024) are a
+      Drosophila CNS candidate for v2, once their density and delivered-id counts are measured
+      with `measure.py --gt`.
+  - what: FlyID49 stitched LICONN volumes (2ndgel-DUP-BIS-40XW005, -40XW006, mirrorscope-central), manual_gt-cell-snap_*
+    specimens: [exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625, exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625, exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702]
+    why: >
+      Drosophila LICONN ExM cell annotation in progress: the label groups are dated snapshots
+      (snap_09042026, snap_09142026, snap_09182026 -- three in two weeks) and neither their extent
+      nor their density has been measured. v1 has no Drosophila ExM instance entry, so this is the
+      strongest v2 candidate once a snapshot is declared final and measured with `measure.py --gt`.
+      mirrorscope-central is 6.7 T voxels and would need a sub-box.
+  - what: exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2 (manual_gt-cell-assessment_Cat / _Tiff)
+    specimens: [exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2]
+    why: >
+      Two annotators' labels on a 12 G voxel uint16 ExM volume, landed after census-20260901
+      (the store replaced exm-drosophila-nernlab-30X_lobeTm1...). Their density and mutual
+      agreement are unmeasured, and a label named "assessment" may be an inter-annotator sample
+      rather than a dense segmentation. Candidate for v2 after `measure.py --gt`. Its intensity
+      window was derived on 2026-09-20.

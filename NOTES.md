@@ -725,3 +725,221 @@ The engine changes made for the withdrawn recipe were kept, because they were bu
 than features: measurements are now keyed by store and label rather than store alone, and
 `measure_whole` locates a translated crop through physical coordinates instead of assuming the
 label spans the whole image.
+
+# 2026-09-20: census-20260920, `max_upsample`, eval/pretraining independence
+
+Three changes landed together, all requested after the 2026-09-20 census. The measurements behind
+each are recorded here; the recipes and `recipes/TEMPLATE.yaml` carry the short version.
+
+## The census
+
+`census-20260920` holds 1003 stores (0901: 886, 0914: 994), 104.6 T level-0 voxels, 0 read errors,
+800 loadable by miao (202 multi-channel and 116 time-axis stores blocked, unchanged since 0901).
+Nine stores arrived after 0914: five hemibrain 1000^3 crops with `proofread-cell-hemibrain-v1.2`,
+a human blood-vessel EM volume at 256x256x264 nm (`em-human-PyTC-bvem-temporallobe`), and three
+float32 Drosophila ExM volumes. 202 existing stores gained label groups: all 198
+`em-drosophila-flyem-cns-mito-gt-v6` crops got `proofread-cell-v1.0`, the three stitched FlyID49
+stores got `manual_gt-cell-snap_09142026` / `_09182026`, and the rubinlab lobeTm1 volume got
+`manual_gt-cell-assessment_Cat` / `_Tiff`. No store changed shape, dtype or axes since 0901.
+
+Of the 120 stores added since 0901, 30 pass the pretraining filters (90 are below the 1e8 floor);
+they add 124 G voxels. Four of them are not uint8 and had no window; see below.
+
+## Before anything was edited: every committed config already drifted
+
+`build.py --check` with the installed miao 0.4.1 (the configs said 0.4.0) reported all six
+committed configs DRIFTED. A rebuild from a pristine `git archive HEAD`
+(`/nrs/scicompsoft/orhane/probes/lmd_census/drift_probe/`) attributes all of it to the data, not
+to miao:
+
+- pretraining 189 -> 186: three stores were renamed on disk after census-0901 was taken
+  (`em-UNKNOWN-lucchi-hippocampus` -> `em-rat-lucchi-hippocampus`,
+  `exm-drosophila-nernlab-30X_lobeTm1...` -> `exm-drosophila-rubinlab-30X_lobeTm1...`), so their
+  census-0901 paths dangle and the probe fails.
+- eval 12 -> 9: the CREMI label group `public_gt-cell-neuron_ids` was renamed
+  `proofread-cell-neuron_ids` on 2026-09-03 (labels/ mtime). The frozen v1 eval silently lost
+  its three CREMI volumes; miao raised `FileNotFoundError` on the label's `zarr.json`. The eval
+  recipes now name the new label; `measure.py --gt` re-measured the three regions under the new
+  key and got the same 0.195 G, 100% density and 12,424 / 1,101 / 1,882 instances, with the box
+  shifted by one voxel (912 -> 913).
+
+Both are exactly what a census bump exists to surface, and both were invisible while the recipes
+pinned 0901. The lesson for the next bump: run `--check` first and attribute drift before editing.
+
+## Resolution cap: `max_upsample`
+
+The builder had no notion of resolution. The ladder search asks whether a volume is LARGE enough
+for the coarsest rung and, if not, shifts the ladder finer; it never asks whether a volume is FINE
+enough for the finest rung, and miao upsamples without limit when the target is finer than level
+0. So the 256 nm blood-vessel volume passed every gate and would have entered the 8 nm config with
+each 256^3 patch interpolated from an 8^3 block of stored voxels. `describe.py` already reported
+the symptom ("some axis upsampled: 105 of 189 volumes, 45.5% of an epoch" for the old
+single-scale config; almost all of it 30-45 nm section thickness against the 8 nm rung), but
+nothing acted on it. Note that this count is native voxel against rung, not the six explicit
+per-volume `resolutions` overrides in the YAML; the two were conflated once.
+
+`max_upsample` is a pretraining-recipe key: native voxel / finest rung may not exceed it on any
+axis, as one number or three `[x, y, z]`. It is judged on the ladder the volume actually receives,
+before the probe on the recipe's ladder (a volume too coarse there can never pass, so it is never
+opened) and again after an override. Dropped volumes are named in the header as `too coarse`.
+
+Choosing the value, measured on a 212-volume scratch build of the single-scale recipe at
+census-20260920 (`.../probes/lmd_census/census_20260920/max_upsample_analysis.txt`):
+
+| cap, single scale (8 nm) | volumes dropped | share of an epoch |
+| --- | --- | --- |
+| 2 | 88 | 39.6% |
+| 4 | 35 | 13.5% |
+| 6, 8, or [4, 4, 8] | 5 | 1.1% |
+| 16 | 4 | 1.0% |
+
+The corpus is empty between 6.3x and 22x. A cap of 4 (native voxel up to 32 nm) cuts through the
+serial-section cluster: FANC and BANC at 45 nm (5.6x), PYR CA3, mosquito antennal lobe and CREMI
+at 40 nm (5x), H01 at 33 nm (4.1x), the PyTC axonem and MitoVerse pinky / jiang25 crops -- about
+12% of an epoch of ordinary connectomics data. Anything from 7 to 20 drops exactly the four
+giant-voxel PyTC stores (bvem temporallobe 256x256x264 nm at 33x, bvem-stg 176x176x240 at 30x,
+nucexm-brain 46x46x357 at 44.6x, two crops) plus the MitoVerse xiao18 8x8x50 nm volume, whose
+override onto a 4.8 nm ladder puts it at 10.3x. **The single-scale recipe uses 8.** Lateral
+factors below the giants top out at 2.5x, so `[4, 4, 8]` would give the same set today; it was
+not used because the extra rule buys nothing yet.
+
+**The multi-scale recipe uses 16, provisionally.** Its 8/16/32 ladder needs 10 um of extent at
+patch 256, so the search shifts 120 of 212 volumes onto finer ladders, and judged on those the
+picture changes: fish1's 12 crops (8x8x30 nm) sit on a 2.58 nm rung at 11.6x in z, the PyTC axonem
+crops on 2.1-2.8 nm rungs at 14.2x, the spermatocyte volume (16 nm isotropic) on a 1.6 nm rung at
+10x on every axis. A cap of 8 there drops 43 volumes (4.4% of an epoch), 39 of them for
+upsampling the override itself created; a cap of 16 drops only the four giants and xiao18 (41x).
+Whether override-induced upsampling should be capped -- i.e. whether a ladder shifted 3x finer to
+rescue a small volume is a rescue or a fabrication -- was deliberately left open. The cap is
+judged on the actual ladder either way, because a 1.6 nm rung on 16 nm data is invented detail no
+matter how it arose.
+
+## Eval and pretraining are independent by default: `hold_out_eval_volumes`
+
+The old rule dropped every store any eval recipe named from every pretraining config. Measured
+against census-20260920 and the v1 eval recipe:
+
+| held-out store | store | scored by the eval | fraction |
+| --- | --- | --- | --- |
+| em-mouse-Jiefu-cerebellum/crop-001 | 311 G | 1.07 G | 0.3% |
+| em-drosophila-flyem-hemibrain/crop-001 | 125 G | 1.07 G | 0.9% |
+| exm-mouse-liconn-ExPID82-1/crop-002_sub | 64 G | 0.56 G | 0.9% |
+| LICONN DG, LICONN hippocampus | 2.1 G, 5.6 G | 0.04 G each | 1-2% |
+| CREMI A / B / C | 1.9 G each | 0.19 G each | 10% |
+| Kasthuri ac3 / ac4, fish2 quadcube1 / doublecube1 | 0.1-8.5 G | whole | 100% |
+
+The eval scores 17.5 G of the 530 G it removed (3.3%). Three more stores were held out although
+the eval gates reject them, because the holdout derives from the recipe rather than the built
+config: MICrONS minnie65 (69 G), PYR CA3 crop-001 (205 G) and the LICONN cortex crop. Six
+specimens had no pretraining presence at all: Jiefu (the only isotropic mammalian volume),
+Kasthuri, MICrONS and the three mouse LICONN crops. Restored, the twelve scored volumes take
+about 4% of a single-scale epoch.
+
+The risk was never label leakage -- pretraining reads no labels -- but image exposure: a model
+pretrained on the voxels it is later scored on is evaluated transductively, which inflates its
+score relative to a model that never saw them. At these fractions the effect is small and it does
+not touch comparisons between arms trained under one config. It does touch comparisons against a
+published model, a supervised-from-scratch baseline, a colleague's model, or the lmd_ssl_v1
+leaderboard entries trained under the old rule, and any claim of generalisation to unseen
+specimens. Hence the shape of the change: the structural guarantee became a reported fact plus an
+option.
+
+- `hold_out_eval_volumes: false` (default) keeps the volumes. The header of the config lists
+  every one under "ALSO SCORED", with the eval recipe(s) and `scored G of store G (pct)` read from
+  `corpus/gt_regions.json` / `gt_subboxes.json`.
+- `hold_out_eval_volumes: true` restores the old behaviour, for a strict variant whose header and
+  filename say so.
+- `tests/test_configs.py::test_pretraining_header_accounts_for_every_eval_volume` fails on a
+  pretraining config that contains an eval-scored volume without naming it, so the overlap can
+  be permitted but never unstated.
+
+Models trained before and after this change are distinguishable by config name alone, because the
+census tag in the filename changed at the same time.
+
+## Float32 volumes and their windows
+
+Three of the four non-uint8 stores that census-20260920 adds to the eligible set are float32 ExM
+exports (phDye19 optic lobes, two rubinlab iSIM acquisitions), and `windows.py` refused them: its
+method is an exact integer bincount. They are also the volumes that need a window most, because
+miao's fallback for a float dtype is no scaling at all (`_normalize_image_tensor` divides by the
+dtype maximum only for integer types), so values in the hundreds to tens of thousands would reach
+the model raw. `windows.py` now samples the same seeded 128^3 blocks and takes exact percentiles
+over the values, stripping an exact-zero fill spike by the same two tests the integer path uses
+(>= 1e-3 of the sample, 50x the mean of its neighbourhood). Derived at 150 blocks:
+
+| volume | dtype | window |
+| --- | --- | --- |
+| exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol | float32 | [503.4, 5281.5] |
+| exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol | float32 | [8.0, 18179.7], 1.6% zero fill stripped |
+| exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol | float32 | [35.6, 1479.9], 0.2% zero fill stripped |
+| exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol | uint16 | [336, 1585] |
+
+## Ground truth the eval has not ruled on
+
+Moving the eval recipes to census-20260920 turned `test_eval_coverage` back on for the new labels,
+and five cell-instance specimens had no ruling: `em-drosophila-flyem-cns-mito-gt-v6` (198 crops,
+`proofread-cell-v1.0`; 136 of them too small for a 256^3 patch with the margin, 37 of 512^3 and
+above), the three FlyID49 stitched LICONN stores (dated `manual_gt-cell-snap_*` snapshots, three in
+two weeks, extent and density unmeasured) and the rubinlab lobeTm1 volume (two annotators'
+`assessment` labels, unmeasured). All five are recorded as `rejected:` entries in the four v1 eval
+recipes with `specimens:` lists, each saying what would qualify it for v2. v1 stays frozen: same
+volumes, same regions, new census tag.
+
+## Under `data/` but not censused
+
+`source_tmp/` (BvEM, Nuc3D_scope, VesicleEM_scope: HDF5 sources and HuggingFace caches staged
+2026-09-14) and two `*-unstitched.tmp` directories holding only contact sheets (FlyID30, FlyID48,
+Aug 20-21) sit under `data/` but contain no `<parent>/<crop>.zarr`, so the census does not see
+them and nothing here depends on them.
+
+## Naming and layout for hundreds of configs (same day)
+
+The recipe stem used to be the config name and carried no settings, by design: a hand-written
+`patch128` in a filename could contradict a `patch: 256` inside. With hundreds of recipes and
+configs expected, "singlescale" is not a name anyone can work with, so the rule was inverted
+rather than relaxed. The filename is now DERIVED from the settings that decide a config's
+content and ENFORCED: `discover` refuses a recipe whose filename disagrees with its contents and
+prints the name it must have. A computed name cannot lie, which removes the original objection.
+
+    pretraining  [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>_<up8|up4x4x8|upany>[_heldout][_provisional][_margin<m>]
+    eval         <ladder>nm_p<patch>[_crop<edge>]
+
+Settings that change no volume and no ladder (output_axes, samples_per_epoch, cache_bytes) are
+not in the name. A selection by modality/species/source tokens is named `sel-<tokens>` from the
+tokens, so that part cannot disagree with the recipe. A selection by include/exclude globs must
+carry a `tag:` and appears as `glob-<tag>`: the one human-written part of any name, allowed only
+there because nothing could derive it. A first version let a tag lead any name; it was tightened
+the same day because a free label was the one place a name could still lie (`tag: liconn` on a
+CellMap selection). Eval recipes take no tag: an eval set is its family directory (task and
+version), and a different set is a new version.
+
+Recipes live at any depth under `recipes/<kind>/<scale>/<family>/`, and `configs/` mirrors the
+tree directory for directory. The scale level (`singlescale` | `multiscale`, from the number of
+rungs, enforced) was added at the user's request the same afternoon: the two model families have
+incompatible input contracts and are never trained or scored by one loader, so their recipes and
+configs never share a directory. A family -- `baseline/`, one per sweep or experiment,
+`instance_seg/v1/` for a frozen eval set -- is deleted or reviewed as a unit and the orphan check
+keeps the two trees in step. `configs/INDEX.md` is generated by every build and compared by `--check`: one row per
+config with its settings, census, volume count and recipe, which is how a config is found among
+hundreds without opening any. Files starting with `_` are skipped and reserved for family-level
+`_defaults.yaml` and sweep definitions (one file expanding into N recipes at build time); both
+were designed for and deferred until the first real sweep.
+
+Migration: `pretraining/singlescale.yaml` -> `pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml`,
+`pretraining/multiscale.yaml` -> `pretraining/multiscale/baseline/8-16-32nm_p256_swe0.4_min1e8_up16.yaml`,
+`eval/instance_seg_v1_{singlescale,fast_singlescale}.yaml` -> `eval/singlescale/instance_seg/v1/{8nm_p256,8nm_p256_crop512}.yaml`,
+`eval/instance_seg_v1_{multiscale,fast_multiscale}.yaml` -> `eval/multiscale/instance_seg/v1/{8-16-32nm_p256,8-16-32nm_p256_crop512}.yaml`.
+Nothing outside this repo referenced the old paths (checked mia-train, mia-evals, banis and the
+experiment job files on 2026-09-20).
+
+## Result (2026-09-20, 13:47)
+
+Built, checked and tested in one job (`/nrs/scicompsoft/orhane/probes/lmd_census/build_all_20260920.sh`,
+LSF 154377316, 9 min): six configs written under the new layout plus `configs/INDEX.md`;
+`build.py --check` reports every config OK; the test suite passes. The two baseline pretraining
+configs hold 226 volumes each (was 189 at census-0901): +30 stores new since 0901, +15 stores that
+the eval holdout used to remove, -5 too coarse, and the four newly windowed float32/uint16 volumes
+in. The four v1 eval configs hold 12 volumes each, the same twelve as before, with CREMI under its
+renamed label; the same three recipe volumes are excluded by the gates as before (LICONN cortex
+density, MICrONS and PYR CA3 id collapse). Nothing was committed by this work; the census CSV was
+committed separately as 7ee1fec.

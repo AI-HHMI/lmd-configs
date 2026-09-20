@@ -12,8 +12,10 @@ typo. Naming recipes on the command line only filters WHICH ones are built; each
 identical either way.
 
 To try something out, copy a recipe (it is a handful of lines) rather than reaching for a flag.
-`recipes/scratch/` is gitignored and builds into `scratch/`, so an experiment cannot
-accidentally become a committed config.
+`recipes/scratch/` is gitignored and builds into `configs/scratch/`, so an experiment cannot
+accidentally become a committed config. Elsewhere a recipe lives at recipes/<kind>/<family>/ and
+is named by its settings (the build refuses a misnamed one and prints the right name); its config
+mirrors that path under configs/ with the census tag appended, and configs/INDEX.md lists them all.
 
 This opens every candidate store in the corpus and constructs it in miao. Submit it:
     bsub -P miaai -n 8 -o build.log 'python build.py'
@@ -27,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-from lmd import build_eval, build_pretraining
+from lmd import build_eval, build_pretraining, index
 from lmd.corpus import load_census, require_data
 from lmd.probe import require_miao
 from lmd.recipe import OUTPUT_ROOT, RecipeError, discover
@@ -45,8 +47,8 @@ def orphans(recipes) -> list[Path]:
     """
     claimed = {r.out_path.resolve() for r in recipes}
     found = []
-    for p in sorted((REPO / OUTPUT_ROOT).glob("*/*.yaml")):
-        if p.parent.name == "scratch":       # gitignored experiment lane
+    for p in sorted((REPO / OUTPUT_ROOT).glob("**/*.yaml")):
+        if p.relative_to(REPO / OUTPUT_ROOT).parts[0] == "scratch":   # gitignored experiment lane
             continue
         if p.resolve() not in claimed:
             found.append(p)
@@ -116,12 +118,28 @@ def main(argv=None) -> int:
         else:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text)
+            extra = ""
+            if stats.get("too_coarse"):
+                extra += f", {stats['too_coarse']} too coarse"
+            if stats.get("overlap"):
+                extra += f", {stats['overlap']} also scored by an eval"
             print(f"wrote {out.relative_to(REPO)}   ({stats['kept']} volumes, "
-                  f"{stats.get('overridden', 0)} ladder overrides)", flush=True)
+                  f"{stats.get('overridden', 0)} ladder overrides{extra})", flush=True)
 
     for p in orphans(all_recipes):
         print(f"ORPHAN   {p.relative_to(REPO)}   no recipe produces this file")
         failed = True
+
+    # configs/INDEX.md is generated like the configs: rewritten by a build, compared by --check.
+    # It is built from every committed recipe, not just the ones named, so a partial build still
+    # leaves a complete index.
+    if args.check:
+        if index.stale(all_recipes):
+            print(f"STALE    {index.INDEX.relative_to(REPO)}   run `python build.py` to regenerate")
+            failed = True
+    elif not any(r.rel_dir.parts[:1] == ("scratch",) for r in recipes):
+        out = index.write(all_recipes)
+        print(f"wrote {out.relative_to(REPO)}   ({len(all_recipes)} configs)", flush=True)
 
     # Pinning the corpus is what stops a rebuild changing a config, but it also means newly
     # ingested data no longer arrives on its own. This is the only thing that says it is there.

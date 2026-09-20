@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Describe a miao config: what data it holds, and what a model trained on it would see.
 
-    python describe.py configs/pretraining/singlescale_census20260901.yaml
+    python describe.py configs/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml
     python describe.py configs/eval/*.yaml --top 8
     python describe.py corpus/census-20260901.csv     # complete inventory, nothing excluded
     python describe.py CONFIG --json > stats.json

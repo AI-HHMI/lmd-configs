@@ -681,5 +681,92 @@
    7000
   ],
   "located_by": "translation"
+ },
+ "em-drosophila-cremi/crop-001_sampleA_train_padded::proofread-cell-neuron_ids": {
+  "label": "proofread-cell-neuron_ids",
+  "bbox_xyz": [
+   [
+    913,
+    2162
+   ],
+   [
+    913,
+    2162
+   ],
+   [
+    38,
+    163
+   ]
+  ],
+  "fg": 1.0,
+  "gvox": 0.195000125,
+  "instances": 12424,
+  "level": 2,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   200,
+   3072,
+   3072
+  ],
+  "located_by": "translation"
+ },
+ "em-drosophila-cremi/crop-002_sampleB_train_padded::proofread-cell-neuron_ids": {
+  "label": "proofread-cell-neuron_ids",
+  "bbox_xyz": [
+   [
+    913,
+    2162
+   ],
+   [
+    913,
+    2162
+   ],
+   [
+    37,
+    162
+   ]
+  ],
+  "fg": 1.0,
+  "gvox": 0.195000125,
+  "instances": 1101,
+  "level": 2,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   200,
+   3072,
+   3072
+  ],
+  "located_by": "translation"
+ },
+ "em-drosophila-cremi/crop-003_sampleC_train_padded::proofread-cell-neuron_ids": {
+  "label": "proofread-cell-neuron_ids",
+  "bbox_xyz": [
+   [
+    913,
+    2162
+   ],
+   [
+    913,
+    2162
+   ],
+   [
+    37,
+    162
+   ]
+  ],
+  "fg": 1.0,
+  "gvox": 0.195000125,
+  "instances": 1882,
+  "level": 2,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   200,
+   3072,
+   3072
+  ],
+  "located_by": "translation"
  }
 }

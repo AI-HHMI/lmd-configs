@@ -952,9 +952,21 @@ exm-drosophila-flyliconn-matt-260601-60X-B4-2-044/crop-001:
 exm-drosophila-flyliconn-matt-260601-60X-B4-2-045/crop-001:
   normalize_max: 2729
   normalize_min: 684
+exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol:
+  normalize_max: 5281.46
+  normalize_min: 503.352
 exm-drosophila-nernlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol:
   normalize_max: 1585
   normalize_min: 336
+exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol:
+  normalize_max: 1585
+  normalize_min: 336
+exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol:
+  normalize_max: 18179.7
+  normalize_min: 8.0
+exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol:
+  normalize_max: 1479.9
+  normalize_min: 35.55
 exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001:
   normalize_max: 1130
   normalize_min: 301

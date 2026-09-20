@@ -3,26 +3,48 @@
 # GENERATED FILE — do not edit by hand. Every setting that decides what is in here
 # lives in the recipe below; there are no command-line options that change content.
 #
-#   rebuild   python build.py recipes/pretraining/singlescale.yaml
+#   rebuild   python build.py recipes/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/pretraining/singlescale.yaml  sha256:111e2627f7a7f555
-#   corpus    corpus/census-20260901.csv  sha256:9d7852f41824f455  (886 stores)
-#   input     corpus/windows.yaml  sha256:52355857ac6f0eef
+#   recipe    recipes/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml  sha256:8e25db3c50e9d333
+#   corpus    corpus/census-20260920.csv  sha256:1ea34ed35b16d8ba  (1003 stores)
+#   input     corpus/windows.yaml  sha256:b74ce99b824f4ca9
 #   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
-#   builder   lmd/build_pretraining.py  sha256:e267d00d7cbfbc53
-#   miao      0.4.0
+#   builder   lmd/build_pretraining.py  sha256:974bc669157b401e
+#   miao      0.4.1
 #
-# 189 volumes: 6 with a per-volume `resolutions` override, 41 with an intensity window.
-# 697 of 886 censused stores were dropped.
+# 226 volumes: 5 with a per-volume `resolutions` override, 47 with an intensity window.
+# 777 of 1003 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
+# resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 5 volume(s) dropped as "too coarse", named below.
 #
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
 #
-# 15 volume(s) are HELD OUT because an eval recipe names them, so a model
-# pretrained here has never seen the data it will be scored on. This is derived from
-# the eval recipes, not maintained by hand.
+# ==========================================================================
+# 15 volume(s) below are ALSO SCORED by an eval recipe. This recipe keeps them
+# (`hold_out_eval_volumes: false`, the default): pretraining reads no labels, and an eval
+# scores only a box of most of them. A model pretrained here HAS SEEN these images, so a
+# comparison against a model that has not -- a published one, one trained from scratch, or
+# one built with `hold_out_eval_volumes: true` -- is confounded to the extent listed here.
+#
+#   volume                                                      scored by the eval   eval recipe(s)
+#   em-drosophila-cremi/crop-001_sampleA_train_padded      0.20 G of 1.9 G (10.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-drosophila-cremi/crop-002_sampleB_train_padded      0.20 G of 1.9 G (10.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-drosophila-cremi/crop-003_sampleC_train_padded      0.20 G of 1.9 G (10.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-drosophila-flyem-hemibrain/crop-001_EllipsoidBo    1.07 G of 125.0 G (0.9%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-mouse-Jiefu-cerebellum/crop-001                    1.07 G of 310.6 G (0.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100    0.10 G of 0.1 G (100.0%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100    0.10 G of 0.1 G (100.0%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-mouse-MICrONS-minnie65/crop-001                     4.29 G of 68.7 G (6.2%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-mouse-PYR-ca3-hippocampus/crop-001_ca3             1.07 G of 204.8 G (0.5%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-zebrafish-fish2/crop-001_doublecube1_x52000_y42     8.45 G of 8.5 G (99.6%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   em-zebrafish-fish2/crop-003_quadcube1_x23908_y1831    5.46 G of 5.5 G (100.0%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_      0.04 G of 2.1 G (2.1%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   exm-mouse-liconn-ExPID82-1/crop-002_sub                0.56 G of 63.9 G (0.9%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30     0.85 G of 1.5 G (57.8%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_      0.04 G of 5.6 G (0.8%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
+# ==========================================================================
 #
 # Quarantined by corpus/quarantine.yaml:
 #   *-unstitched/*  (347 volumes, PERMANENT — never lifted)
@@ -50,32 +72,17 @@
 #     match this glob and is picked up automatically on the next census bump. Nothing is
 #     permanently lost.
 #
-# 6 volume(s) are too small to hold a 256-voxel patch at 8 nm
+# 5 volume(s) are too small to hold a 256-voxel patch at 8 nm
 # and were given a finer ladder (median coarsest rung 6.4 nm). Named below.
 #
 # Dropped, by cause:
 #   quarantined           347
-#   below floor           213
+#   below floor           303
 #   multi-channel         121
-#   held out               15
+#   too coarse              5
 #   time axis               1
 #
 # Counted-only causes are mechanical and stated in the recipe. These are named:
-#   held out             em-drosophila-cremi/crop-001_sampleA_train_padded              eval set instance_seg_v1_multiscale
-#   held out             em-drosophila-cremi/crop-002_sampleB_train_padded              eval set instance_seg_v1_multiscale
-#   held out             em-drosophila-cremi/crop-003_sampleC_train_padded              eval set instance_seg_v1_multiscale
-#   held out             em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_   eval set instance_seg_v1_multiscale
-#   held out             em-mouse-Jiefu-cerebellum/crop-001                             eval set instance_seg_v1_multiscale
-#   held out             em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices       eval set instance_seg_v1_multiscale
-#   held out             em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices       eval set instance_seg_v1_multiscale
-#   held out             em-mouse-MICrONS-minnie65/crop-001                             eval set instance_seg_v1_multiscale
-#   held out             em-mouse-PYR-ca3-hippocampus/crop-001_ca3                      eval set instance_seg_v1_multiscale
-#   held out             em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0       eval set instance_seg_v1_multiscale
-#   held out             em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0         eval set instance_seg_v1_multiscale
-#   held out             exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40   eval set instance_seg_v1_multiscale
-#   held out             exm-mouse-liconn-ExPID82-1/crop-002_sub                        eval set instance_seg_v1_multiscale
-#   held out             exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSuc   eval set instance_seg_v1_multiscale
-#   held out             exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA   eval set instance_seg_v1_multiscale
 #   quarantined          exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210   *-unstitched/* since 2026-09-01
 #   quarantined          exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210   *-unstitched/* since 2026-09-01
 #   quarantined          exm-drosophila-flyliconn-FlyID22-mirrorscope-075pct-20260210   *-unstitched/* since 2026-09-01
@@ -423,11 +430,15 @@
 #   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
 #   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
 #   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
+#   too coarse           em-human-PyTC-bvem-temporallobe/crop-001_temporallobe          264 nm z vs 8 nm rung = 33.0x (cap 8x)
+#   too coarse           em-macaque-PyTC-bvem-stg/crop-001_stg                          240 nm z vs 8 nm rung = 30.0x (cap 8x)
+#   too coarse           em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0        50 nm z vs 4.84375 nm rung = 10.3x (cap 8x), after its ladde
+#   too coarse           exm-zebrafish-PyTC-nucexm-brain/crop-001_vol1                  357.1 nm z vs 8 nm rung = 44.6x (cap 8x)
+#   too coarse           exm-zebrafish-PyTC-nucexm-brain/crop-002_vol2                  357.1 nm z vs 8 nm rung = 44.6x (cap 8x)
 #
 # Ladder overrides (coarsest rung, nm):
-#       2.578  em-UNKNOWN-lucchi-hippocampus/crop-001_train
-#       2.578  em-UNKNOWN-lucchi-hippocampus/crop-002_test
-#       4.844  em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0
+#       2.578  em-rat-lucchi-hippocampus/crop-001_train
+#       2.578  em-rat-lucchi-hippocampus/crop-002_test
 #         6.4  em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-003_train02
 #         6.4  em-drosophila-flyem-cns-mito-gt-v6/crop-039_box038
 #         6.4  em-drosophila-flyem-cns-mito-gt-v6/crop-122_box121
@@ -448,25 +459,9 @@ output_axes: lcxyz
 samples_per_epoch: 1000
 
 # ---------------------------------------------------------------------------
-# Volumes (189). Per-volume keys override the globals above.
+# Volumes (226). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
-- name: em-UNKNOWN-lucchi-hippocampus/crop-001_train
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-UNKNOWN-lucchi-hippocampus/crop-001_train.zarr
-  image_key: raw
-  zarr_version: zarr3
-  resolutions:
-  - - 2.578125
-    - 2.578125
-    - 2.578125
-- name: em-UNKNOWN-lucchi-hippocampus/crop-002_test
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-UNKNOWN-lucchi-hippocampus/crop-002_test.zarr
-  image_key: raw
-  zarr_version: zarr3
-  resolutions:
-  - - 2.578125
-    - 2.578125
-    - 2.578125
 - name: em-celegans-funceworm-jrc-20250414/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-20250414/crop-001.zarr
   image_key: raw
@@ -541,6 +536,18 @@ volumes:
   zarr_version: zarr3
 - name: em-drosophila-banc/crop-004_vnc
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-banc/crop-004_vnc.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-cremi/crop-001_sampleA_train_padded
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-001_sampleA_train_padded.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-cremi/crop-002_sampleB_train_padded
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-002_sampleB_train_padded.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-cremi/crop-003_sampleC_train_padded
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-drosophila-cremi/crop-004_sampleAplus_test_padded
@@ -747,12 +754,36 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195.zarr
   image_key: raw
   zarr_version: zarr3
+- name: em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000.zarr
+  image_key: raw
+  zarr_version: zarr3
 - name: em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop
@@ -797,6 +828,42 @@ volumes:
   zarr_version: zarr3
 - name: em-human-MitoVerse-wei20-temporal-lobe/crop-001_mitoEM-H
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-MitoVerse-wei20-temporal-lobe/crop-001_mitoEM-H.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-001_z0000_y0000_x0000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-001_z0000_y0000_x0000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-002_z0000_y0000_x3584
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-002_z0000_y0000_x3584.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-003_z0000_y3584_x0000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-003_z0000_y3584_x0000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-004_z0000_y3584_x3584
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-004_z0000_y3584_x3584.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-005_z0475_y1792_x1792
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-005_z0475_y1792_x1792.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-006_z0950_y0000_x0000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-006_z0950_y0000_x0000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-007_z0950_y0000_x3584
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-007_z0950_y0000_x3584.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-008_z0950_y3584_x0000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-008_z0950_y3584_x0000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-human-PyTC-axonem-cortex/crop-009_z0950_y3584_x3584
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-009_z0950_y3584_x3584.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-hydra-zhang2025/crop-001_x106212_y65861_z226
@@ -857,6 +924,22 @@ volumes:
   zarr_version: zarr3
 - name: em-mouse-CellMap-jrc-mus-nacc-1/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-nacc-1/crop-001_fullvol.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-Jiefu-cerebellum/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Jiefu-cerebellum/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-MICrONS-minnie65/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MICrONS-minnie65/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland
@@ -951,14 +1034,10 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-016_pinky_vol503.zarr
   image_key: raw
   zarr_version: zarr3
-- name: em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0.zarr
+- name: em-mouse-PYR-ca3-hippocampus/crop-001_ca3
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PYR-ca3-hippocampus/crop-001_ca3.zarr
   image_key: raw
   zarr_version: zarr3
-  resolutions:
-  - - 4.84375
-    - 4.84375
-    - 4.84375
 - name: em-mouse-PYR-ca3-hippocampus/crop-002_ca3
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PYR-ca3-hippocampus/crop-002_ca3.zarr
   image_key: raw
@@ -967,10 +1046,50 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PYR-ca3-hippocampus/crop-003_ca3.zarr
   image_key: raw
   zarr_version: zarr3
+- name: em-mouse-PyTC-axonem-cortex/crop-001_z0000_y3584_x0000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-001_z0000_y3584_x0000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-PyTC-axonem-cortex/crop-002_z0350_y1792_x1792
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-002_z0350_y1792_x1792.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-PyTC-axonem-cortex/crop-003_z0700_y0000_x0000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-003_z0700_y0000_x0000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-PyTC-axonem-cortex/crop-004_z0700_y0000_x3584
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-004_z0700_y0000_x3584.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-PyTC-axonem-cortex/crop-005_z0700_y3584_x0000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-005_z0700_y3584_x0000.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-mouse-PyTC-axonem-cortex/crop-006_z0700_y3584_x3584
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-006_z0700_y3584_x3584.zarr
+  image_key: raw
+  zarr_version: zarr3
 - name: em-rat-MitoVerse-wei20-visual-cortex/crop-001_mitoEM-R
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-rat-MitoVerse-wei20-visual-cortex/crop-001_mitoEM-R.zarr
   image_key: raw
   zarr_version: zarr3
+- name: em-rat-lucchi-hippocampus/crop-001_train
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-rat-lucchi-hippocampus/crop-001_train.zarr
+  image_key: raw
+  zarr_version: zarr3
+  resolutions:
+  - - 2.578125
+    - 2.578125
+    - 2.578125
+- name: em-rat-lucchi-hippocampus/crop-002_test
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-rat-lucchi-hippocampus/crop-002_test.zarr
+  image_key: raw
+  zarr_version: zarr3
+  resolutions:
+  - - 2.578125
+    - 2.578125
+    - 2.578125
 - name: em-salamander-jrc-amphiuma-liver/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-amphiuma-liver/crop-001.zarr
   image_key: raw
@@ -1047,8 +1166,16 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-015_gt-roi6_x55000_y63000_z1350.zarr
   image_key: raw
   zarr_version: zarr3
+- name: em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
+  image_key: raw
+  zarr_version: zarr3
 - name: em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr
   image_key: raw
   zarr_version: zarr3
 - name: em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0
@@ -1291,12 +1418,36 @@ volumes:
   zarr_version: zarr3
   normalize_max: 2729
   normalize_min: 684
-- name: exm-drosophila-nernlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-nernlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol.zarr
+- name: exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 5281.46
+  normalize_min: 503.352
+- name: exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1585
   normalize_min: 336
+- name: exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 18179.7
+  normalize_min: 8.0
+- name: exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 1479.9
+  normalize_min: 35.55
+- name: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 1130
+  normalize_min: 301
 - name: exm-mouse-liconn-ExPID124/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID124/crop-001.zarr
   image_key: raw
@@ -1313,3 +1464,19 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
+- name: exm-mouse-liconn-ExPID82-1/crop-002_sub
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
+  image_key: raw
+  zarr_version: zarr3
+- name: exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 584
+  normalize_min: 172
+- name: exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 919
+  normalize_min: 219

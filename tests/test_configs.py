@@ -18,8 +18,8 @@ import yaml
 from lmd.recipe import discover
 
 REPO = Path(__file__).resolve().parents[1]
-CONFIGS = sorted(p for p in (REPO / "configs").glob("*/*.yaml")
-                 if p.parent.name != "scratch")
+CONFIGS = sorted(p for p in (REPO / "configs").glob("**/*.yaml")
+                 if p.relative_to(REPO / "configs").parts[0] != "scratch")
 RECIPES = discover()
 
 
@@ -63,3 +63,44 @@ def test_eval_configs_carry_bounding_boxes(cfg):
     assert vols, "eval config has no volumes"
     missing = [v["name"] for v in vols if "bounding_box" not in v]
     assert not missing, f"eval volumes with no bounding_box: {missing}"
+
+
+@pytest.mark.parametrize("cfg", CONFIGS, ids=lambda p: p.name)
+def test_pretraining_header_accounts_for_every_eval_volume(cfg):
+    """A pretraining config either holds out every store an eval recipe scores, or names each
+    one it contains in its header. Silence about an overlap is the failure mode."""
+    from lmd.corpus import eval_holdout
+
+    recipe = next(r for r in RECIPES if r.out_path.resolve() == cfg.resolve())
+    if recipe.kind != "pretraining":
+        pytest.skip("eval config")
+    scored = eval_holdout(RECIPES)
+    text = cfg.read_text()
+    header = "\n".join(ln for ln in text.splitlines() if ln.startswith("#"))
+    present = [v["name"] for v in yaml.safe_load(text)["volumes"] if v["name"] in scored]
+    if recipe.hold_out_eval_volumes:
+        assert not present, f"held-out config still contains eval volumes: {present[:3]}"
+        return
+    unreported = [n for n in present if n[:50] not in header]
+    assert not unreported, (
+        f"{len(unreported)} eval-scored volume(s) in {cfg.name} are not named in its header, "
+        f"e.g. {unreported[:3]}")
+    if present:
+        assert "ALSO SCORED" in header
+
+
+def test_index_is_current():
+    """configs/INDEX.md is generated with the configs and must describe exactly what is committed:
+    with hundreds of configs it is how anyone finds one, so a stale row is a wrong answer."""
+    from lmd import index
+
+    assert index.INDEX.is_file(), "configs/INDEX.md is missing; run `python build.py`"
+    assert not index.stale(RECIPES), "configs/INDEX.md is stale; run `python build.py`"
+
+
+def test_configs_mirror_recipe_families():
+    """Every config sits in the configs/ directory that mirrors its recipe's directory."""
+    for r in RECIPES:
+        rel_recipe = r.path.resolve().relative_to(REPO / "recipes").parent
+        rel_config = r.out_path.resolve().relative_to(REPO / "configs").parent
+        assert rel_recipe == rel_config, f"{r.path} builds into {r.out_path}"
