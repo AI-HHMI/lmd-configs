@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Measure the annotated region behind each eval volume named in a recipe.
+"""Measure the annotated region behind each volume a labeled recipe names.
 
-What gets measured is read from the eval recipes, so there is no second list to keep in sync.
+What gets measured is read from the labeled recipes, so there is no second list to keep in sync.
 The repo this replaces had two: a `CANDS` list here holding (volume, label) and an `ENTRIES`
-list in the eval builder holding (volume, short name, blurb), hand-synced across two files.
+list in the labeled-config builder holding (volume, short name, blurb), hand-synced across two files.
 
 Results are MERGED into corpus/gt_{regions,subboxes}.json, never rewritten wholesale. The old
 scripts rebuilt the file from whatever their run produced, so a candidate that raised was
@@ -244,13 +244,13 @@ def key(store: str, label: str) -> str:
 
 
 def run(recipes, *, force: bool = False) -> dict:
-    """Measure everything the eval recipes ask for that is not measured yet."""
+    """Measure everything the labeled recipes ask for that is not measured yet."""
     regions = _migrate(json.loads(REGIONS.read_text()) if REGIONS.is_file() else {})
     subboxes = _migrate(json.loads(SUBBOXES.read_text()) if SUBBOXES.is_file() else {})
 
     wanted = {}
     for r in recipes:
-        if r.kind != "eval":
+        if r.kind != "labeled":
             continue
         for v in r.volumes:
             wanted[(key(v.store, v.label), v.is_subbox)] = v

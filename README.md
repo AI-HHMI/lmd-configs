@@ -1,19 +1,18 @@
 # lmd-configs
 
-This repository produces `miao` dataset configurations for the `lmd-v0.0.1` dataset.
-It contains two kinds of configuration: pretraining configs, which describe a large collection
-of unlabelled volumes for self-supervised training, and evaluation configs, which describe a 
-small, deliberately chosen set of annotated volumes for scoring a trained model.
+This repository produces `miao` dataset configs for the `lmd-v0.0.1` dataset. 
+It generates two kinds of config: unlabeled configs list volumes as images only, 
+labeled configs give every volume a label and the box it is annotated in.
 
-Configurations are not written or edited manually. Instead, users write a short file called a recipe 
-and `build.py` produces the configuration from it. A recipe is typically eight
-lines describing the basic features of a configuration, whereas the configuration file it produces is 
+Configs are not written or edited manually. Instead, users write a short file called a recipe 
+and `build.py` produces the config from it. A recipe is typically around ten
+lines describing the basic features of the config, whereas the config file it produces is 
 typically several hundred lines, because most of that file is the result of opening every candidate volume 
 and working out which ones fit and what scale ladder each one needs.
 
 ## Installation
 
-The repository needs Python 3.11 or newer. After cloning the repository, you can install it in editable mode:
+The repository requires Python 3.11 or newer. After cloning the repository, you can install it in editable mode:
 
 ```bash
 pip install -e .
@@ -21,47 +20,48 @@ pip install -e ".[dev]"       # includes pytest for development
 ```
 
 The corpus path is set in `corpus/data_path.yaml`, which ships with the correct value. 
-If the corpus ever moves, you would need to edit just that one line.
+If the corpus ever moves, you would just need to edit that line.
 
 ## Structure
 
-The repository is organised into six directories. You will normally only need to edit the first one.
+The repository is organised into six directories:
 
 | directory | contents |
 | --- | --- |
-| `recipes/` | the recipes you author, one per configuration, filed as `recipes/<kind>/<scale>/<family>/<name>.yaml` |
-| `configs/` | the generated configurations, mirroring `recipes/` directory for directory, plus a generated `INDEX.md` listing every config |
+| `recipes/` | the recipes you author, one per config, filed as `recipes/<kind>/<scale>/<family>/<name>.yaml`, where `<kind>` is `unlabeled` or `labeled` |
+| `configs/` | the generated configs, mirroring `recipes/` directory for directory, plus a generated `INDEX.md` listing every config |
 | `corpus/` | measured facts about `../data` that a build depends on |
-| `lmd/` | the code that turns a recipe into a configuration |
+| `lmd/` | the code that turns a recipe into a config |
 | `jobs/` | shell wrappers for submitting the slow commands to the cluster |
 | `tests/` | fast checks that run in a few seconds |
 
-There are three main commands. Most users only need the first two.
+There are three main commands:
 ```bash
-python describe.py CONFIG     # reports what is in a configuration; read-only and immediate
-python build.py               # produces configurations from recipes; submit this to the cluster
+python describe.py CONFIG     # reports what is in a config; read-only and immediate
+python build.py               # produces configs from recipes; submit this to the cluster
 python measure.py             # refreshes the contents of corpus/; needed only occasionally
 ```
 
 ## Pre-built configs
-There are currently six pre-built configurations:
+There are currently six pre-built configs:
 
 | file | scale ladder | intended use |
 | --- | --- | --- |
-| `configs/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml` | 8 nm | SimMIM, DINOv3 |
-| `configs/pretraining/multiscale/baseline/8-16-32nm_p256_swe0.4_min1e8_up16_census20260920.yaml` | 8, 16, 32 nm | MAE, MUViT |
-| `configs/eval/singlescale/instance_seg/v1/8nm_p256_census20260920.yaml` | 8 nm | scoring a single-scale model |
-| `configs/eval/multiscale/instance_seg/v1/8-16-32nm_p256_census20260920.yaml` | 8, 16, 32 nm | scoring a multi-scale model |
-| `configs/eval/singlescale/instance_seg/v1/8nm_p256_crop512_census20260920.yaml` | 8 nm | faster single-scale eval (regions cropped to 512³) |
-| `configs/eval/multiscale/instance_seg/v1/8-16-32nm_p256_crop512_census20260920.yaml` | 8, 16, 32 nm | faster multi-scale eval (regions cropped to 512³) |
+| `configs/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml` | 8 nm | SimMIM, DINOv3 |
+| `configs/unlabeled/multiscale/baseline/8-16-32nm_p256_swe0.4_min1e8_up16_census20260920.yaml` | 8, 16, 32 nm | MAE, MUViT |
+| `configs/labeled/singlescale/instance_seg/v1/8nm_p256_census20260920.yaml` | 8 nm | scoring a single-scale model |
+| `configs/labeled/multiscale/instance_seg/v1/8-16-32nm_p256_census20260920.yaml` | 8, 16, 32 nm | scoring a multi-scale model |
+| `configs/labeled/singlescale/instance_seg/v1/8nm_p256_crop512_census20260920.yaml` | 8 nm | faster single-scale eval (regions cropped to 512³) |
+| `configs/labeled/multiscale/instance_seg/v1/8-16-32nm_p256_crop512_census20260920.yaml` | 8, 16, 32 nm | faster multi-scale eval (regions cropped to 512³) |
 
 `configs/INDEX.md` lists every committed config with its settings, census, volume count and
-recipe; it is generated by `build.py` and checked by `build.py --check`.
+recipe. It is generated by `build.py` and checked by `build.py --check`.
 
-## Where things live and what they are called
+## Recipe/config names
 
 A recipe is filed as `recipes/<kind>/<scale>/<family>/<name>.yaml` and builds into
-`configs/<kind>/<scale>/<family>/<name>_<census>.yaml`. The scale is `singlescale` or
+`configs/<kind>/<scale>/<family>/<name>_<census>.yaml`. The kind is `unlabeled` or `labeled` and
+must agree with the recipe's `kind:`. The scale is `singlescale` or
 `multiscale`, decided by the number of rungs in the ladder and enforced: a single-scale and a
 multi-scale model cannot be run by the same loader, so their recipes and configs never share a
 directory. The family is one or more directories you choose, one per purpose: `baseline/` holds
@@ -71,9 +71,9 @@ removes its recipes and configs together.
 
 The name is not chosen: it is derived from the settings that decide what the config contains,
 in a fixed order, and `build.py` refuses a recipe whose filename disagrees with its contents and
-prints the name it must have. A pretraining recipe is
+prints the name it must have. An unlabeled recipe is
 `[sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exponent>_<min1e8|nofloor>_<up8|upany>`,
-with `_provisional` and `_margin<m>` appended only when those settings are not the default; an evaluation recipe is `<ladder>nm_p<patch>[_crop<edge>]`. So
+with `_provisional` and `_margin<m>` appended only when those settings are not the default; a labeled recipe is `<ladder>nm_p<patch>[_crop<edge>]`. So
 `8nm_p256_swe0.4_min1e8_up8` is an 8 nm ladder, 256-voxel patch, sampling exponent 0.4, a
 1e8-voxel floor and an upsampling cap of 8, and a directory of hundreds of such files reads as a
 table. A name that is computed cannot contradict the recipe, which is what makes informative
@@ -86,8 +86,8 @@ The evaluation configuration must match the scale ladder of the pretraining conf
 was trained under, because the ladder is part of the model's input contract. A multi-scale model
 consumes a three-rung stack and cannot be run by a single-scale loader.
 
-Pretraining and evaluation configurations are independent: any recipe may use any volume, and
-nothing removes the volumes an evaluation scores from a pretraining configuration. Pretraining
+Unlabeled and labeled configurations are independent: any recipe may use any volume, and
+nothing removes the volumes a labeled configuration names from an unlabeled one. Pretraining
 reads no labels, but a model pretrained on a volume an evaluation scores has seen those images,
 so a comparison against a model that has not (a published model, one trained from scratch) is
 confounded to that extent. `overlap.py` (below) reports exactly what two configurations share.
@@ -96,8 +96,8 @@ confounded to that extent. `overlap.py` (below) reports exactly what two configu
 `describe.py` takes either a config or a census file and describes its contents:
 
 ```bash
-python describe.py configs/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml   # one config
-python describe.py corpus/census-20260920.csv                                                     # the whole corpus
+python describe.py configs/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml   # one config
+python describe.py corpus/census-20260920.csv                                                   # the whole corpus
 ```
 
 Given a config, it reports the size distribution, the species and modality mix, how far each volume is resampled, 
@@ -113,8 +113,8 @@ To see what a pretraining configuration and an evaluation configuration share, g
 both:
 
 ```bash
-python overlap.py configs/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml \
-                  configs/eval/singlescale/instance_seg/v1/8nm_p256_census20260920.yaml
+python overlap.py configs/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml \
+                  configs/labeled/singlescale/instance_seg/v1/8nm_p256_census20260920.yaml
 ```
 
 It lists every evaluation volume whose store the pretraining configuration also reads, with the box
@@ -131,7 +131,7 @@ from miao.config import MiaoConfig
 from miao.dataset import VolumeDataset
 
 cfg = MiaoConfig(**yaml.safe_load(
-    open("configs/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml")))
+    open("configs/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml")))
 loader = torch.utils.data.DataLoader(
     VolumeDataset(cfg), batch_size=8, num_workers=8,
     multiprocessing_context="forkserver",
@@ -153,17 +153,17 @@ space as background and return a plausible number that means nothing. -->
 You can add or change a config by copying an existing recipe into the family it belongs to,
 editing the settings you want to change, renaming it as the build tells you, and rebuilding:
 ```bash
-mkdir -p recipes/pretraining/singlescale/patch-size
-cp recipes/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml recipes/pretraining/singlescale/patch-size/
+mkdir -p recipes/unlabeled/singlescale/patch-size
+cp recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml recipes/unlabeled/singlescale/patch-size/
 # edit the copy: patch: 128 -- then build; it refuses and names the file 8nm_p128_swe0.4_min1e8_up8.yaml
-git mv recipes/pretraining/singlescale/patch-size/8nm_p256_swe0.4_min1e8_up8.yaml recipes/pretraining/singlescale/patch-size/8nm_p128_swe0.4_min1e8_up8.yaml
+git mv recipes/unlabeled/singlescale/patch-size/8nm_p256_swe0.4_min1e8_up8.yaml recipes/unlabeled/singlescale/patch-size/8nm_p128_swe0.4_min1e8_up8.yaml
 bsub -P miaai -n 8 -o build.log \
-    'jobs/build.sh recipes/pretraining/singlescale/patch-size/8nm_p128_swe0.4_min1e8_up8.yaml'
+    'jobs/build.sh recipes/unlabeled/singlescale/patch-size/8nm_p128_swe0.4_min1e8_up8.yaml'
 ```
 `jobs/build.sh` passes its arguments through to `build.py`, so naming a recipe builds only that
 one. Given no arguments, it builds every recipe under `recipes/`, which is the right default for a
 rebuild after a `miao` upgrade or a corpus change, but wasteful when you have added a single recipe,
-because the pretraining recipes open every candidate volume in the corpus. Building a subset never
+because the unlabeled recipes open every candidate volume in the corpus. Building a subset never
 gives a different result from building everything, since each configuration depends only on its
 own recipe and the inputs that recipe pins.
 
@@ -185,18 +185,18 @@ configuration that nobody can account for.
 
 Neither kind of configuration ever changes on its own. Both pin a dated snapshot of the corpus
 through the `corpus:` field, so rebuilding reproduces the same file until somebody edits a
-committed input. This matters equally on both sides: a pretraining set that grew silently would
-invalidate comparisons between models just as thoroughly as an evaluation set that did.
+committed input. This matters equally on both sides: an unlabeled set that grew silently would
+invalidate comparisons between models just as thoroughly as a labeled set that did.
 
 What differs between them is how the volume list is expressed, and the reason is the nature of
-the two sets rather than any difference in how strictly they are held fixed. A pretraining set is
-defined by a property, so a pretraining recipe **selects**: it states a scale ladder, a patch
+the two sets rather than any difference in how strictly they are held fixed. An unlabeled set is
+defined by a property, so an unlabeled recipe **selects**: it states a scale ladder, a patch
 size, a sampling exponent, an optional size floor and, optionally, a `select:` block naming the
 part of the corpus to draw from, and the builder finds every volume in the pinned snapshot that
 satisfies them. It never enumerates volumes, which is why adopting newly ingested data is a
 one-line change to the pin: a volume that arrives later satisfies the same rule as the ones
-already there. An evaluation set is a curated judgement about which
-annotated volumes are worth scoring and cannot be reduced to a rule, so an evaluation recipe
+already there. A labeled set such as an evaluation set is a curated judgement about which
+annotated volumes are worth scoring and cannot be reduced to a rule, so a labeled recipe
 **enumerates** its volumes, and each entry carries a note saying why it belongs there.
 
 To add a volume to an evaluation set, add four lines to the recipe naming the store, a short name,
@@ -206,9 +206,9 @@ measurement and the build, so there is nothing to keep in step.
 
 If you revise an evaluation set that has already been used to produce published numbers, create a
 new version rather than editing the existing one. The version is a family directory, so
-`recipes/eval/singlescale/instance_seg/v2/` sits alongside `v1/` and the older scores remain
+`recipes/labeled/singlescale/instance_seg/v2/` sits alongside `v1/` and the older scores remain
 meaningful. A census bump also re-arms the ground-truth audit in the test suite: any newly
-labelled specimen must then either join an evaluation recipe or be named in a `rejected:` entry
+labelled specimen must then either join a labeled recipe or be named in a `rejected:` entry
 with a `specimens:` list saying why not, and a frozen version can only do the latter.
 
 ## Selecting a subset
@@ -217,7 +217,7 @@ To select a specific modality, species, lab, or any other subset that can be nam
 you can add a `select:` block to the recipe:
 
 ```yaml
-kind: pretraining
+kind: unlabeled
 title: lmd-v0.0.1 pretraining — LICONN only — single scale (8 nm)
 corpus: census-20260920
 ladder_nm: [8]
@@ -228,7 +228,7 @@ select:
   source: [liconn, flyliconn]
 ```
 
-That recipe is `recipes/pretraining/singlescale/modality/sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_upany.yaml`:
+That recipe is `recipes/unlabeled/singlescale/modality/sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_upany.yaml`:
 the selection names itself, and the family directory is yours to choose. A selection by glob
 instead needs a `tag:` saying what the pattern means, and appears as `glob-<tag>` in the name.
 `select:` takes any of five keys:
@@ -247,7 +247,7 @@ present, which is where to look up a spelling.
 A selection is a recipe's choice of what to train on, not a judgement about the data. A store that
 no recipe should use, because it is mid-ingest or known bad, belongs in `corpus/quarantine.yaml`
 with a reason and an owner, and is excluded from every configuration; a store that one recipe does
-not want is excluded in that recipe, and every other recipe keeps it. Evaluation recipes have no
+not want is excluded in that recipe, and every other recipe keeps it. Labeled recipes have no
 `select:`, because they enumerate their volumes.
 
 ## When new volumes appear in `../data`
@@ -263,7 +263,7 @@ bsub -P miaai -n 8 -o check.log 'jobs/build.sh --check'   # first: is the old pi
 bsub -P miaai -n 2 -o census.log 'jobs/measure.sh --census'
 # edit the recipes that should move: corpus: census-20261015
 bsub -P miaai -n 8 -o build.log jobs/build.sh
-git rm configs/pretraining/*/*/*_census20260920.yaml configs/eval/*/*/*/*_census20260920.yaml   # the superseded files
+git rm configs/unlabeled/*/*/*_census20260920.yaml configs/labeled/*/*/*/*_census20260920.yaml   # the superseded files
 ```
 Run `--check` before anything else, so that drift is attributed before it is mixed with the bump.
 On 2026-09-20 every committed config had already drifted under the old pin, because three stores
@@ -302,10 +302,10 @@ bsub -P miaai -n 8 -o check.log 'jobs/build.sh --check'  # regenerates and compa
 ```
 The test suite checks that every configuration loads under miao, that every configuration has a
 recipe that produces it and sits in the directory that mirrors it, that every recipe is named by
-its settings and filed under its kind and scale, that no evaluation recipe names a volume that is
+its settings and filed under its kind and scale, that no labeled recipe names a volume that is
 quarantined or does not exist, that no ground truth in the corpus has been overlooked, that every
-evaluation-scored volume inside a pretraining configuration is named in its header, and that
-`configs/INDEX.md` is current.
+labeled configuration carries a bounding box for each volume, that `overlap.py` reports what two
+configurations share, and that `configs/INDEX.md` is current.
 
 `build.py --check` regenerates every configuration and compares it against what is committed,
 without writing anything. It reports drift, a configuration that no recipe produces, a recipe
@@ -321,8 +321,8 @@ data paths might change silently.
 A volume is never rejected for being too coarse unless the recipe says so. The ladder search
 asks whether a volume is large enough to hold the coarsest rung, not whether it is fine enough for
 the finest, so without a cap a 256 nm blood-vessel EM volume enters an 8 nm configuration
-upsampled 32x on every axis, each patch interpolated from an 8-voxel block. `max_upsample` in a
-pretraining recipe caps that factor, as one number for every axis or three for x, y, z. The
+upsampled 32x on every axis, each patch interpolated from an 8-voxel block. `max_upsample` in an
+unlabeled recipe caps that factor, as one number for every axis or three for x, y, z. The
 committed single-scale recipe uses 8, which keeps every 30-50 nm serial-section dataset and drops
 the four giant-voxel stores; the multi-scale recipe uses 16 provisionally, because its ladder
 overrides create upsampling of their own that has not been ruled on (`NOTES.md`, 2026-09-20).
@@ -339,7 +339,7 @@ exclusion pattern and will be picked up automatically.
 Labels can be destroyed in transit without any error being raised. miao resamples labels through
 32-bit floating point, so 64-bit segment identifiers collapse onto each other, and a volume can
 return a single instance per patch while the returned tensor is still of integer type and the
-store itself holds tens of thousands. The evaluation builder therefore counts the distinct labels
+store itself holds tens of thousands. The builder for labeled configs therefore counts the distinct labels
 miao actually delivers rather than trusting the data type, and two candidate volumes are excluded
 on that basis.
 

@@ -59,9 +59,9 @@ def test_committed_single_scale_pair(capsys):
     store the pretraining config also names."""
     recipes = discover()
     pre = next(r.out_path for r in recipes
-               if r.kind == "pretraining" and r.scale_class == "singlescale" and r.select is None)
+               if r.kind == "unlabeled" and r.scale_class == "singlescale" and r.select is None)
     ev = next(r.out_path for r in recipes
-              if r.kind == "eval" and r.scale_class == "singlescale" and not r.crop_regions_to)
+              if r.kind == "labeled" and r.scale_class == "singlescale" and not r.crop_regions_to)
     pre_cfg, ev_cfg = yaml.safe_load(pre.read_text()), yaml.safe_load(ev.read_text())
     in_pre = {os.path.realpath(v["path"]) for v in pre_cfg["volumes"]}
     expected = {v["name"] for v in ev_cfg["volumes"] if os.path.realpath(v["path"]) in in_pre}

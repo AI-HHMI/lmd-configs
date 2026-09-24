@@ -54,15 +54,15 @@ def test_config_paths_exist(cfg):
 
 
 @pytest.mark.parametrize("cfg", CONFIGS, ids=lambda p: p.name)
-def test_eval_configs_carry_bounding_boxes(cfg):
+def test_labeled_configs_carry_bounding_boxes(cfg):
     """Two eval volumes have 0.0% GT in their own central block. Without the measured box an
     eval scores unannotated space as background and returns a plausible, meaningless number."""
-    if cfg.parent.name != "eval":
-        pytest.skip("pretraining config")
+    if cfg.relative_to(REPO / "configs").parts[0] != "labeled":
+        pytest.skip("unlabeled config")
     vols = yaml.safe_load(cfg.read_text()).get("volumes", [])
-    assert vols, "eval config has no volumes"
+    assert vols, "labeled config has no volumes"
     missing = [v["name"] for v in vols if "bounding_box" not in v]
-    assert not missing, f"eval volumes with no bounding_box: {missing}"
+    assert not missing, f"labeled volumes with no bounding_box: {missing}"
 
 
 def test_index_is_current():

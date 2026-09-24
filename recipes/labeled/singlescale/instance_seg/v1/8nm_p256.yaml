@@ -1,0 +1,202 @@
+kind: labeled
+title: lmd-v0.0.1 instance-segmentation eval v1 (cells / neurons) — single scale (8 nm) — SimMIM / DINOv3
+corpus: census-20260920
+
+ladder_nm: [8]
+patch: 256
+
+gates:
+  # An eval region that is mostly unannotated cannot be scored without a validity mask, and
+  # nothing in this corpus ships one.
+  min_gt_density: 0.30
+  # ~3 h of prediction run serially on one H100, ~1.5 h in parallel.
+  budget_gvox: 25
+  # Distinct labels miao must actually DELIVER per patch. Omit for a semantic-seg eval.
+  min_distinct_labels: 5
+
+notes: >
+  v1 of the instance-segmentation eval set. Frozen: revising it means a new file
+  (instance_seg_v2_*), because scores are compared against a named eval set.
+
+volumes:
+  - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
+    name: kasthuri15_ac3
+    label: public_gt-cell-kasthuri15
+    note: mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
+
+  - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices
+    name: kasthuri15_ac4
+    label: public_gt-cell-kasthuri15
+    note: mouse cortex, ATUM-ssTEM 6x6x29 nm. Second Kasthuri block.
+
+  - store: em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0
+    name: zebrafish_fish2_quadcube1
+    label: proofread-cell-seg230927
+    note: zebrafish brain EM, 8x8x7.5 nm, near-isotropic.
+
+  - store: em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0
+    name: zebrafish_fish2_doublecube1
+    label: proofread-cell-seg230927
+    note: zebrafish brain EM, 8x8x7.5 nm. Densest instance count in the set.
+
+  - store: exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001
+    name: liconn_mouse_cortex
+    label: manual_gt-cell-final
+    note: mouse cortex LICONN ExM, ~10x10x25 nm effective.
+
+  - store: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+    name: liconn_mouse_dg
+    label: manual_gt-cell-final
+    note: >
+      mouse dentate gyrus LICONN ExM. The annotation is an offset sub-box: this volume has 0.0%
+      GT foreground in its own central 256^3 block, which is why the measured bounding_box is
+      not optional.
+
+  - store: exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
+    name: liconn_mouse_hippocampus
+    label: manual_gt-cell-final
+    note: mouse hippocampus CA1 LICONN ExM. Annotation is an offset sub-box, as for DG.
+
+  - store: em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000
+    name: hemibrain_ellipsoid_body
+    label: proofread-cell-hemibrain-v1.2
+    region: [1024, 1024, 1024]
+    note: >
+      Drosophila central brain EM, 8 nm isotropic. The corpus is Drosophila-heavy for
+      pretraining, and this is the only Drosophila instance GT dense enough to score.
+
+  - store: em-mouse-MICrONS-minnie65/crop-001
+    name: microns_minnie65
+    label: proofread-cell-seg_m1300
+    region: [2048, 2048, 1024]
+    note: >
+      mouse visual cortex EM, 8x8x40 nm. Highest instance count in the corpus. Expect the
+      delivered-id gate to reject it: its 64-bit segment ids collapse to one in miao's float32
+      label path. It is named here so that rejection is recorded rather than forgotten.
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-002_sub
+    name: liconn_expid82
+    label: proofread-cell-agglom-dense-v20240123
+    region: [1024, 1024, 1024]
+    note: mouse LICONN ExM at connectomic scale, dense agglomerated GT.
+
+  - store: em-drosophila-cremi/crop-001_sampleA_train_padded
+    name: cremi_sample_a
+    label: proofread-cell-neuron_ids
+    note: >
+      CREMI sample A. The canonical public benchmark for Drosophila neuron instance
+      segmentation, 4x4x40 nm ssTEM. The label group was renamed on disk from
+      public_gt-cell-neuron_ids to proofread-cell-neuron_ids on 2026-09-03 (same data);
+      census-20260920 records the new name. Only the three *_train_padded volumes carry GT; CREMI
+      withholds the test annotations, so A+/B+/C+ have no label groups at all. "padded" means
+      3072x3072x200 around a smaller annotated core, which is exactly what the measured
+      bounding_box is for.
+
+  - store: em-drosophila-cremi/crop-002_sampleB_train_padded
+    name: cremi_sample_b
+    label: proofread-cell-neuron_ids
+    note: CREMI sample B. Same acquisition as A, different block.
+
+  - store: em-drosophila-cremi/crop-003_sampleC_train_padded
+    name: cremi_sample_c
+    label: proofread-cell-neuron_ids
+    note: CREMI sample C. Same acquisition as A, different block.
+
+  - store: em-mouse-PYR-ca3-hippocampus/crop-001_ca3
+    name: pyr_ca3_hippocampus
+    label: proofread-cell-seg_m357
+    region: [1024, 1024, 1024]
+    note: >
+      Mouse CA3 pyramidal layer, 18x18x45 nm. 205 G voxels whole — 24x the largest volume
+      scored whole here and 8x the entire budget, so a centred sub-box. Its sibling
+      auto_pred-nucleus-instance is model output and must not be used. Note the label name:
+      seg_m357 is the same family as MICrONS seg_m1300, which delivers 1 instance per patch
+      because 64-bit ids collapse in miao's float32 label path. If that happens here the
+      delivered-id gate will reject it and say so.
+
+  - store: em-mouse-Jiefu-cerebellum/crop-001
+    name: jiefu_cerebellum
+    label: proofread-cell-agglom
+    region: [1024, 1024, 1024]
+    note: >
+      Mouse cerebellum, 16 nm isotropic — the only isotropic mammalian entry, and a cerebellar
+      specimen the set otherwise lacks. 311 G voxels whole (37x the largest whole entry), so a
+      centred sub-box. Uses the agglomerated proofread labels, matching liconn_expid82;
+      auto_pred-cell-supervoxel is model output and excluded.
+
+rejected:
+  - what: em-zebrafinch-FFN-j0126-areaX
+    specimens: [em-zebrafinch-FFN-j0126-areaX]
+    why: >
+      33 crops of the FFN j0126 songbird dataset with public_gt-cell-neuron_ids — a fourth
+      species and a well-known public benchmark, so worth wanting. Unusable at this patch size:
+      the crops are 3-8 M voxels each, and a single 256^3 patch is 16.8 M, so every store is
+      smaller than one patch. Scoring them needs a separate recipe at patch 128 or below, which
+      is a different eval rather than an addition to this one.
+  - what: lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain
+    specimens: [lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain]
+    why: >
+      Light-microscopy time series: the labels are manual_gt-cell-t0 / t9 / t31, one per
+      timepoint, and the stores carry a time axis that miao cannot map — SPATIAL_CHARS is
+      set("xyzt"), so t is taken for a fourth spatial axis and refused against an xyz
+      output_axes. Voxels are 108 x 108 x 200 nm, an order of magnitude coarser than the EM and
+      ExM volumes this eval is built from, so it would not be a like-for-like comparison even
+      if it loaded.
+  - what: em-drosophila-cremi crop-004/005/006 (samples A+, B+, C+)
+    why: >
+      The CREMI test volumes carry no label groups at all — the challenge withholds test
+      annotations. They are real image data and remain available for pretraining.
+  - what: em-mouse-PYR-ca3-hippocampus crop-002_ca3, crop-003_ca3
+    why: >
+      Same specimen and preparation as crop-001, which already represents it. This set spans
+      modalities and specimens rather than maximising entry count — the same reason hemibrain
+      is represented by one crop of three.
+  - what: exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002
+    specimens: [exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002]
+    why: >
+      manual_gt-cell-combined is only 1.7% dense inside its own bounding box — a handful of
+      traced neurons in a large box, not a dense segmentation. Excellent for inter-annotator
+      agreement (three independent annotators ship alongside), unusable for a dense instance
+      score without a validity mask.
+  - what: every CellMap dataset (22 stores)
+    why: >
+      After the 2026-09-01 re-ingest all 287 CellMap label groups are public_gt-all_organelles
+      — organelle semantic segmentation. Not one carries a cell instance label, so nothing
+      there belongs in a cell-instance eval. The older public_gt-cell-*_whole_cell_mask
+      labels, previously rejected for being a semantic mask that put ONE label over 99.2% of
+      jrc-cos7-1b, no longer exist. Those 22 volumes would belong to an organelle semantic-segmentation
+      set instead, and none exists yet: see NOTES.md, "Why there is no multi-class organelle eval".
+  - what: em-hydra-zhang2025 (3 crops), em-drosophila-flyem-hemibrain crop-002 / crop-003
+    specimens: [em-hydra-zhang2025]
+    why: >
+      190-1331 G voxels each. Affordable only as sub-boxes; hemibrain is already represented by
+      crop-001, and Hydra would add a fourth specimen at a cost the budget does not allow.
+  - what: volumes carrying only auto_pred-cell-* labels
+    why: >
+      model output, not ground truth: scoring against it measures agreement with another
+      segmentation, not with an annotator.
+  - what: em-drosophila-flyem-cns-mito-gt-v6 (198 crops, proofread-cell-v1.0 added 2026-09-14..20)
+    specimens: [em-drosophila-flyem-cns-mito-gt-v6]
+    why: >
+      Cell labels arrived on all 198 mitochondria crops between census-20260914 and
+      census-20260920. Not added to v1, which is frozen, and most crops are too small for it
+      anyway: 2 M to 4.3 G voxels, median 25 M, so 136 of the 198 cannot hold a 256^3 patch with
+      the search margin. The 37 crops of 512^3 and above (the largest 2048x2048x1024) are a
+      Drosophila CNS candidate for v2, once their density and delivered-id counts are measured
+      with `measure.py --gt`.
+  - what: FlyID49 stitched LICONN volumes (2ndgel-DUP-BIS-40XW005, -40XW006, mirrorscope-central), manual_gt-cell-snap_*
+    specimens: [exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625, exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625, exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702]
+    why: >
+      Drosophila LICONN ExM cell annotation in progress: the label groups are dated snapshots
+      (snap_09042026, snap_09142026, snap_09182026 -- three in two weeks) and neither their extent
+      nor their density has been measured. v1 has no Drosophila ExM instance entry, so this is the
+      strongest v2 candidate once a snapshot is declared final and measured with `measure.py --gt`.
+      mirrorscope-central is 6.7 T voxels and would need a sub-box.
+  - what: exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2 (manual_gt-cell-assessment_Cat / _Tiff)
+    specimens: [exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2]
+    why: >
+      Two annotators' labels on a 12 G voxel uint16 ExM volume, landed after census-20260901
+      (the store replaced exm-drosophila-nernlab-30X_lobeTm1...). Their density and mutual
+      agreement are unmeasured, and a label named "assessment" may be an inter-annotator sample
+      rather than a dense segmentation. Candidate for v2 after `measure.py --gt`. Its intensity
+      window was derived on 2026-09-20.

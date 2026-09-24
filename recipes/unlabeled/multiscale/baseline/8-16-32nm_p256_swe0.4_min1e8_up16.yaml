@@ -1,0 +1,19 @@
+kind: unlabeled
+title: lmd-v0.0.1 pretraining — multi-scale (8/16/32 nm) — MAE / MUViT
+corpus: census-20260920
+
+ladder_nm: [8, 16, 32]
+patch: 256
+size_weighting_exponent: 0.4
+min_voxels: 1e8
+max_upsample: 16
+
+notes: >
+  Identical to recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml but for the ladder and the cap. A multi-scale
+  model consumes a 3-rung stack and cannot be run by a single-scale loader, so match the eval variant
+  to the one a model was pretrained under. The cap is 16 rather than 8, PROVISIONALLY (2026-09-20):
+  this ladder needs 10 um of extent at patch 256, so the search shifts 120 of 212 volumes onto finer
+  ladders, and judged on those a cap of 8 would drop 43 volumes (4.4% of an epoch) that the
+  single-scale recipe keeps -- fish1, PyTC axonem, the pinky and jiang25 MitoVerse crops -- for
+  upsampling the override itself created. Whether that is wanted is undecided; 16 removes only the
+  four giant-voxel stores and the 8x8x50 nm volume at 41x. See NOTES.md, 2026-09-20.

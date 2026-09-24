@@ -2,10 +2,10 @@
 """The recipe: the one file a user of this repo authors.
 
 A recipe states *intent* -- which ladder, which patch, which corpus snapshot, and either a
-selection rule (pretraining) or an enumerated volume list (eval). `lmd.build_pretraining` and
-`lmd.build_eval` turn that intent into a miao config by opening every candidate store and
-searching for a per-volume ladder that fits. The recipe is six lines; the config it produces is
-several hundred, most of which is the result of that search.
+selection rule (unlabeled: images only) or an enumerated volume list, each with its label
+(labeled). `lmd.build_unlabeled` and `lmd.build_labeled` turn that intent into a miao config by
+opening every candidate store and searching for a per-volume ladder that fits. The recipe is six
+lines; the config it produces is several hundred, most of which is the result of that search.
 
 Two rules give the recipe its whole value, and both are load-bearing:
 
@@ -25,8 +25,9 @@ Two rules give the recipe its whole value, and both are load-bearing:
    filename disagrees with its contents, printing the name it must have. A name that is computed
    cannot lie, which is the objection there was to informative names. The config is the recipe's
    name plus the census tag, in a `configs/` tree that mirrors `recipes/` directory for directory;
-   the directories are FAMILIES -- `pretraining/baseline/`, `eval/instance_seg/v1/`, one per
-   purpose, sweep or experiment -- and the family is the human-chosen part of the path.
+   the directories are FAMILIES -- `unlabeled/singlescale/baseline/`,
+   `labeled/singlescale/instance_seg/v1/`, one per purpose, sweep or experiment -- and the family
+   is the human-chosen part of the path.
 
 Validation is deliberately noisy. An unknown key, a missing one, or a ladder that is not an
 octave series fails here -- before any store is opened -- naming the file, the field and the
@@ -48,10 +49,13 @@ from .corpus import taxonomy
 
 REPO = Path(__file__).resolve().parents[1]
 
-KINDS = ("pretraining", "eval")
+# What a config contains, not what it is used for: `unlabeled` configs hold images only, the
+# kind the pretraining baselines are; `labeled` configs give every volume a label and the box it
+# is annotated in, which is what an eval set is, and a supervised training set equally.
+KINDS = ("unlabeled", "labeled")
 
 # Generated configs live under one root, mirroring recipes/ at any depth:
-# recipes/eval/singlescale/instance_seg/v1/x.yaml -> configs/eval/singlescale/instance_seg/v1/x_<corpus>.yaml. One
+# recipes/labeled/singlescale/instance_seg/v1/x.yaml -> configs/labeled/singlescale/instance_seg/v1/x_<corpus>.yaml. One
 # directory holding every build artifact makes "this is generated" structural rather than
 # something a reader has to know, and keeps the repo root to directories that each do one job.
 OUTPUT_ROOT = "configs"
@@ -60,7 +64,7 @@ RECIPE_ROOT = "recipes"
 # the gitignored scratch lane, which may hold either. The second says the scale class -- a
 # single-scale and a multi-scale model have incompatible input contracts and are never trained
 # or scored by the same loader, so their recipes and configs never share a directory.
-TOP_DIRS = ("pretraining", "eval", "scratch")
+TOP_DIRS = ("unlabeled", "labeled", "scratch")
 SCALE_DIRS = ("singlescale", "multiscale")
 # Files whose name starts with "_" are not recipes. Reserved for family-level shared settings
 # (`_defaults.yaml`) and sweep definitions, which will be expanded into recipes when the first
@@ -78,7 +82,7 @@ COMMON_OPTIONAL = {
     # by include / exclude globs must be named by a tag, because nothing says what "*-liconn-*"
     # is meant to be, and it appears in the name as `glob-<tag>`. Anywhere else a tag is refused:
     # a selection by modality / species / source tokens is named `sel-<tokens>` from the tokens
-    # themselves, so the name cannot disagree with the selection, and an eval set is identified
+    # themselves, so the name cannot disagree with the selection, and a labeled set is identified
     # by its family directory (task and version). Lowercase letters, digits and hyphens;
     # underscores are the separator between the parts of a derived name.
     "tag": "",
@@ -92,11 +96,11 @@ COMMON_OPTIONAL = {
     "search_margin": 1.25,
 }
 
-PRETRAINING_REQUIRED = ("size_weighting_exponent",)
+UNLABELED_REQUIRED = ("size_weighting_exponent",)
 # `min_voxels` is OPTIONAL and defaults to no constraint. A size floor is one recipe's
 # opinion, not a property of this corpus: a recipe that wants every volume regardless of
 # size simply omits it, and one that wants a floor states it in voxels.
-PRETRAINING_OPTIONAL: dict = {
+UNLABELED_OPTIONAL: dict = {
     "min_voxels": 0,
     # What to do when a non-uint8 volume has no entry in corpus/windows.yaml.
     #   "refuse" (default) stop the build and list them. Correct when the set is expected
@@ -115,7 +119,7 @@ PRETRAINING_OPTIONAL: dict = {
     # A number applies the same cap on x, y and z; a three-list [x, y, z] sets each. None (the
     # default) is no cap, which is what every recipe meant before this key existed. Judged
     # against the ladder a volume actually receives, so a small volume whose ladder was shifted
-    # finer is judged on the finer rung. See `lmd.build_pretraining.too_coarse`.
+    # finer is judged on the finer rung. See `lmd.build_unlabeled.too_coarse`.
     "max_upsample": None,
 }
 
@@ -123,14 +127,14 @@ PRETRAINING_OPTIONAL: dict = {
 # the last two are globs over the full "<parent>/<crop>" name.
 SELECT_KEYS = ("modality", "species", "source", "include", "exclude")
 
-EVAL_REQUIRED = ("gates", "volumes")
+LABELED_REQUIRED = ("gates", "volumes")
 # `crop_regions_to` makes a cheap sibling of an eval: same volumes, same labels, same gates,
 # but each measured region is cropped to a centred box of this size before it is emitted. It
 # exists because scoring cost is dominated by mutex watershed, which is roughly linear in voxels
 # and needed 1.70 TB resident for a single 7 G voxel volume. Cropping keeps every modality in the
 # set, which is what a fast eval has to preserve if its rankings are to mean anything, and gives
 # up absolute comparability, which it does not need.
-EVAL_OPTIONAL: dict = {"rejected": [], "crop_regions_to": None}
+LABELED_OPTIONAL: dict = {"rejected": [], "crop_regions_to": None}
 
 # Keys of one `rejected:` entry. `what` and `why` are prose for a reader. `specimens` is the
 # machine-checkable part: the exact store parents this rejection accounts for, which is what
@@ -152,8 +156,8 @@ class RecipeError(Exception):
 
 @dataclass(frozen=True)
 class Gates:
-    """Thresholds an eval volume must clear. `min_distinct_labels` is optional because it is an
-    instance-segmentation test: a semantic-segmentation eval omits it and is scored on density
+    """Thresholds a labeled volume must clear. `min_distinct_labels` is optional because it is an
+    instance-segmentation test: a semantic-segmentation set omits it and is scored on density
     alone."""
 
     min_gt_density: float
@@ -164,8 +168,8 @@ class Gates:
 
 
 @dataclass(frozen=True)
-class EvalVolume:
-    """One enumerated eval volume.
+class LabeledVolume:
+    """One enumerated labeled volume.
 
     `region` is either "whole" (use the label's full measured extent) or a three-element
     [x, y, z] sub-box edge in level-0 voxels, centred, for a volume too large to score whole.
@@ -187,7 +191,7 @@ class EvalVolume:
 
 @dataclass(frozen=True)
 class Selection:
-    """Which part of the census a pretraining recipe draws from.
+    """Which part of the census an unlabeled recipe draws from.
 
     Absent from a recipe, the selection is the whole census, which is what every recipe meant
     before this existed. Stated, it narrows: every key given must be satisfied, and within a key
@@ -276,7 +280,7 @@ class Recipe:
     max_upsample: tuple[float, float, float] | None = None   # per xyz axis; None == no cap
     gates: Gates | None = None
     crop_regions_to: list[int] | None = None
-    volumes: list[EvalVolume] = field(default_factory=list)
+    volumes: list[LabeledVolume] = field(default_factory=list)
     rejected: list[dict] = field(default_factory=list)
     tag: str = ""
 
@@ -293,8 +297,8 @@ class Recipe:
 
     @property
     def rel_dir(self) -> Path:
-        """The recipe's directory relative to recipes/: `pretraining/singlescale/baseline`,
-        `eval/multiscale/instance_seg/v1`, `scratch`. Mirrored under configs/."""
+        """The recipe's directory relative to recipes/: `unlabeled/singlescale/baseline`,
+        `labeled/multiscale/instance_seg/v1`, `scratch`. Mirrored under configs/."""
         try:
             return self.path.resolve().parent.relative_to((REPO / RECIPE_ROOT).resolve())
         except ValueError:
@@ -324,16 +328,16 @@ class Recipe:
         change no volume and no ladder (output_axes, samples_per_epoch, cache_bytes) are not.
         Optional parts appear only when they are not the default, so the common case stays short.
 
-            pretraining  [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
+            unlabeled    [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
                          _<up8|up4x4x8|upany>[_provisional][_margin<m>]
-            eval         <ladder>nm_p<patch>[_crop<edge>]
+            labeled      <ladder>nm_p<patch>[_crop<edge>]
 
         `sel-<tokens>` is derived from a modality / species / source selection and so cannot
         disagree with it; `glob-<tag>` is the only human-written part, required when a recipe
         selects by include / exclude patterns, which nothing could name automatically.
 
-        The family directory carries the rest of the meaning (which experiment, which eval task
-        and version), and the census tag is appended to the config filename by `out_path`.
+        The family directory carries the rest of the meaning (which experiment, which task and
+        version), and the census tag is appended to the config filename by `out_path`.
         """
         parts: list[str] = []
         if self.select is not None:
@@ -344,7 +348,7 @@ class Recipe:
                 parts.append(f"glob-{self.tag}")               # human-named: the tag is required
         parts.append("-".join(f"{r:g}" for r in self.ladder_nm) + "nm")
         parts.append(f"p{self.patch}")
-        if self.kind == "pretraining":
+        if self.kind == "unlabeled":
             parts.append(f"swe{self.size_weighting_exponent:g}")
             parts.append(f"min{_short_number(self.min_voxels)}" if self.min_voxels else "nofloor")
             if self.max_upsample is None:
@@ -405,7 +409,7 @@ class Recipe:
     def globals(self) -> dict:
         """miao global settings, in the order they are emitted. Per-volume keys override these."""
         g: dict = {}
-        if self.kind == "pretraining":
+        if self.kind == "unlabeled":
             g["size_weighting_exponent"] = self.size_weighting_exponent
         g["resolutions"] = self.resolutions()
         g["patch_size"] = [self.patch] * 3
@@ -476,7 +480,7 @@ def _check_gates(path: Path, raw) -> Gates:
     dens = float(raw["min_gt_density"])
     if not 0.0 <= dens <= 1.0:
         _fail(path, f"gates.min_gt_density is a fraction in [0, 1], got {dens!r} "
-                    "(0.30 means 30% of the eval region must be annotated)")
+                    "(0.30 means 30% of the region must be annotated)")
     budget = float(raw["budget_gvox"])
     if budget <= 0:
         _fail(path, f"gates.budget_gvox must be positive, got {budget!r}")
@@ -485,7 +489,7 @@ def _check_gates(path: Path, raw) -> Gates:
         mi = int(mi)
         if mi < 1:
             _fail(path, f"gates.min_distinct_labels must be >= 1 if set, got {mi!r}. "
-                        "Omit it entirely for a semantic-segmentation eval.")
+                        "Omit it entirely for a semantic-segmentation set.")
     probes = int(raw.get("patch_probes", 4))
     if probes < 1:
         _fail(path, f"gates.patch_probes must be >= 1, got {probes!r}")
@@ -499,11 +503,11 @@ def _check_gates(path: Path, raw) -> Gates:
                  patch_probes=probes, min_region_gvox=floor)
 
 
-def _check_volumes(path: Path, raw) -> list[EvalVolume]:
+def _check_volumes(path: Path, raw) -> list[LabeledVolume]:
     if not isinstance(raw, list) or not raw:
-        _fail(path, "volumes must be a non-empty list for an eval recipe")
+        _fail(path, "volumes must be a non-empty list for a labeled recipe")
     allowed = set(VOLUME_REQUIRED) | set(VOLUME_OPTIONAL)
-    out: list[EvalVolume] = []
+    out: list[LabeledVolume] = []
     seen: set[str] = set()
     for i, v in enumerate(raw):
         where = f"volumes[{i}]"
@@ -526,7 +530,7 @@ def _check_volumes(path: Path, raw) -> list[EvalVolume]:
                     or not all(isinstance(e, int) and e > 0 for e in region)):
                 _fail(path, f"{where}.region must be \"whole\" or a centred sub-box edge as three "
                             f"positive integers [x, y, z] in level-0 voxels, got {region!r}")
-        out.append(EvalVolume(store=str(v["store"]), name=name, label=str(v["label"]),
+        out.append(LabeledVolume(store=str(v["store"]), name=name, label=str(v["label"]),
                               region=region, note=str(v.get("note", ""))))
     return out
 
@@ -614,12 +618,12 @@ def load(path: Path | str) -> Recipe:
     kind = raw.get("kind")
     if kind not in KINDS:
         _fail(path, f"kind must be one of {list(KINDS)}, got {kind!r}")
-    if kind == "eval" and "select" in raw:
-        _fail(path, "select is a pretraining key. An eval recipe enumerates its volumes under "
-                    "`volumes:`; there is nothing for a selection rule to narrow.")
+    if kind == "labeled" and "select" in raw:
+        _fail(path, "select is an unlabeled-recipe key. A labeled recipe enumerates its volumes "
+                    "under `volumes:`; there is nothing for a selection rule to narrow.")
 
-    per_kind_req = PRETRAINING_REQUIRED if kind == "pretraining" else EVAL_REQUIRED
-    per_kind_opt = PRETRAINING_OPTIONAL if kind == "pretraining" else EVAL_OPTIONAL
+    per_kind_req = UNLABELED_REQUIRED if kind == "unlabeled" else LABELED_REQUIRED
+    per_kind_opt = UNLABELED_OPTIONAL if kind == "unlabeled" else LABELED_OPTIONAL
     allowed = set(COMMON_REQUIRED) | set(COMMON_OPTIONAL) | set(per_kind_req) | set(per_kind_opt)
     _check_keys(path, raw, allowed, COMMON_REQUIRED + per_kind_req)
 
@@ -641,7 +645,7 @@ def load(path: Path | str) -> Recipe:
         _fail(path, f"search_margin must be > 1.0 (it is a multiplicative headroom factor), "
                     f"got {margin!r}")
 
-    omw = str(raw.get("on_missing_window", PRETRAINING_OPTIONAL["on_missing_window"]))
+    omw = str(raw.get("on_missing_window", UNLABELED_OPTIONAL["on_missing_window"]))
     if omw not in ("refuse", "drop"):
         _fail(path, f"on_missing_window must be \"refuse\" or \"drop\", got {omw!r}")
 
@@ -650,10 +654,10 @@ def load(path: Path | str) -> Recipe:
         _fail(path, f"tag must be lowercase letters, digits and hyphens (it becomes the "
                     f"`glob-<tag>` part of the filename; underscores separate the parts), "
                     f"got {tag!r}")
-    if tag and kind == "eval":
-        _fail(path, "tag is not an eval key. An eval set is identified by its family directory "
-                    "(task and version, e.g. recipes/eval/singlescale/instance_seg/v1/); a "
-                    "different set is a new version, not a differently named file.")
+    if tag and kind == "labeled":
+        _fail(path, "tag is not a labeled-recipe key. A labeled set is identified by its family "
+                    "directory (task and version, e.g. recipes/labeled/singlescale/instance_seg/v1/); "
+                    "a different set is a new version, not a differently named file.")
 
     kw: dict = dict(
         path=path, kind=kind, title=str(raw["title"]), corpus=corpus, tag=tag,
@@ -666,12 +670,12 @@ def load(path: Path | str) -> Recipe:
         on_missing_window=omw,
     )
 
-    if kind == "pretraining":
+    if kind == "unlabeled":
         swe = float(raw["size_weighting_exponent"])
         if not 0.0 <= swe <= 2.0:
             _fail(path, f"size_weighting_exponent is out of the sane range [0, 2]: {swe!r}. "
                         "0 samples every volume equally, 1 samples in proportion to size.")
-        mv = float(raw.get("min_voxels", PRETRAINING_OPTIONAL["min_voxels"]))
+        mv = float(raw.get("min_voxels", UNLABELED_OPTIONAL["min_voxels"]))
         if mv < 0:
             _fail(path, f"min_voxels must be >= 0, got {mv!r}. Omit it, or set 0, for no "
                         "size constraint at all.")

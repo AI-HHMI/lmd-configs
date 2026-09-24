@@ -2,7 +2,7 @@
 """Refresh the measured facts about data/ that a build reads.
 
     python measure.py --census              # dated snapshot of every store (seconds)
-    python measure.py --gt                  # GT regions for volumes eval recipes name (slow)
+    python measure.py --gt                  # GT regions for volumes labeled recipes name (slow)
     python measure.py --windows             # intensity windows for non-uint8 volumes (hours)
 
 None of these produce a config. They produce the inputs under corpus/ that recipes pin, which
@@ -31,7 +31,7 @@ def main(argv=None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("--census", action="store_true", help="take a dated census snapshot")
     ap.add_argument("--gt", action="store_true",
-                    help="measure GT regions for eval-recipe volumes not yet measured")
+                    help="measure GT regions for labeled-recipe volumes not yet measured")
     ap.add_argument("--windows", action="store_true",
                     help="derive intensity windows for non-uint8 volumes that lack one")
     ap.add_argument("--volume", action="append", default=[],

@@ -13,8 +13,8 @@ Two kinds of exclusion, and keeping them apart is most of why this module is sho
   quarantine  human knowledge the data cannot supply: a collection mid-ingest, a store known
               bad. corpus/quarantine.yaml, glob-matched, reason and date required.
 
-Volumes an eval recipe scores are not excluded from anything; `overlap.py` reports what a
-pretraining config and an eval config share.
+Volumes a labeled recipe names are not excluded from any unlabeled config; `overlap.py`
+reports what two configs share.
 
 The old repo kept a name list for each kind. The `CELLMAP_READY` allowlist named 6 datasets;
 the collection is 22 stores today. A glob survives that; a name list does not.
@@ -95,7 +95,7 @@ def taxonomy(parent: str) -> tuple[str, str, str]:
     `exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702` -- and its first three
     `-`-separated tokens are the only machine-readable provenance the corpus has: nothing inside
     a store says which species or lab it came from. `describe.py` reports the modality / species
-    / source mix by this split, and a pretraining recipe's `select:` block narrows by it, so the
+    / source mix by this split, and an unlabeled recipe's `select:` block narrows by it, so the
     two cannot disagree about which volumes are LICONN. Tokens after the third are the specimen
     and are not interpreted. A missing token comes back as "", which matches nothing.
     """

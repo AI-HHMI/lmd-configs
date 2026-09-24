@@ -4,7 +4,7 @@
 # store and constructs it in miao, so submit it rather than running it interactively.
 #
 #   bsub -P miaai -J lmd-build -n 8 -o build.log jobs/build.sh
-#   bsub -P miaai -J lmd-build -n 8 -o build.log 'jobs/build.sh recipes/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml'
+#   bsub -P miaai -J lmd-build -n 8 -o build.log 'jobs/build.sh recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml'
 #   bsub -P miaai -J lmd-check -n 8 -o check.log 'jobs/build.sh --check'
 #
 # Recipes under recipes/scratch/ are skipped unless named explicitly.

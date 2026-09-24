@@ -177,10 +177,10 @@ def fit_ladder(vol: dict, globals_: dict, n_rungs: int, limit: float, *,
     upsampling -- which is reported per volume in the generated header so it is visible rather
     than implied.
 
-    For pretraining the binding extent is the whole volume, and `seed` starts the search near
-    the answer. For an eval it is the annotated `bounding_box`, which is smaller and not
+    For an unlabeled config the binding extent is the whole volume, and `seed` starts the search
+    near the answer. For a labeled one it is the annotated `bounding_box`, which is smaller and not
     derivable from the store's metadata, so the search starts at `limit` and walks down. That
-    is the whole difficulty of a multiscale eval: a 3-rung 8/16/32 ladder at patch 256 demands
+    is the whole difficulty of a multiscale labeled config: a 3-rung 8/16/32 ladder at patch 256 demands
     8192 nm on every axis, and most annotated regions here are thinner than that.
 
     The search itself never draws patches -- `patch_probes` defaults to 0 -- because a rung

@@ -28,19 +28,19 @@ def test_output_paths_are_unique(recipe):
     assert len(same) == 1, f"{[str(r.path) for r in same]} all write {recipe.out_path}"
 
 
-@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "eval"],
+@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "labeled"],
                          ids=lambda r: r.name)
-def test_eval_stores_exist_in_census(recipe):
-    """A store an eval recipe names must be in the census it pins -- otherwise the volume is
+def test_labeled_stores_exist_in_census(recipe):
+    """A store a labeled recipe names must be in the census it pins -- otherwise the volume is
     silently skipped at build time and the eval quietly shrinks."""
     known = load_census(recipe.corpus).by_name()
     missing = [v.store for v in recipe.volumes if v.store not in known]
     assert not missing, f"not in {recipe.corpus}: {missing}"
 
 
-@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "eval"],
+@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "labeled"],
                          ids=lambda r: r.name)
-def test_eval_labels_exist_on_disk(recipe):
+def test_labeled_label_groups_exist_on_disk(recipe):
     """The named label group must exist. Cheap: the census lists every store's label groups."""
     known = load_census(recipe.corpus).by_name()
     bad = [(v.store, v.label) for v in recipe.volumes
@@ -48,9 +48,9 @@ def test_eval_labels_exist_on_disk(recipe):
     assert not bad, f"label group not present on the store: {bad}"
 
 
-@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "eval"],
+@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "labeled"],
                          ids=lambda r: r.name)
-def test_eval_labels_are_ground_truth(recipe):
+def test_labeled_labels_are_ground_truth(recipe):
     """`auto_pred-*` is model output. Scoring against it measures agreement with another
     segmentation rather than with an annotator."""
     bad = [v.label for v in recipe.volumes if v.label.startswith("auto_pred")]
@@ -64,9 +64,9 @@ def test_quarantine_entries_are_justified():
             assert q.ask, f"{q.match} is a pause with nobody named who can lift it"
 
 
-@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "eval"],
+@pytest.mark.parametrize("recipe", [r for r in RECIPES if r.kind == "labeled"],
                          ids=lambda r: r.name)
-def test_eval_volumes_are_not_quarantined(recipe):
+def test_labeled_volumes_are_not_quarantined(recipe):
     """A quarantined store is skipped at build time, so an eval naming one silently shrinks --
     and an eval that changes size is an eval whose scores stop being comparable."""
     q = load_quarantine()
@@ -76,7 +76,7 @@ def test_eval_volumes_are_not_quarantined(recipe):
 
 def test_bad_recipe_is_rejected(tmp_path):
     f = tmp_path / "bad.yaml"
-    f.write_text("kind: pretraining\ntitle: t\ncorpus: census-20260901\n"
+    f.write_text("kind: unlabeled\ntitle: t\ncorpus: census-20260901\n"
                  "ladder_nm: [8, 12]\npatch: 256\nsize_weighting_exponent: 0.4\n")
     with pytest.raises(RecipeError, match="octave"):
         load(f)
@@ -85,7 +85,7 @@ def test_bad_recipe_is_rejected(tmp_path):
 def test_no_size_floor_is_legal(tmp_path):
     """Omitting min_voxels means no size constraint -- not every config wants a floor."""
     f = tmp_path / "nofloor.yaml"
-    f.write_text("kind: pretraining\ntitle: t\ncorpus: census-20260901\n"
+    f.write_text("kind: unlabeled\ntitle: t\ncorpus: census-20260901\n"
                  "ladder_nm: [8]\npatch: 256\nsize_weighting_exponent: 0.4\n")
     r = load(f)
     assert r.min_voxels == 0 and not r.has_size_floor
@@ -93,8 +93,8 @@ def test_no_size_floor_is_legal(tmp_path):
 
 # --- select: -----------------------------------------------------------------------------
 
-PRETRAIN = ("kind: pretraining\ntitle: t\ncorpus: census-20260901\n"
-            "ladder_nm: [8]\npatch: 256\nsize_weighting_exponent: 0.4\n")
+UNLABELED = ("kind: unlabeled\ntitle: t\ncorpus: census-20260901\n"
+             "ladder_nm: [8]\npatch: 256\nsize_weighting_exponent: 0.4\n")
 
 
 def _recipe(tmp_path, text):
@@ -124,13 +124,13 @@ def test_select_matches_taxonomy_and_globs():
 
 
 def test_select_loads_and_stays_out_of_miao_globals(tmp_path):
-    r = load(_recipe(tmp_path, PRETRAIN + "tag: no-raw\nselect:\n  source: [liconn, flyliconn]\n"
+    r = load(_recipe(tmp_path, UNLABELED + "tag: no-raw\nselect:\n  source: [liconn, flyliconn]\n"
                                           "  exclude: ['*/crop-001_raw']\n"))
     assert r.select == Selection(source=("liconn", "flyliconn"), exclude=("*/crop-001_raw",))
     assert r.derived_name.startswith("sel-liconn-flyliconn_glob-no-raw_")
     for key in ("select", "tag"):
         assert key not in r.globals(), f"{key} is a builder input, not a miao setting"
-    assert load(_recipe(tmp_path, PRETRAIN)).select is None
+    assert load(_recipe(tmp_path, UNLABELED)).select is None
 
 
 @pytest.mark.parametrize("block, needle", [
@@ -143,11 +143,11 @@ def test_select_loads_and_stays_out_of_miao_globals(tmp_path):
 ])
 def test_select_rejects_malformed_blocks(tmp_path, block, needle):
     with pytest.raises(RecipeError, match=needle):
-        load(_recipe(tmp_path, PRETRAIN + block))
+        load(_recipe(tmp_path, UNLABELED + block))
 
 
-def test_select_is_pretraining_only(tmp_path):
-    f = _recipe(tmp_path, "kind: eval\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\n"
+def test_select_is_unlabeled_only(tmp_path):
+    f = _recipe(tmp_path, "kind: labeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\n"
                           "patch: 256\ngates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n"
                           "volumes:\n  - {store: a/b, name: n, label: l}\n"
                           "select:\n  source: [liconn]\n")
@@ -179,28 +179,28 @@ def test_select_against_the_pinned_census():
 
 def test_resolution_cap_default_off(tmp_path):
     """The key defaults to what every recipe meant before it existed: no cap."""
-    r = load(_recipe(tmp_path, PRETRAIN))
+    r = load(_recipe(tmp_path, UNLABELED))
     assert r.max_upsample is None
     assert "max_upsample" not in r.globals(), "a builder input, not a miao setting"
 
 
 def test_resolution_cap_scalar_and_per_axis(tmp_path):
-    assert load(_recipe(tmp_path, PRETRAIN + "max_upsample: 8\n")).max_upsample == (8.0, 8.0, 8.0)
-    assert load(_recipe(tmp_path, PRETRAIN + "max_upsample: [4, 4, 8]\n")).max_upsample == (4.0, 4.0, 8.0)
-    assert load(_recipe(tmp_path, PRETRAIN + "max_upsample: 0.5\n")).max_upsample == (0.5,) * 3
+    assert load(_recipe(tmp_path, UNLABELED + "max_upsample: 8\n")).max_upsample == (8.0, 8.0, 8.0)
+    assert load(_recipe(tmp_path, UNLABELED + "max_upsample: [4, 4, 8]\n")).max_upsample == (4.0, 4.0, 8.0)
+    assert load(_recipe(tmp_path, UNLABELED + "max_upsample: 0.5\n")).max_upsample == (0.5,) * 3
 
 
 @pytest.mark.parametrize("value", ["0", "-2", "[4, 4]", "[4, 4, 4, 4]", "[4, 0, 4]", "eight",
                                    "true", "[4, 4, x]"])
 def test_resolution_cap_rejects_malformed(tmp_path, value):
     with pytest.raises(RecipeError, match="max_upsample"):
-        load(_recipe(tmp_path, PRETRAIN + f"max_upsample: {value}\n"))
+        load(_recipe(tmp_path, UNLABELED + f"max_upsample: {value}\n"))
 
 
 def test_too_coarse_is_judged_per_axis_on_the_actual_ladder():
     """The cap compares native voxel with the finest rung on each of x, y, z after mapping the
     store's own axis order to xyz, and names the axis that fails worst."""
-    from lmd.build_pretraining import too_coarse, voxel_xyz
+    from lmd.build_unlabeled import too_coarse, voxel_xyz
     from lmd.corpus import Store
 
     def store(spatial_axes, voxel_nm):
@@ -242,14 +242,14 @@ def test_committed_recipes_are_named_by_their_settings():
     ("tag: no-crop1\nselect:\n  source: [liconn]\n  exclude: ['*/crop-001*']\n",
      "sel-liconn_glob-no-crop1_8nm_p256_swe0.4_nofloor_upany"),
 ])
-def test_pretraining_names_are_derived_in_a_fixed_order(tmp_path, extra, expected):
-    assert load(_recipe(tmp_path, PRETRAIN + extra)).derived_name == expected
+def test_unlabeled_names_are_derived_in_a_fixed_order(tmp_path, extra, expected):
+    assert load(_recipe(tmp_path, UNLABELED + extra)).derived_name == expected
 
 
-def test_multiscale_and_eval_names(tmp_path):
-    ms = PRETRAIN.replace("ladder_nm: [8]", "ladder_nm: [8, 16, 32]") + "min_voxels: 1e8\nmax_upsample: 16\n"
+def test_multiscale_and_labeled_names(tmp_path):
+    ms = UNLABELED.replace("ladder_nm: [8]", "ladder_nm: [8, 16, 32]") + "min_voxels: 1e8\nmax_upsample: 16\n"
     assert load(_recipe(tmp_path, ms)).derived_name == "8-16-32nm_p256_swe0.4_min1e8_up16"
-    ev = ("kind: eval\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\npatch: 256\n"
+    ev = ("kind: labeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\npatch: 256\n"
           "gates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n"
           "volumes:\n  - {store: a/b, name: n, label: l}\n")
     assert load(_recipe(tmp_path, ev)).derived_name == "8nm_p256"
@@ -261,26 +261,26 @@ def test_tag_only_where_nothing_could_be_derived(tmp_path):
     """The tag is the one human-written part of a name, so it is allowed exactly where a glob
     selection makes it necessary and refused everywhere a name can be derived instead."""
     with pytest.raises(RecipeError, match="needs a `tag:`"):
-        load(_recipe(tmp_path, PRETRAIN + "select:\n  include: ['em-*/*']\n"))
+        load(_recipe(tmp_path, UNLABELED + "select:\n  include: ['em-*/*']\n"))
     with pytest.raises(RecipeError, match="not allowed here"):        # tokens name themselves
-        load(_recipe(tmp_path, PRETRAIN + "tag: liconn\nselect:\n  source: [liconn]\n"))
+        load(_recipe(tmp_path, UNLABELED + "tag: liconn\nselect:\n  source: [liconn]\n"))
     with pytest.raises(RecipeError, match="not allowed here"):        # nothing to name
-        load(_recipe(tmp_path, PRETRAIN + "tag: foo\n"))
+        load(_recipe(tmp_path, UNLABELED + "tag: foo\n"))
     with pytest.raises(RecipeError, match="tag must be"):
-        load(_recipe(tmp_path, PRETRAIN + "tag: Bad_Tag\nselect:\n  include: ['em-*/*']\n"))
-    ev = ("kind: eval\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\npatch: 256\ntag: x\n"
+        load(_recipe(tmp_path, UNLABELED + "tag: Bad_Tag\nselect:\n  include: ['em-*/*']\n"))
+    ev = ("kind: labeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\npatch: 256\ntag: x\n"
           "gates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n"
           "volumes:\n  - {store: a/b, name: n, label: l}\n")
-    with pytest.raises(RecipeError, match="not an eval key"):
+    with pytest.raises(RecipeError, match="not a labeled-recipe key"):
         load(_recipe(tmp_path, ev))
 
 
 def test_discover_refuses_a_misnamed_recipe(tmp_path):
     """`load` reads a recipe from anywhere; `discover` holds it to its name and says which."""
-    d = tmp_path / "pretraining"
+    d = tmp_path / "unlabeled"
     d.mkdir()
     wrong = d / "singlescale.yaml"
-    wrong.write_text(PRETRAIN + "min_voxels: 1e8\nmax_upsample: 8\n")
+    wrong.write_text(UNLABELED + "min_voxels: 1e8\nmax_upsample: 8\n")
     with pytest.raises(RecipeError, match="8nm_p256_swe0.4_min1e8_up8"):
         discover([wrong])
     right = d / "8nm_p256_swe0.4_min1e8_up8.yaml"
@@ -289,12 +289,12 @@ def test_discover_refuses_a_misnamed_recipe(tmp_path):
 
 
 def test_recipe_directory_agrees_with_kind(tmp_path):
-    d = tmp_path / "recipes" / "eval"
+    d = tmp_path / "recipes" / "labeled"
     d.mkdir(parents=True)
     f = d / "8nm_p256_swe0.4_nofloor_upany.yaml"
-    f.write_text(PRETRAIN)
+    f.write_text(UNLABELED)
     # outside the repo tree the directory is not checked (rel_dir falls back to the kind) ...
-    assert discover([f])[0].kind == "pretraining"
+    assert discover([f])[0].kind == "unlabeled"
     # ... inside it, the top-level directory must be the kind and the second the scale class:
     # exercised on the real tree, where discover() has already enforced both
     for r in RECIPES:

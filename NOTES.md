@@ -967,3 +967,24 @@ It also answers more precisely than the header did. The header listed every stor
 RECIPE named, 15 of them, including three (MICrONS minnie65, PYR CA3, the LICONN cortex crop)
 that the eval's gates exclude and that are therefore never scored. The tool reads the built eval
 config and reports the 12 that are.
+
+## Kinds renamed: `pretraining` -> `unlabeled`, `eval` -> `labeled` (2026-09-24)
+
+The two recipe kinds are now named for what their configs contain rather than for what they are
+used for. An unlabeled config lists volumes as images only; the pretraining corpora are unlabeled
+configs. A labeled config gives every volume a label and the box it is annotated in; the v1
+instance-segmentation eval sets are labeled configs, and a supervised training set would be one
+too. `recipes/` and `configs/` moved from `pretraining/` and `eval/` to `unlabeled/` and `labeled/`
+(`git mv`, so history follows), as did the builders (`lmd/build_unlabeled.py`,
+`lmd/build_labeled.py`) and `tests/test_labeled_coverage.py`. Every config's YAML body is
+unchanged; only header comments (recipe paths, rebuild commands) differ. Words that describe a use
+rather than a kind were kept: "the v1 eval set", "a fast eval", "pretraining reads no labels".
+
+Nothing outside the repo was left pointing at the old paths. The only references were the gary
+2a/2b SimMIM TOMLs in mia-train (and its unetr worktree), which now read a copy of the single-scale
+config in `experiments/gary_comparison/data/`; no running job read an lmd-configs path.
+
+Found on the way: `tests/test_configs.py::test_labeled_configs_carry_bounding_boxes` (was
+`test_eval_...`) tested `cfg.parent.name != "eval"`, but since the 2026-09-20 layout a config's
+parent is its family directory (`v1`, `baseline`), so it skipped every config and checked nothing
+for four days. It now tests the top-level directory.

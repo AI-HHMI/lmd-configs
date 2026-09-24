@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Describe a miao config: what data it holds, and what a model trained on it would see.
 
-    python describe.py configs/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml
-    python describe.py configs/eval/*.yaml --top 8
+    python describe.py configs/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml
+    python describe.py configs/labeled/*/instance_seg/v1/*.yaml --top 8
     python describe.py corpus/census-20260901.csv     # complete inventory, nothing excluded
     python describe.py CONFIG --json > stats.json
 
@@ -11,7 +11,7 @@ per-volume fact (shape, voxel size, pyramid, dtype, labels) is read from the sto
 metadata -- JSON only, never the arrays -- so a config naming a volume added to `data/` five
 minutes ago describes it correctly. About a second for a 97-volume config.
 
-It reads no other file in this repo except, for eval configs, the measured GT statistics in
+It reads no other file in this repo except, for labeled configs, the measured GT statistics in
 `corpus/gt_{regions,subboxes}.json` -- foreground density and instance counts, which take a pass
 over the label arrays and so cannot be re-derived from metadata. `corpus/census-*.csv` is a
 snapshot of a directory listing and is deliberately NOT used: 152 of its rows no longer exist on
@@ -255,7 +255,7 @@ class Vol:
     @property
     def region_voxels(self) -> float:
         """Voxels the sampler can actually land in: the bounding box when one is set (every
-        eval entry has one), the whole array otherwise. This, not the store size, is what a
+        labeled entry has one), the whole array otherwise. This, not the store size, is what a
         config delivers."""
         if self.bbox_xyz is None:
             return self.voxels
@@ -489,7 +489,7 @@ def sec_usability(vols: list[Vol]) -> list[str]:
             o.append(f"      {ln}")
     o.append("")
     o.append("  Neither block is a policy choice and no config option lifts them. Quarantine and")
-    o.append("  the size floor are the exclusions this repo controls; see the pretraining recipes.")
+    o.append("  the size floor are the exclusions this repo controls; see the unlabeled recipes.")
     o.append("")
     return o
 
@@ -584,7 +584,7 @@ def breakdown(vols: list[Vol], key, title: str, top: int | None = None) -> list[
 
 def sec_config(path: Path, cfg: dict, vols: list[Vol], exact: bool) -> list[str]:
     res = cfg.get("resolutions") or []
-    kind = "instance/semantic eval (labels)" if any(v.label_key for v in vols) else "pretraining (image only)"
+    kind = "labeled (a label per volume)" if any(v.label_key for v in vols) else "unlabeled (images only)"
     ladder = " / ".join("×".join(f"{x:g}" for x in r) for r in res) if res else "sampled per patch"
     o = [
         "=" * W,
@@ -806,7 +806,7 @@ def sec_storage(vols: list[Vol], cfg: dict, top: int) -> list[str]:
 
 
 def sec_labels(vols: list[Vol]) -> list[str]:
-    """What ground truth ships alongside the images. Pretraining ignores it; this says what
+    """What ground truth ships alongside the images. An unlabeled config ignores it; this says what
     is there, which is what decides whether a set can be reused for a supervised task."""
     known = [v for v in vols if v.measured]
     with_gt = [v for v in known if v.labels]
@@ -853,9 +853,9 @@ def gt_meta(v: Vol, regions: dict, subboxes: dict) -> tuple[dict, bool]:
     return cands[0], False
 
 
-def sec_eval(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
-    """Eval-only: the annotated region, not the store, is what gets scored."""
-    o = [rule("EVALUATION REGIONS (bounding_box / label)")]
+def sec_labeled(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
+    """Labeled configs only: the annotated region, not the store, is what gets scored."""
+    o = [rule("LABELED REGIONS (bounding_box / label)")]
     o.append(f"    {'volume':<28}{'label array':<30}{'bbox (x,y,z vox)':>20}{'GT vox':>9}{'fg':>7}{'inst':>8}")
     tot_inst, tot_gt, unmatched = 0, 0.0, []
     for v in vols:
@@ -1007,7 +1007,7 @@ def describe(path: Path, args, regions, subboxes) -> dict:
     lines += sec_sampling(vols, cfg, args.top)
     lines += sec_storage(vols, cfg, args.top)
     if any(v.label_key for v in vols):
-        lines += sec_eval(vols, regions, subboxes)
+        lines += sec_labeled(vols, regions, subboxes)
     lines += sec_labels(vols)
     lines += sec_integrity(vols, not args.no_check_paths)
     if not args.json:

@@ -2,7 +2,7 @@
 """Build every config from its recipe.
 
     python build.py                       # every committed recipe
-    python build.py recipes/pretraining/singlescale.yaml
+    python build.py recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml
     python build.py --check               # regenerate, diff, write nothing, non-zero on drift
 
 There are deliberately NO options that change what ends up in a config -- not the patch, not
@@ -29,13 +29,13 @@ from pathlib import Path
 
 import yaml
 
-from lmd import build_eval, build_pretraining, index
+from lmd import build_labeled, build_unlabeled, index
 from lmd.corpus import load_census, require_data
 from lmd.probe import require_miao
 from lmd.recipe import OUTPUT_ROOT, RecipeError, discover
 
 REPO = Path(__file__).resolve().parent
-BUILDERS = {"pretraining": build_pretraining.build, "eval": build_eval.build}
+BUILDERS = {"unlabeled": build_unlabeled.build, "labeled": build_labeled.build}
 
 
 def orphans(recipes) -> list[Path]:
