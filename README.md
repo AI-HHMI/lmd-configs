@@ -73,8 +73,7 @@ The name is not chosen: it is derived from the settings that decide what the con
 in a fixed order, and `build.py` refuses a recipe whose filename disagrees with its contents and
 prints the name it must have. A pretraining recipe is
 `[sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exponent>_<min1e8|nofloor>_<up8|upany>`,
-with `_heldout`, `_provisional` and `_margin<m>` appended only when those settings are not the
-default; an evaluation recipe is `<ladder>nm_p<patch>[_crop<edge>]`. So
+with `_provisional` and `_margin<m>` appended only when those settings are not the default; an evaluation recipe is `<ladder>nm_p<patch>[_crop<edge>]`. So
 `8nm_p256_swe0.4_min1e8_up8` is an 8 nm ladder, 256-voxel patch, sampling exponent 0.4, a
 1e8-voxel floor and an upsampling cap of 8, and a directory of hundreds of such files reads as a
 table. A name that is computed cannot contradict the recipe, which is what makes informative
@@ -87,16 +86,11 @@ The evaluation configuration must match the scale ladder of the pretraining conf
 was trained under, because the ladder is part of the model's input contract. A multi-scale model
 consumes a three-rung stack and cannot be run by a single-scale loader.
 
-Pretraining and evaluation configurations are independent by default (since 2026-09-20): a
-volume an evaluation recipe scores is also available to pretraining, because pretraining reads no
-labels and an evaluation scores only a small box of most of its volumes. The rule this replaced
-held out whole stores to protect 3% of their voxels and left six specimens with no pretraining
-presence at all. Nothing about the overlap is silent: the header of every pretraining
-configuration lists each volume that an evaluation recipe also scores, which recipe, and how much
-of the store it scores. A model pretrained on such a configuration has seen those images, so a
-comparison against a model that has not (a published model, one trained from scratch) is
-confounded to that extent. For the strict variant, set `hold_out_eval_volumes: true` in the
-pretraining recipe and every such volume is dropped, as all recipes did before.
+Pretraining and evaluation configurations are independent: any recipe may use any volume, and
+nothing removes the volumes an evaluation scores from a pretraining configuration. Pretraining
+reads no labels, but a model pretrained on a volume an evaluation scores has seen those images,
+so a comparison against a model that has not (a published model, one trained from scratch) is
+confounded to that extent. `overlap.py` (below) reports exactly what two configurations share.
 
 ## Inspecting a config
 `describe.py` takes either a config or a census file and describes its contents:
@@ -114,6 +108,20 @@ even the ones no config can contain, and a short section says how many `miao` ca
 blocks the rest.
 
 Both are read-only, take about a second to run, and need nothing else to have been run first.
+
+To see what a pretraining configuration and an evaluation configuration share, give `overlap.py`
+both:
+
+```bash
+python overlap.py configs/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20260920.yaml \
+                  configs/eval/singlescale/instance_seg/v1/8nm_p256_census20260920.yaml
+```
+
+It lists every evaluation volume whose store the pretraining configuration also reads, with the box
+the evaluation scores, that box's share of the store, and how much of the box pretraining can read.
+It also lists the evaluation volumes that share only a specimen (another crop of the same parent
+directory), which a path comparison cannot see. It works on any two `miao` configs, including
+copies kept outside this repository, and reads only the configs and the stores' metadata.
 
 <!-- ## Using a config
 

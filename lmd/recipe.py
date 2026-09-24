@@ -117,12 +117,6 @@ PRETRAINING_OPTIONAL: dict = {
     # against the ladder a volume actually receives, so a small volume whose ladder was shifted
     # finer is judged on the finer rung. See `lmd.build_pretraining.too_coarse`.
     "max_upsample": None,
-    # Whether the volumes an eval recipe scores are DROPPED from this config. False (the
-    # default) keeps them and reports every overlap in the header: pretraining is label-free,
-    # and the eval scores a small box of most of them (3% of the voxels it removed, measured
-    # 2026-09-20). True is the strict variant for a claim about unseen specimens, or for a fair
-    # comparison against a model that never saw them.
-    "hold_out_eval_volumes": False,
 }
 
 # Keys of a `select:` block. The first three are the taxonomy tokens of a store's parent name;
@@ -280,7 +274,6 @@ class Recipe:
     min_voxels: int = 0          # 0 == no size constraint
     select: Selection | None = None   # None == the whole census
     max_upsample: tuple[float, float, float] | None = None   # per xyz axis; None == no cap
-    hold_out_eval_volumes: bool = False
     gates: Gates | None = None
     crop_regions_to: list[int] | None = None
     volumes: list[EvalVolume] = field(default_factory=list)
@@ -332,7 +325,7 @@ class Recipe:
         Optional parts appear only when they are not the default, so the common case stays short.
 
             pretraining  [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
-                         _<up8|up4x4x8|upany>[_heldout][_provisional][_margin<m>]
+                         _<up8|up4x4x8|upany>[_provisional][_margin<m>]
             eval         <ladder>nm_p<patch>[_crop<edge>]
 
         `sel-<tokens>` is derived from a modality / species / source selection and so cannot
@@ -360,8 +353,6 @@ class Recipe:
                 parts.append(f"up{self.max_upsample[0]:g}")
             else:
                 parts.append("up" + "x".join(f"{c:g}" for c in self.max_upsample))
-            if self.hold_out_eval_volumes:
-                parts.append("heldout")
             if self.on_missing_window == "drop":
                 parts.append("provisional")
             if abs(self.search_margin - DEFAULT_MARGIN) > 1e-9:
@@ -684,9 +675,6 @@ def load(path: Path | str) -> Recipe:
         if mv < 0:
             _fail(path, f"min_voxels must be >= 0, got {mv!r}. Omit it, or set 0, for no "
                         "size constraint at all.")
-        hold = raw.get("hold_out_eval_volumes", PRETRAINING_OPTIONAL["hold_out_eval_volumes"])
-        if not isinstance(hold, bool):
-            _fail(path, f"hold_out_eval_volumes must be true or false, got {hold!r}")
         select = _check_select(path, raw["select"]) if "select" in raw else None
         has_glob = select is not None and bool(select.include or select.exclude)
         if has_glob and not tag:
@@ -699,8 +687,7 @@ def load(path: Path | str) -> Recipe:
                         "tokens themselves, and a recipe without select: has no free-text name "
                         "part -- the family directory is where a human names things.")
         kw.update(size_weighting_exponent=swe, min_voxels=int(mv), select=select,
-                  max_upsample=_check_max_upsample(path, raw.get("max_upsample")),
-                  hold_out_eval_volumes=hold)
+                  max_upsample=_check_max_upsample(path, raw.get("max_upsample")))
     else:
         crop = raw.get("crop_regions_to")
         if crop is not None and (not isinstance(crop, list) or len(crop) != 3

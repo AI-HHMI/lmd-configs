@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""The corpus side of a build: the pinned census, the quarantine, the windows, the holdout.
+"""The corpus side of a build: the pinned census, the quarantine, the windows.
 
 Everything here is *measured or declared*, never inferred at build time. That is what lets a
 recipe pin `corpus: census-20260901` and get the same config back tomorrow. The one thing that
 still touches a live store during a build is the miao construction probe in `lmd.probe`, which
 has to -- the ladder a volume can hold is a fact about miao, not about the corpus.
 
-Three kinds of exclusion, and keeping them apart is most of why this module is short:
+Two kinds of exclusion, and keeping them apart is most of why this module is short:
 
   measured    the builder finds out by looking -- too small, multi-channel, non-xyz axes, no
               feasible ladder. No list. Nothing to maintain, nothing to go stale.
   quarantine  human knowledge the data cannot supply: a collection mid-ingest, a store known
               bad. corpus/quarantine.yaml, glob-matched, reason and date required.
-  holdout     derived from the eval recipes. Never written by hand, so a pretraining config
-              cannot contain a volume it will be scored on.
 
-The old repo had a name list for each of the first two and two rival hand-maintained files for
-the third. The `CELLMAP_READY` allowlist named 6 datasets and the holdout file named 153
-CellMap stores; the collection is 22 stores today. A glob survives that; a name list does not.
+Volumes an eval recipe scores are not excluded from anything; `overlap.py` reports what a
+pretraining config and an eval config share.
+
+The old repo kept a name list for each kind. The `CELLMAP_READY` allowlist named 6 datasets;
+the collection is 22 stores today. A glob survives that; a name list does not.
 """
 
 from __future__ import annotations
@@ -266,18 +266,3 @@ def load_windows(path: Path = WINDOWS) -> dict:
     has no entry here rather than ship one silently mis-scaled.
     """
     return yaml.safe_load(path.read_text()) if path.is_file() else {}
-
-
-def eval_holdout(recipes) -> dict[str, str]:
-    """Store name -> the eval recipe that claims it.
-
-    Derived, never authored. This is what makes it structurally impossible for a pretraining
-    config to contain a volume it will be scored on -- the confound where an SSL arm pretrains
-    on the very volumes it is evaluated on while its baseline does not.
-    """
-    held: dict[str, str] = {}
-    for r in recipes:
-        if r.kind == "eval":
-            for v in r.volumes:
-                held.setdefault(v.store, r.name)
-    return held

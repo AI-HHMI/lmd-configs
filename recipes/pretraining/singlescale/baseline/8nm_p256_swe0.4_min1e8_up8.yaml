@@ -9,10 +9,9 @@ min_voxels: 1e8
 max_upsample: 8
 
 notes: >
-  Pairs with recipes/eval/singlescale/singlescale/instance_seg/v1/8nm_p256.yaml. Since 2026-09-20 the eval volumes are
-  NOT held out (hold_out_eval_volumes defaults to false): pretraining reads no labels, and the eval
-  scores only a box of most of them, so the header lists every overlap instead. Set
-  hold_out_eval_volumes: true for a strict variant. max_upsample 8 admits native voxels up to 64 nm
+  Pairs with recipes/eval/singlescale/instance_seg/v1/8nm_p256.yaml. The eval volumes are included
+  like any other; `python overlap.py` reports what this config shares with an eval config.
+  max_upsample 8 admits native voxels up to 64 nm
   on every axis at the 8 nm rung: it keeps all the 30-50 nm serial-section data and drops the four
   giant-voxel stores (176-357 nm) plus one 8x8x50 nm volume whose ladder override put it at 10x.
   The corpus is empty between 6.3x and 22x, so any cap from 7 to 20 gives the same set.

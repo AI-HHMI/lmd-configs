@@ -8,20 +8,17 @@ substitution. Cheap gates come from the pinned census and touch no
 store; every volume that survives them is then constructed in miao, and one that does not fit
 gets the coarsest octave ladder that does.
 
-Two of the exclusions are recipe choices rather than facts about the corpus, and both default
-to the permissive setting a recipe meant before the key existed:
+One exclusion is a recipe choice rather than a fact about the corpus, and it defaults to the
+permissive setting a recipe meant before the key existed:
 
   max_upsample           a per-axis cap on how far a volume is interpolated to reach the finest
                          rung. The ladder search only ever asks whether a volume is LARGE
                          enough, never whether it is FINE enough, so without the cap a 256 nm
                          blood-vessel EM volume enters an 8 nm config at 32x on every axis --
                          each 256^3 patch made from an 8^3 block of stored voxels.
-  hold_out_eval_volumes  whether the stores an eval recipe scores are dropped. Off, they are
-                         kept and every overlap is written into the header with the fraction of
-                         the store the eval actually scores; on, they are dropped as before. The
-                         unconditional rule this replaces removed whole stores to protect the 3%
-                         of their voxels an eval scores, and with them six specimens outright
-                         (measured 2026-09-20; see NOTES.md).
+
+Nothing here reads an eval recipe: a pretraining config may contain volumes an eval scores.
+`python overlap.py PRETRAIN EVAL` reports what two configs share.
 
 Rejections are reported by cause. The mechanical, high-cardinality ones (below the size floor,
 multi-channel) are counted; the ones a human might want to argue with are named, because the
@@ -30,15 +27,13 @@ header is usually the fastest answer to "why isn't volume X in here?".
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 import yaml
 
 from . import header as hdr
-from .corpus import Census, Quarantined, eval_holdout, load_quarantine, load_windows
-from .gt import REGIONS, SUBBOXES, key as gt_key
+from .corpus import Census, Quarantined, load_quarantine, load_windows
 from .probe import fit_ladder, miao_version, probe
 from .recipe import SELECT_KEYS
 
@@ -47,8 +42,8 @@ BUILDER = Path(__file__).resolve()
 
 # Causes listed volume-by-volume in the header. The rest are counted: nobody needs 400 lines
 # telling them their crop is under a size floor that the recipe states plainly.
-NAMED_CAUSES = ("held out", "quarantined", "unreadable", "axes", "too coarse",
-                "no feasible ladder", "no intensity window")
+NAMED_CAUSES = ("quarantined", "unreadable", "axes", "too coarse", "no feasible ladder",
+                "no intensity window")
 
 
 def voxel_xyz(store) -> list[float] | None:
@@ -94,31 +89,9 @@ def too_coarse(store, finest_rung_xyz, cap) -> str | None:
     return f"{v:g} nm {axis} vs {r:g} nm rung = {f:.1f}x (cap {c:g}x)"
 
 
-def eval_claims(recipes) -> dict[str, list]:
-    """Store name -> [(eval recipe name, EvalVolume), ...] for every store an eval recipe names.
-
-    The same store is usually claimed by several eval recipes (the single- and multi-scale
-    variants and their fast siblings), so this keeps all of them; `eval_holdout` keeps one.
-    """
-    out: dict[str, list] = {}
-    for r in recipes or []:
-        if r.kind == "eval":
-            for v in r.volumes:
-                out.setdefault(v.store, []).append((r.name, v))
-    return out
-
-
-def _gt_tables() -> tuple[dict, dict]:
-    regions = json.loads(REGIONS.read_text()) if REGIONS.is_file() else {}
-    subboxes = json.loads(SUBBOXES.read_text()) if SUBBOXES.is_file() else {}
-    return regions, subboxes
-
-
-def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
+def build(recipe, census: Census) -> tuple[str, dict]:
     windows = load_windows()
     quarantine = load_quarantine()
-    holdout = eval_holdout(all_recipes or [])
-    claims = eval_claims(all_recipes or [])
     globals_ = recipe.globals()
 
     # `resolutions` is the only global the per-volume search varies; the rest stay fixed, and
@@ -148,7 +121,6 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
     dropped: list[tuple[str, str, str]] = []      # (name, cause, detail)
     overridden: list[tuple[str, float]] = []      # (name, coarsest rung nm)
     unwindowed: list[tuple[str, str]] = []
-    overlap: list[tuple] = []                     # (store, [(eval recipe, EvalVolume)])
 
     for i, store in enumerate(census.stores, 1):
         name = store.name
@@ -159,9 +131,6 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
             continue
         if not store.readable:
             dropped.append((name, "unreadable", store.error))
-            continue
-        if name in holdout and recipe.hold_out_eval_volumes:
-            dropped.append((name, "held out", f"eval set {holdout[name]}"))
             continue
         q = next((e for e in quarantine if e.hits(name)), None)
         if q is not None:
@@ -226,15 +195,12 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
             vol.update(windows[name])
         elif res.dtype is not None and res.dtype != "uint8":
             unwindowed.append((name, res.dtype))
-        if name in claims:
-            overlap.append((name, claims[name]))
         kept.append(vol)
 
     if unwindowed and recipe.on_missing_window == "drop":
         names = {n for n, _ in unwindowed}
         kept = [v for v in kept if v["name"] not in names]
         overridden = [(n, r) for n, r in overridden if n not in names]
-        overlap = [(n, c) for n, c in overlap if n not in names]
         for n, d in unwindowed:
             dropped.append((n, "no intensity window", f"{d}, on_missing_window: drop"))
     elif unwindowed:
@@ -252,20 +218,17 @@ def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
             "or set `on_missing_window: drop` in the recipe to build from the windowed subset "
             "for now.")
 
-    text = _emit(recipe, census, kept, dropped, overridden, quarantine, holdout, claims, overlap)
+    text = _emit(recipe, census, kept, dropped, overridden, quarantine)
     return text, {"kept": len(kept), "dropped": dropped, "overridden": len(overridden),
                   "windowed": sum(1 for v in kept if "normalize_min" in v),
                   "not_selected": sum(1 for _, c, _ in dropped if c == "not selected"),
-                  "too_coarse": sum(1 for _, c, _ in dropped if c == "too coarse"),
-                  "overlap": len(overlap)}
+                  "too_coarse": sum(1 for _, c, _ in dropped if c == "too coarse")}
 
 
-def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout, claims,
-          overlap) -> str:
+def _emit(recipe, census, kept, dropped, overridden, quarantine) -> str:
     by_cause: dict[str, list[tuple[str, str]]] = {}
     for name, cause, detail in dropped:
         by_cause.setdefault(cause, []).append((name, detail))
-    by_name = census.by_name()
 
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
                            extra_inputs=[REPO / "corpus" / "windows.yaml",
@@ -334,63 +297,6 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, holdout, claims
             "#              a store no recipe should use belongs in corpus/quarantine.yaml.",
         ]
 
-    if recipe.hold_out_eval_volumes and holdout:
-        lines += [
-            "#",
-            f"# {len(holdout)} volume(s) named by eval recipes are HELD OUT because this recipe "
-            "sets",
-            "# `hold_out_eval_volumes: true`, so a model pretrained here has never seen the data "
-            "it",
-            "# will be scored on. The list is derived from the eval recipes, not maintained by "
-            "hand.",
-        ]
-        if recipe.select is not None:
-            # Most held-out volumes never reach the holdout check under a selection: they are
-            # dropped as "not selected" first. Say so, or the count above and the "held out"
-            # row in the table below look like they disagree.
-            n_in = sum(1 for _, c, _ in dropped if c == "held out")
-            lines.append(f"# {n_in} of the {len(holdout)} are inside this selection; the rest "
-                         "were dropped as \"not selected\" first.")
-    elif overlap:
-        regions, subboxes = _gt_tables()
-        lines += [
-            "#",
-            "# " + "=" * 74,
-            f"# {len(overlap)} volume(s) below are ALSO SCORED by an eval recipe. This recipe "
-            "keeps them",
-            "# (`hold_out_eval_volumes: false`, the default): pretraining reads no labels, and "
-            "an eval",
-            "# scores only a box of most of them. A model pretrained here HAS SEEN these images, "
-            "so a",
-            "# comparison against a model that has not -- a published one, one trained from "
-            "scratch, or",
-            "# one built with `hold_out_eval_volumes: true` -- is confounded to the extent "
-            "listed here.",
-            "#",
-            f"#   {'volume':50s} {'scored by the eval':>27s}   eval recipe(s)",
-        ]
-        for name, cl in overlap:
-            rnames = sorted({r for r, _ in cl})
-            ev = cl[0][1]
-            table = subboxes if ev.is_subbox else regions
-            rec = table.get(gt_key(ev.store, ev.label))
-            total = by_name[name].voxels / 1e9 if name in by_name else 0.0
-            if rec is None:
-                scored = "not measured yet"
-            else:
-                gv = float(rec["gvox"])
-                pct = 100 * gv / total if total else float("nan")
-                scored = f"{gv:.2f} G of {total:.1f} G ({pct:.1f}%)"
-            more = f" +{len(rnames) - 1}" if len(rnames) > 1 else ""
-            lines.append(f"#   {name[:50]:50s} {scored:>27s}   {rnames[0]}{more}")
-        lines.append("# " + "=" * 74)
-    elif claims:
-        lines += [
-            "#",
-            f"# None of the {len(claims)} volume(s) named by eval recipes is in this config: "
-            "each was not",
-            "# selected, below the floor, or dropped for another cause listed below.",
-        ]
     if quarantine:
         lines += ["#", "# Quarantined by corpus/quarantine.yaml:"]
         for q in quarantine:

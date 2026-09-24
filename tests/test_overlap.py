@@ -1,0 +1,74 @@
+"""overlap.py: what a pretraining config and an eval config share.
+
+All but the last test are synthetic and read no store. The last runs the tool on the committed
+single-scale pair, reading store metadata only.
+"""
+from __future__ import annotations
+
+import os
+
+import yaml
+
+from lmd.overlap import Entry, compare, covered, entries, main
+from lmd.recipe import discover
+
+
+def _e(name, store, box=None, shape=(100, 100, 100)):
+    parent, crop = store.split("/")
+    return Entry(name=name, path=f"/data/{store}.zarr", parent=parent, crop=crop, box=box,
+                 shape=list(shape))
+
+
+def test_a_whole_store_in_pretraining_covers_the_eval_box():
+    (s,), specimen = compare([_e("a", "p/a")], [_e("ev", "p/a", box=[[10, 20], [10, 20], [0, 5]])])
+    assert s.scored == s.readable == 500
+    assert specimen == []
+
+
+def test_a_boxed_pretraining_volume_covers_only_the_intersection():
+    train = [_e("b", "q/b", box=[[0, 15], [0, 100], [0, 100]])]
+    (s,), _ = compare(train, [_e("ev", "q/b", box=[[10, 20], [0, 10], [0, 10]])])
+    assert (s.scored, s.readable) == (1000, 500)
+
+
+def test_one_store_named_twice_is_not_counted_twice():
+    boxes = [[[0, 6], [0, 10], [0, 10]], [[4, 10], [0, 10], [0, 10]]]
+    assert covered([[0, 10], [0, 10], [0, 10]], boxes) == 1000     # not 600 + 600
+
+
+def test_another_crop_of_the_same_specimen_is_listed_not_measured():
+    train = [_e("full", "spec/crop-001_fullvol"), _e("other", "elsewhere/x")]
+    shared, ((e, others),) = compare(train, [_e("ev", "spec/crop-002_sub", box=[[0, 5]] * 3)])
+    assert shared == [] and e.name == "ev" and [t.name for t in others] == ["full"]
+
+
+def test_nothing_in_common_is_no_overlap():
+    assert compare([_e("a", "p/a")], [_e("ev", "q/b")]) == ([], [])
+
+
+def test_bounding_box_is_read_in_the_config_output_axes():
+    cfg = {"output_axes": "lczyx",
+           "volumes": [{"name": "v", "path": "/data/p/c.zarr",
+                        "bounding_box": [[0, 1], [0, 2], [0, 3]]}]}
+    (e,) = entries(cfg)
+    assert e.box == [[0, 3], [0, 2], [0, 1]]           # z, y, x in the config -> x, y, z
+
+
+def test_committed_single_scale_pair(capsys):
+    """End to end on real configs: the eval volumes reported as shared are exactly those whose
+    store the pretraining config also names."""
+    recipes = discover()
+    pre = next(r.out_path for r in recipes
+               if r.kind == "pretraining" and r.scale_class == "singlescale" and r.select is None)
+    ev = next(r.out_path for r in recipes
+              if r.kind == "eval" and r.scale_class == "singlescale" and not r.crop_regions_to)
+    pre_cfg, ev_cfg = yaml.safe_load(pre.read_text()), yaml.safe_load(ev.read_text())
+    in_pre = {os.path.realpath(v["path"]) for v in pre_cfg["volumes"]}
+    expected = {v["name"] for v in ev_cfg["volumes"] if os.path.realpath(v["path"]) in in_pre}
+
+    shared, _ = compare(entries(pre_cfg), entries(ev_cfg))
+    assert {s.eval.name for s in shared} == expected
+    assert all(s.readable == s.scored > 0 for s in shared), "baseline pretraining reads whole stores"
+
+    assert main([str(pre), str(ev)]) == 0
+    assert "Total:" in capsys.readouterr().out

@@ -39,7 +39,7 @@
 #             recipe, change a setting, build, and rename as told (git mv). Every setting that
 #             changes what a config contains is in the name, in this order:
 #               pretraining  [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
-#                            _<up8|up4x4x8|upany>[_heldout][_provisional][_margin<m>]
+#                            _<up8|up4x4x8|upany>[_provisional][_margin<m>]
 #               eval         <ladder>nm_p<patch>[_crop<edge>]
 #             e.g. 8nm_p256_swe0.4_min1e8_up8, sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_up8,
 #             8-16-32nm_p256_swe0.4_min1e8_up16, 8nm_p256_crop512. A selection by modality /
@@ -149,20 +149,6 @@
 #                             MICrONS-class), 13.5% of an epoch. Dropped volumes are named in
 #                             the header as "too coarse".
 #
-#   hold_out_eval_volumes:    OPTIONAL, default false. Whether the stores an eval recipe scores
-#                             are DROPPED from this config.
-#                               false   keep them; the header lists every such volume, which
-#                                       eval recipes score it, and how much of the store they
-#                                       score. Pretraining reads no labels, and the eval scores
-#                                       only a box of most of them (3.3% of the voxels the old
-#                                       rule removed; six specimens had no pretraining presence
-#                                       at all because of it).
-#                               true    drop them, as every recipe did before this key existed.
-#                                       The strict variant: for a claim about unseen specimens,
-#                                       or a fair comparison against a model that never saw
-#                                       them (a published one, one trained from scratch).
-#                             Either way nothing is silent: the config header says which it is.
-#
 #   select:                   OPTIONAL. Draw from PART of the census instead of all of it. A
 #                             mapping with one or more of these keys; every key given must be
 #                             satisfied, and within a key any listed value matches:
@@ -191,9 +177,8 @@
 #   quarantine  corpus/quarantine.yaml, glob-matched, reason and date required.
 #   recipe      the size floor (`min_voxels`) and the resolution cap (`max_upsample`): one
 #               recipe's opinion, stated in the recipe, counted or named in the header.
-#   holdout     only if `hold_out_eval_volumes: true`. Otherwise every volume an eval recipe
-#               scores is kept and listed in the header. Derived from the eval recipes either
-#               way, never written by hand.
+# Volumes an eval recipe scores are kept like any other. `python overlap.py PRETRAIN EVAL`
+# reports what a pretraining config shares with an eval config.
 #
 # --- example: recipes/pretraining/singlescale/baseline/8nm_p256_swe0.4_min1e9_up8.yaml -----
 # kind: pretraining
@@ -205,7 +190,6 @@
 # min_voxels: 1e9              # omit this line for no size constraint
 # max_upsample: 8              # omit for no resolution cap; or [8, 8, 16] per x, y, z
 # on_missing_window: refuse    # or "drop"
-# hold_out_eval_volumes: false # true = drop every volume an eval recipe scores
 #
 # --- example: recipes/pretraining/singlescale/modality/sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_upany.yaml
 # kind: pretraining

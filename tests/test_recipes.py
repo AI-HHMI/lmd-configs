@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from lmd.corpus import eval_holdout, load_census, load_quarantine
+from lmd.corpus import load_census, load_quarantine
 from lmd.recipe import RecipeError, Selection, discover, load
 
 RECIPES = discover()
@@ -55,17 +55,6 @@ def test_eval_labels_are_ground_truth(recipe):
     segmentation rather than with an annotator."""
     bad = [v.label for v in recipe.volumes if v.label.startswith("auto_pred")]
     assert not bad, f"model output used as ground truth: {bad}"
-
-
-def test_holdout_covers_every_eval_volume():
-    """Every volume an eval scores is known to the pretraining builder. It either reports the
-    volume as an overlap in the config header or, under `hold_out_eval_volumes: true`, drops
-    it -- but it can never simply not know about it."""
-    held = eval_holdout(RECIPES)
-    for r in RECIPES:
-        if r.kind == "eval":
-            for v in r.volumes:
-                assert v.store in held, f"{v.store} is evaluated but unknown to the builder"
 
 
 def test_quarantine_entries_are_justified():
@@ -186,14 +175,13 @@ def test_select_against_the_pinned_census():
     assert Selection(species=("mice",)).check(s.name for s in stores)
 
 
-# --- max_upsample / hold_out_eval_volumes -------------------------------------------------
+# --- max_upsample -------------------------------------------------------------------------
 
-def test_resolution_cap_and_holdout_default_off(tmp_path):
-    """Both keys default to what every recipe meant before they existed: no cap, no holdout."""
+def test_resolution_cap_default_off(tmp_path):
+    """The key defaults to what every recipe meant before it existed: no cap."""
     r = load(_recipe(tmp_path, PRETRAIN))
-    assert r.max_upsample is None and r.hold_out_eval_volumes is False
-    assert "max_upsample" not in r.globals() and "hold_out_eval_volumes" not in r.globals(), (
-        "these are builder inputs, not miao settings")
+    assert r.max_upsample is None
+    assert "max_upsample" not in r.globals(), "a builder input, not a miao setting"
 
 
 def test_resolution_cap_scalar_and_per_axis(tmp_path):
@@ -207,12 +195,6 @@ def test_resolution_cap_scalar_and_per_axis(tmp_path):
 def test_resolution_cap_rejects_malformed(tmp_path, value):
     with pytest.raises(RecipeError, match="max_upsample"):
         load(_recipe(tmp_path, PRETRAIN + f"max_upsample: {value}\n"))
-
-
-def test_holdout_flag_parses_and_is_strictly_boolean(tmp_path):
-    assert load(_recipe(tmp_path, PRETRAIN + "hold_out_eval_volumes: true\n")).hold_out_eval_volumes
-    with pytest.raises(RecipeError, match="hold_out_eval_volumes"):
-        load(_recipe(tmp_path, PRETRAIN + "hold_out_eval_volumes: yes please\n"))
 
 
 def test_too_coarse_is_judged_per_axis_on_the_actual_ladder():
@@ -250,9 +232,9 @@ def test_committed_recipes_are_named_by_their_settings():
 @pytest.mark.parametrize("extra, expected", [
     ("", "8nm_p256_swe0.4_nofloor_upany"),
     ("min_voxels: 1e8\nmax_upsample: 8\n", "8nm_p256_swe0.4_min1e8_up8"),
-    ("min_voxels: 2.5e8\nmax_upsample: [4, 4, 8]\nhold_out_eval_volumes: true\n"
+    ("min_voxels: 2.5e8\nmax_upsample: [4, 4, 8]\n"
      "on_missing_window: drop\nsearch_margin: 1.5\n",
-     "8nm_p256_swe0.4_min2.5e8_up4x4x8_heldout_provisional_margin1.5"),
+     "8nm_p256_swe0.4_min2.5e8_up4x4x8_provisional_margin1.5"),
     ("select:\n  source: [liconn, flyliconn]\n", "sel-liconn-flyliconn_8nm_p256_swe0.4_nofloor_upany"),
     ("select:\n  modality: [exm]\n  species: [mouse]\n  source: [liconn]\n",
      "sel-exm-mouse-liconn_8nm_p256_swe0.4_nofloor_upany"),

@@ -816,6 +816,8 @@ matter how it arose.
 
 ## Eval and pretraining are independent by default: `hold_out_eval_volumes`
 
+*Superseded 2026-09-24: the option is gone; see "No holdout at all" at the end.*
+
 The old rule dropped every store any eval recipe named from every pretraining config. Measured
 against census-20260920 and the v1 eval recipe:
 
@@ -943,3 +945,25 @@ in. The four v1 eval configs hold 12 volumes each, the same twelve as before, wi
 renamed label; the same three recipe volumes are excluded by the gates as before (LICONN cortex
 density, MICrONS and PYR CA3 id collapse). Nothing was committed by this work; the census CSV was
 committed separately as 7ee1fec.
+
+## No holdout at all: `overlap.py` instead (2026-09-24)
+
+Any recipe may now use any volume. Removed: the `hold_out_eval_volumes` option and its `_heldout`
+name part, the ALSO SCORED section of pretraining headers, the code that fed both
+(`eval_holdout`, `eval_claims`, and the GT tables the pretraining builder used to read), the
+tests for them, and the INDEX column. The builders no longer receive the other recipes
+at all, so a pretraining build cannot depend on what an eval recipe says. Neither committed
+pretraining recipe set the option, so their configs are unchanged apart from the header.
+
+What replaces it is a question you ask rather than a rule every build applies:
+`python overlap.py PRETRAIN EVAL` reports the stores two configs share, the box the eval scores on
+each and its share of the store, how much of that box the pretraining config can read, and the
+eval volumes that share only a specimen: another crop of the same parent directory. The last case
+is one a path comparison cannot see; ExPID82's `crop-002_sub` is a sub-volume of `crop-001_fullvol`,
+and the baseline pretraining configs read the latter. The tool reads configs rather than recipes,
+so it answers for configs kept outside this repo too, such as the lmd_ssl_v1 split in mia-evals.
+
+It also answers more precisely than the header did. The header listed every store an eval
+RECIPE named, 15 of them, including three (MICrONS minnie65, PYR CA3, the LICONN cortex crop)
+that the eval's gates exclude and that are therefore never scored. The tool reads the built eval
+config and reports the 12 that are.

@@ -103,7 +103,7 @@ def _measurements() -> tuple[dict, dict]:
     return regions, subboxes
 
 
-def build(recipe, census: Census, *, all_recipes=None) -> tuple[str, dict]:
+def build(recipe, census: Census) -> tuple[str, dict]:
     regions, subboxes = _measurements()
     windows = load_windows()
     quarantine = load_quarantine()

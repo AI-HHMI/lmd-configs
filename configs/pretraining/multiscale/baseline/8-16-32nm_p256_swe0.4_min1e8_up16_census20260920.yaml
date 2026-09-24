@@ -10,7 +10,7 @@
 #   corpus    corpus/census-20260920.csv  sha256:1ea34ed35b16d8ba  (1003 stores)
 #   input     corpus/windows.yaml  sha256:b74ce99b824f4ca9
 #   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
-#   builder   lmd/build_pretraining.py  sha256:974bc669157b401e
+#   builder   lmd/build_pretraining.py  sha256:68049fd76f511fa5
 #   miao      0.4.1
 #
 # 226 volumes: 128 with a per-volume `resolutions` override, 47 with an intensity window.
@@ -20,31 +20,6 @@
 #
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
-#
-# ==========================================================================
-# 15 volume(s) below are ALSO SCORED by an eval recipe. This recipe keeps them
-# (`hold_out_eval_volumes: false`, the default): pretraining reads no labels, and an eval
-# scores only a box of most of them. A model pretrained here HAS SEEN these images, so a
-# comparison against a model that has not -- a published one, one trained from scratch, or
-# one built with `hold_out_eval_volumes: true` -- is confounded to the extent listed here.
-#
-#   volume                                                      scored by the eval   eval recipe(s)
-#   em-drosophila-cremi/crop-001_sampleA_train_padded      0.20 G of 1.9 G (10.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-drosophila-cremi/crop-002_sampleB_train_padded      0.20 G of 1.9 G (10.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-drosophila-cremi/crop-003_sampleC_train_padded      0.20 G of 1.9 G (10.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-drosophila-flyem-hemibrain/crop-001_EllipsoidBo    1.07 G of 125.0 G (0.9%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-mouse-Jiefu-cerebellum/crop-001                    1.07 G of 310.6 G (0.3%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100    0.10 G of 0.1 G (100.0%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100    0.10 G of 0.1 G (100.0%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-mouse-MICrONS-minnie65/crop-001                     4.29 G of 68.7 G (6.2%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-mouse-PYR-ca3-hippocampus/crop-001_ca3             1.07 G of 204.8 G (0.5%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-zebrafish-fish2/crop-001_doublecube1_x52000_y42     8.45 G of 8.5 G (99.6%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   em-zebrafish-fish2/crop-003_quadcube1_x23908_y1831    5.46 G of 5.5 G (100.0%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_      0.04 G of 2.1 G (2.1%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   exm-mouse-liconn-ExPID82-1/crop-002_sub                0.56 G of 63.9 G (0.9%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30     0.85 G of 1.5 G (57.8%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_      0.04 G of 5.6 G (0.8%)   multiscale/instance_seg/v1/8-16-32nm_p256 +3
-# ==========================================================================
 #
 # Quarantined by corpus/quarantine.yaml:
 #   *-unstitched/*  (347 volumes, PERMANENT — never lifted)

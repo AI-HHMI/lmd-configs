@@ -16,8 +16,7 @@ gates:
 
 notes: >
   v1 of the instance-segmentation eval set. Frozen: revising it means a new file
-  (instance_seg_v2_*), because scores are compared against a named eval set. Every volume here
-  is also held out of every pretraining config automatically.
+  (instance_seg_v2_*), because scores are compared against a named eval set.
 
 volumes:
   - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices

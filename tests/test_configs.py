@@ -65,30 +65,6 @@ def test_eval_configs_carry_bounding_boxes(cfg):
     assert not missing, f"eval volumes with no bounding_box: {missing}"
 
 
-@pytest.mark.parametrize("cfg", CONFIGS, ids=lambda p: p.name)
-def test_pretraining_header_accounts_for_every_eval_volume(cfg):
-    """A pretraining config either holds out every store an eval recipe scores, or names each
-    one it contains in its header. Silence about an overlap is the failure mode."""
-    from lmd.corpus import eval_holdout
-
-    recipe = next(r for r in RECIPES if r.out_path.resolve() == cfg.resolve())
-    if recipe.kind != "pretraining":
-        pytest.skip("eval config")
-    scored = eval_holdout(RECIPES)
-    text = cfg.read_text()
-    header = "\n".join(ln for ln in text.splitlines() if ln.startswith("#"))
-    present = [v["name"] for v in yaml.safe_load(text)["volumes"] if v["name"] in scored]
-    if recipe.hold_out_eval_volumes:
-        assert not present, f"held-out config still contains eval volumes: {present[:3]}"
-        return
-    unreported = [n for n in present if n[:50] not in header]
-    assert not unreported, (
-        f"{len(unreported)} eval-scored volume(s) in {cfg.name} are not named in its header, "
-        f"e.g. {unreported[:3]}")
-    if present:
-        assert "ALSO SCORED" in header
-
-
 def test_index_is_current():
     """configs/INDEX.md is generated with the configs and must describe exactly what is committed:
     with hundreds of configs it is how anyone finds one, so a stale row is a wrong answer."""

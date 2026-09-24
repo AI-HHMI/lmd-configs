@@ -95,7 +95,7 @@ def main(argv=None) -> int:
         # pass that aborts on the first blocked recipe cannot tell you whether the others are
         # still correct, which is exactly when you most need to know.
         try:
-            text, stats = BUILDERS[r.kind](r, census, all_recipes=all_recipes)
+            text, stats = BUILDERS[r.kind](r, census)
         except SystemExit as e:
             reason = str(e).strip().splitlines()
             print(f"BLOCKED  {out.relative_to(REPO)}   (recipe {r.path.name})")
@@ -121,8 +121,6 @@ def main(argv=None) -> int:
             extra = ""
             if stats.get("too_coarse"):
                 extra += f", {stats['too_coarse']} too coarse"
-            if stats.get("overlap"):
-                extra += f", {stats['overlap']} also scored by an eval"
             print(f"wrote {out.relative_to(REPO)}   ({stats['kept']} volumes, "
                   f"{stats.get('overridden', 0)} ladder overrides{extra})", flush=True)
 

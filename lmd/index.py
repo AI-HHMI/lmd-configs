@@ -19,8 +19,8 @@ from .recipe import OUTPUT_ROOT, _short_number
 REPO = Path(__file__).resolve().parents[1]
 INDEX = REPO / OUTPUT_ROOT / "INDEX.md"
 
-COLUMNS = ("config", "kind", "ladder nm", "patch", "swe", "floor", "cap", "eval volumes",
-           "selection / crop", "census", "volumes", "recipe")
+COLUMNS = ("config", "kind", "ladder nm", "patch", "swe", "floor", "cap", "selection / crop",
+           "census", "volumes", "recipe")
 
 
 def _rel(p: Path) -> str:
@@ -68,7 +68,6 @@ def row(r) -> dict:
         "swe": f"{r.size_weighting_exponent:g}" if pre else "",
         "floor": (_short_number(r.min_voxels) if r.min_voxels else "none") if pre else "",
         "cap": cap,
-        "eval volumes": ("held out" if r.hold_out_eval_volumes else "kept") if pre else "",
         "selection / crop": _selection(r),
         "census": r.corpus,
         "volumes": n,
