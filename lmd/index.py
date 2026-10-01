@@ -34,8 +34,11 @@ def _selection(r) -> str:
     if r.kind == "labeled":
         if r.crop_regions_to:
             e = r.crop_regions_to
-            return "crop " + (str(e[0]) if len(set(e)) == 1 else "x".join(map(str, e)))
-        return "whole regions"
+            region = "crop " + (str(e[0]) if len(set(e)) == 1 else "x".join(map(str, e)))
+        else:
+            region = "whole label arrays" if r.box == "label_array" else "whole regions"
+        # The patterns themselves are too long for a table cell; the config header lists them.
+        return f"{len(r.labels)} label patterns; {region}" if r.labels else region
     if r.select is None:
         return "whole census"
     bits = []
@@ -65,7 +68,7 @@ def row(r) -> dict:
         "kind": r.kind,
         "ladder nm": "/".join(f"{x:g}" for x in r.ladder_nm),
         "patch": str(r.patch),
-        "swe": f"{r.size_weighting_exponent:g}" if unlabeled else "",
+        "swe": f"{r.size_weighting_exponent:g}" if r.size_weighting_exponent is not None else "",
         "floor": (_short_number(r.min_voxels) if r.min_voxels else "none") if unlabeled else "",
         "cap": cap,
         "selection / crop": _selection(r),
@@ -84,7 +87,7 @@ def render(recipes) -> str:
         "",
         "One row per committed config. The filename already spells the settings "
         "(`<ladder>nm_p<patch>_swe<exp>_min<floor>_up<cap>` for unlabeled, "
-        "`<ladder>nm_p<patch>[_crop<edge>]` for labeled, plus the census tag); the directory is the "
+        "`<ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox]` for labeled, plus the census tag); the directory is the "
         "family. `python describe.py <config>` reports what one contains; the header of each "
         "config records what it was built from and why every rejected volume was rejected.",
         "",

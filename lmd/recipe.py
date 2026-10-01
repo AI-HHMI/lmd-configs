@@ -127,14 +127,27 @@ UNLABELED_OPTIONAL: dict = {
 # the last two are globs over the full "<parent>/<crop>" name.
 SELECT_KEYS = ("modality", "species", "source", "include", "exclude")
 
-LABELED_REQUIRED = ("gates", "volumes")
+LABELED_REQUIRED = ("gates",)
+# A labeled recipe names its volumes under `volumes:`, selects them by label name under `labels:`,
+# or both; see `select_by_labels`. `box` decides what a whole-region volume's bounding box is: the
+# label's measured non-zero extent (the default), or the whole label array for labels that
+# annotate all of it, where every zero is annotated background. `size_weighting_exponent` is the
+# unlabeled key, optional here; unset, miao samples every volume equally.
+#
 # `crop_regions_to` makes a cheap sibling of an eval: same volumes, same labels, same gates,
 # but each measured region is cropped to a centred box of this size before it is emitted. It
 # exists because scoring cost is dominated by mutex watershed, which is roughly linear in voxels
 # and needed 1.70 TB resident for a single 7 G voxel volume. Cropping keeps every modality in the
 # set, which is what a fast eval has to preserve if its rankings are to mean anything, and gives
 # up absolute comparability, which it does not need.
-LABELED_OPTIONAL: dict = {"rejected": [], "crop_regions_to": None}
+LABELED_OPTIONAL: dict = {"volumes": [], "labels": [], "box": "nonzero", "rejected": [],
+                          "crop_regions_to": None, "size_weighting_exponent": None}
+BOX_MODES = ("nonzero", "label_array")
+
+# Label groups a `labels:` pattern may select. Ground truth follows `<provenance>-<class>-<name>`;
+# `auto_pred-*` is model output, and a group outside the convention (a stray `labels/output`) is
+# unknown, so a pattern never selects either.
+GROUND_TRUTH_PREFIXES = ("public_gt-", "manual_gt-", "proofread-")
 
 # Keys of one `rejected:` entry. `what` and `why` are prose for a reader. `specimens` is the
 # machine-checkable part: the exact store parents this rejection accounts for, which is what
@@ -145,7 +158,7 @@ LABELED_OPTIONAL: dict = {"rejected": [], "crop_regions_to": None}
 REJECTION_KEYS = {"what", "why", "specimens"}
 
 GATE_KEYS = {"min_gt_density", "budget_gvox", "min_distinct_labels", "patch_probes",
-             "min_region_gvox"}
+             "min_region_gvox", "fit_patch"}
 VOLUME_REQUIRED = ("store", "name", "label")
 VOLUME_OPTIONAL = {"region": "whole", "note": ""}
 
@@ -165,6 +178,10 @@ class Gates:
     min_distinct_labels: int | None = None   # distinct non-zero label values per patch
     patch_probes: int = 4        # patches drawn per volume for the delivered-id gate
     min_region_gvox: float = 0.0  # smallest annotated region worth scoring
+    # Size filter per axis: a volume whose box cannot hold one patch at the recipe's own ladder is
+    # dropped, rather than moved onto a finer ladder (upsampled) as it is by default. Judged by
+    # constructing it in miao, which needs the box to exceed the patch by at least a voxel.
+    fit_patch: bool = False
 
 
 @dataclass(frozen=True)
@@ -183,6 +200,7 @@ class LabeledVolume:
     label: str
     region: str | list[int] = "whole"
     note: str = ""
+    pattern: str = ""            # the `labels:` pattern that selected it; "" if listed by hand
 
     @property
     def is_subbox(self) -> bool:
@@ -281,6 +299,8 @@ class Recipe:
     gates: Gates | None = None
     crop_regions_to: list[int] | None = None
     volumes: list[LabeledVolume] = field(default_factory=list)
+    labels: tuple[str, ...] = ()      # label-name globs, in order of preference
+    box: str = "nonzero"              # see BOX_MODES
     rejected: list[dict] = field(default_factory=list)
     tag: str = ""
 
@@ -330,14 +350,16 @@ class Recipe:
 
             unlabeled    [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
                          _<up8|up4x4x8|upany>[_provisional][_margin<m>]
-            labeled      <ladder>nm_p<patch>[_crop<edge>]
+            labeled      <ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox]
 
         `sel-<tokens>` is derived from a modality / species / source selection and so cannot
         disagree with it; `glob-<tag>` is the only human-written part, required when a recipe
         selects by include / exclude patterns, which nothing could name automatically.
 
         The family directory carries the rest of the meaning (which experiment, which task and
-        version), and the census tag is appended to the config filename by `out_path`.
+        version) -- for a labeled recipe that includes which volumes it lists or which label
+        patterns it selects by, which are too long for a name -- and the census tag is appended
+        to the config filename by `out_path`.
         """
         parts: list[str] = []
         if self.select is not None:
@@ -361,10 +383,15 @@ class Recipe:
                 parts.append("provisional")
             if abs(self.search_margin - DEFAULT_MARGIN) > 1e-9:
                 parts.append(f"margin{self.search_margin:g}")
-        elif self.crop_regions_to:
-            edge = self.crop_regions_to
-            parts.append("crop" + (str(edge[0]) if len(set(edge)) == 1
-                                   else "x".join(str(e) for e in edge)))
+        else:
+            if self.size_weighting_exponent is not None:
+                parts.append(f"swe{self.size_weighting_exponent:g}")
+            if self.crop_regions_to:
+                edge = self.crop_regions_to
+                parts.append("crop" + (str(edge[0]) if len(set(edge)) == 1
+                                       else "x".join(str(e) for e in edge)))
+            if self.box == "label_array":
+                parts.append("arraybox")
         return "_".join(parts)
 
     def name_problem(self) -> str | None:
@@ -409,7 +436,7 @@ class Recipe:
     def globals(self) -> dict:
         """miao global settings, in the order they are emitted. Per-volume keys override these."""
         g: dict = {}
-        if self.kind == "unlabeled":
+        if self.size_weighting_exponent is not None:     # always, for an unlabeled recipe
             g["size_weighting_exponent"] = self.size_weighting_exponent
         g["resolutions"] = self.resolutions()
         g["patch_size"] = [self.patch] * 3
@@ -418,6 +445,75 @@ class Recipe:
         if self.cache_bytes is not None:
             g["cache_bytes"] = self.cache_bytes
         return g
+
+
+@dataclass(frozen=True)
+class LabelSelection:
+    """What a recipe's `labels:` patterns select from one census. `volumes` are in census order;
+    `rejected` and `quarantined` are stores a pattern matched but that were left out;
+    `problems` must stop a build, because the recipe cannot be resolved against this census."""
+
+    volumes: list[LabeledVolume]
+    rejected: list[str]
+    quarantined: list[str]
+    problems: list[str]
+
+
+def select_by_labels(recipe: Recipe, census, quarantine=()) -> LabelSelection:
+    """The volumes a labeled recipe's `labels:` patterns select from `census`.
+
+    For every store in the census, in order, only its ground-truth label groups are considered
+    (GROUND_TRUTH_PREFIXES). The EARLIEST pattern that matches any of them decides the store, so a
+    store carrying several candidate labels -- LICONN's `final` beside twelve dated snapshots -- is
+    resolved by putting the specific pattern first. The store is then:
+
+      skipped      if the recipe lists it under `volumes:`: the listed entry is used instead;
+      rejected     if its specimen (store parent) is named in a `rejected:` entry's `specimens:`;
+      a problem    if the deciding pattern matches two or more of its label groups;
+      quarantined  if corpus/quarantine.yaml pauses it;
+      selected     otherwise, named after the store and scored over the label's whole region.
+
+    A pattern that matches no ground-truth label group anywhere in the census is also a problem:
+    the census is pinned, so such a pattern is a typo, or written for a census not yet taken.
+    """
+    if not recipe.labels:
+        return LabelSelection([], [], [], [])
+    listed = {v.store for v in recipe.volumes}
+    listed_names = {v.name for v in recipe.volumes}
+    rejected_specimens = {sp for e in recipe.rejected for sp in (e.get("specimens") or [])}
+    used: set[str] = set()
+    volumes, rejected, quarantined, ambiguous, clashes = [], [], [], [], []
+    for s in census.stores:
+        groups = [g for g in s.labels if g.startswith(GROUND_TRUTH_PREFIXES)]
+        matches = [(p, [g for g in groups if fnmatch.fnmatchcase(g, p)]) for p in recipe.labels]
+        used.update(p for p, hits in matches if hits)
+        if s.name in listed:
+            continue
+        decided = next(((p, hits) for p, hits in matches if hits), None)
+        if decided is None:
+            continue
+        pattern, hits = decided
+        if s.name.split("/")[0] in rejected_specimens:
+            rejected.append(s.name)
+        elif len(hits) > 1:
+            ambiguous.append(f"{s.name}: {pattern!r} matches {hits}")
+        elif any(q.hits(s.name) for q in quarantine):
+            quarantined.append(s.name)
+        elif s.name in listed_names:
+            clashes.append(s.name)
+        else:
+            volumes.append(LabeledVolume(store=s.name, name=s.name, label=hits[0], pattern=pattern))
+    problems = [f"labels: {p!r} matches no ground-truth label group in {census.name}"
+                for p in recipe.labels if p not in used]
+    if ambiguous:
+        problems.append(
+            "the deciding pattern matches more than one label group on these stores:\n      "
+            + "\n      ".join(ambiguous)
+            + "\n    Put a more specific pattern earlier in `labels:`, list the store under "
+            "`volumes:` with the label you want, or name its specimen in `rejected:`.")
+    if clashes:
+        problems.append(f"a `volumes:` entry is named like a store that `labels:` selects: {clashes}")
+    return LabelSelection(volumes, rejected, quarantined, problems)
 
 
 def _short_number(v: float) -> str:
@@ -499,13 +595,17 @@ def _check_gates(path: Path, raw) -> Gates:
     if floor >= budget:
         _fail(path, f"gates.min_region_gvox ({floor}) is not smaller than budget_gvox "
                     f"({budget}); nothing could ever be admitted")
+    fit = raw.get("fit_patch", False)
+    if not isinstance(fit, bool):
+        _fail(path, f"gates.fit_patch must be true or false, got {fit!r}")
     return Gates(min_gt_density=dens, budget_gvox=budget, min_distinct_labels=mi,
-                 patch_probes=probes, min_region_gvox=floor)
+                 patch_probes=probes, min_region_gvox=floor, fit_patch=fit)
 
 
 def _check_volumes(path: Path, raw) -> list[LabeledVolume]:
     if not isinstance(raw, list) or not raw:
-        _fail(path, "volumes must be a non-empty list for a labeled recipe")
+        _fail(path, "volumes must be a non-empty list of {store, name, label[, region, note]} "
+                    "entries. Omit the key to select volumes by `labels:` alone.")
     allowed = set(VOLUME_REQUIRED) | set(VOLUME_OPTIONAL)
     out: list[LabeledVolume] = []
     seen: set[str] = set()
@@ -533,6 +633,31 @@ def _check_volumes(path: Path, raw) -> list[LabeledVolume]:
         out.append(LabeledVolume(store=str(v["store"]), name=name, label=str(v["label"]),
                               region=region, note=str(v.get("note", ""))))
     return out
+
+
+def _check_labels(path: Path, raw) -> tuple[str, ...]:
+    """Label-name globs, in order of preference, e.g. ["*-cell-final", "*-cell-*"]."""
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or not raw or not all(isinstance(p, str) and p for p in raw):
+        _fail(path, f"labels must be a non-empty list of label-name patterns, in order of "
+                    f"preference, e.g. [\"*-cell-final\", \"*-cell-*\"]; got {raw!r}")
+    dup = sorted({p for p in raw if raw.count(p) > 1})
+    if dup:
+        _fail(path, f"labels lists a pattern twice: {dup}")
+    slashed = [p for p in raw if "/" in p]
+    if slashed:
+        _fail(path, f"labels patterns match label-group names, which contain no '/': {slashed}. "
+                    "Choose stores with `rejected:` or by listing them under `volumes:`.")
+    return tuple(raw)
+
+
+def _check_swe(path: Path, raw) -> float:
+    swe = float(raw)
+    if not 0.0 <= swe <= 2.0:
+        _fail(path, f"size_weighting_exponent is out of the sane range [0, 2]: {swe!r}. "
+                    "0 samples every volume equally, 1 samples in proportion to size.")
+    return swe
 
 
 def _check_rejected(path: Path, raw) -> list[dict]:
@@ -619,8 +744,9 @@ def load(path: Path | str) -> Recipe:
     if kind not in KINDS:
         _fail(path, f"kind must be one of {list(KINDS)}, got {kind!r}")
     if kind == "labeled" and "select" in raw:
-        _fail(path, "select is an unlabeled-recipe key. A labeled recipe enumerates its volumes "
-                    "under `volumes:`; there is nothing for a selection rule to narrow.")
+        _fail(path, "select is an unlabeled-recipe key. A labeled recipe lists its volumes under "
+                    "`volumes:` or selects them by label name under `labels:`, and leaves out a "
+                    "specimen by naming it in `rejected: specimens:`.")
 
     per_kind_req = UNLABELED_REQUIRED if kind == "unlabeled" else LABELED_REQUIRED
     per_kind_opt = UNLABELED_OPTIONAL if kind == "unlabeled" else LABELED_OPTIONAL
@@ -671,10 +797,7 @@ def load(path: Path | str) -> Recipe:
     )
 
     if kind == "unlabeled":
-        swe = float(raw["size_weighting_exponent"])
-        if not 0.0 <= swe <= 2.0:
-            _fail(path, f"size_weighting_exponent is out of the sane range [0, 2]: {swe!r}. "
-                        "0 samples every volume equally, 1 samples in proportion to size.")
+        swe = _check_swe(path, raw["size_weighting_exponent"])
         mv = float(raw.get("min_voxels", UNLABELED_OPTIONAL["min_voxels"]))
         if mv < 0:
             _fail(path, f"min_voxels must be >= 0, got {mv!r}. Omit it, or set 0, for no "
@@ -698,10 +821,21 @@ def load(path: Path | str) -> Recipe:
                                  or not all(isinstance(e, int) and e > 0 for e in crop)):
             _fail(path, f"crop_regions_to must be three positive integers [x, y, z] in level-0 "
                         f"voxels, got {crop!r}")
-        kw.update(gates=_check_gates(path, raw["gates"]),
-                  volumes=_check_volumes(path, raw["volumes"]),
+        volumes = _check_volumes(path, raw["volumes"]) if "volumes" in raw else []
+        labels = _check_labels(path, raw.get("labels"))
+        if not volumes and not labels:
+            _fail(path, "a labeled recipe needs `volumes:` (entries listed by hand), `labels:` "
+                        "(label-name patterns that select them from the census), or both")
+        box = str(raw.get("box", LABELED_OPTIONAL["box"]))
+        if box not in BOX_MODES:
+            _fail(path, f"box must be one of {list(BOX_MODES)}, got {box!r}. \"nonzero\" boxes a "
+                        "volume to its label's measured non-zero extent; \"label_array\" to the "
+                        "whole label array, for labels whose zeros are annotated background.")
+        swe = raw.get("size_weighting_exponent")
+        kw.update(gates=_check_gates(path, raw["gates"]), volumes=volumes, labels=labels, box=box,
                   rejected=_check_rejected(path, raw.get("rejected", [])),
-                  crop_regions_to=crop)
+                  crop_regions_to=crop,
+                  size_weighting_exponent=None if swe is None else _check_swe(path, swe))
 
     return Recipe(**kw)
 

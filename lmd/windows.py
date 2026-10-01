@@ -150,9 +150,14 @@ def strip_fill_spike(counts: np.ndarray, offset: int) -> bool:
     A zarr fill_value shows up as a spike at exactly 0 with near-empty neighbours. It is
     synthetic padding, not measured data, and left in it drags the percentiles badly (on
     the C. elegans int16 volume it pulled p99.9 from +551 down to -15).
+
+    For an unsigned dtype value 0 is the first bin, so the neighbourhood is the 100 bins above
+    it only. Until 2026-10-01 a guard required 0 to be an interior bin, which skipped every
+    unsigned volume: no uint16 window derived before then had its zero padding stripped (on
+    C. elegans comma-1 ch0, 23% padding gave [0, 33742] for tissue spanning 31895-33752).
     """
     z = offset  # index of value 0
-    if not (0 < z < counts.size - 1):
+    if not (0 <= z < counts.size):
         return False
     total = counts.sum()
     if total == 0 or counts[z] / total < 1e-3:

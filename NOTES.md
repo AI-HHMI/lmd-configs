@@ -988,3 +988,84 @@ Found on the way: `tests/test_configs.py::test_labeled_configs_carry_bounding_bo
 `test_eval_...`) tested `cfg.parent.name != "eval"`, but since the 2026-09-20 layout a config's
 parent is its family directory (`v1`, `baseline`), so it skipped every config and checked nothing
 for four days. It now tests the top-level directory.
+
+## Selecting labeled volumes by label name: `labels:`, `box:` (2026-09-28)
+
+A labeled recipe can now select volumes by label-group name as well as, or instead of, listing
+them. `labels:` is a list of globs in order of preference. For every store in the pinned census,
+only ground-truth groups are considered (`public_gt-`, `manual_gt-`, `proofread-`; never
+`auto_pred-` or an unconventional name such as a stray `labels/output`), and the earliest pattern
+that matches one of them decides. Listed stores keep their listed entry. Specimens named in
+`rejected: specimens:` and quarantined stores are left out. Two matches under the deciding
+pattern, or a pattern that matches nothing, stop the build. `lmd.recipe.select_by_labels` does
+this for the builder and for `measure.py --gt`. Two companion keys, both optional and named only
+when set: `box: label_array` (`_arraybox`) and `size_weighting_exponent` (`_swe<x>`). One new
+gate, `fit_patch`, defaults to off.
+
+`box: label_array` exists because the measured region -- the label's non-zero extent -- is the
+wrong region for labels that annotate their whole array. In a mitochondria mask a zero is
+annotated background, so the non-zero box trims labelled background from every crop and shrinks
+small crops further below the patch.
+
+`gates.fit_patch` is a size filter per axis. A volume whose box cannot hold one patch at the
+recipe's own ladder is dropped, where by default it is moved onto a finer ladder (upsampled). A
+voxel-count floor cannot express this: a 512x512x256 crop has 67 M voxels and cannot hold a 256^3
+patch, while a 384^3 crop has 57 M and can. The judgement is miao's own construction, which needs
+the box to exceed the patch by at least a voxel, so a box exactly 256 wide does not hold 256.
+Measured on the first builds below: without the filter, 163 of 256 neuron volumes and 63 of 245
+mito volumes (at patch 128) had been moved to finer ladders. A dry run that counted an exact fit
+as fitting had predicted ~89 and 4, which is why the numbers were only right once built.
+
+An unmeasured volume now stops the build instead of being skipped with exit 0. Every v1 volume is
+measured, so no existing config changes.
+
+### Bug 3 in `lmd/gt.py`, and the mapping rewrite
+
+Measuring the labels these patterns select exposed a third box-mapping bug beside the two of
+2026-09-23. `measure_whole` never subtracted the IMAGE's level-0 translation. The cns-mito-gt-v6
+crops record their position inside the male CNS in level 0 of both raw and label (e.g. 70656,
+264192, 301056 nm), so 156 of the 198 crops measured a box starting 8,800-40,000 voxels into
+stores 256-512 voxels wide: inverted, negative gvox. The build would have skipped them silently.
+The other 42 escaped only because their labels exceed 120 M elements, so level 1 was read. That
+crop family writes only the half-voxel pyramid offset on level 1 and up, so its translations are
+not comparable across levels either.
+
+The mapping is now one function, `label_box_to_image`:
+- inside the label pyramid the ratio comes from shapes (trap 1);
+- where the label begins is decided by comparing the two level-0 origins, each with its outer
+  transform composed in (bug 2);
+- a label that shares its image's origin -- all 510 labels in use, checked -- maps by the shape
+  ratio, exactly as before;
+- an annotated crop at an offset maps through physical coordinates (voxel-centre edges).
+
+Regression, every recorded `gt_regions` entry re-measured in memory:
+- 10 old-code records are reproduced exactly;
+- the 3 CREMI records, written by the previous translation path, would move 1-2 voxels;
+- 14 records name label groups renamed since (CREMI `public_gt-cell-neuron_ids`, 11 CellMap
+  `public_gt-all_organelles-*`), which nothing reads.
+
+Records are never re-measured without `--force`, so no existing config moves. Bug 1
+(`measure_subbox`'s frame) is unchanged and belongs with a v2 eval. Unit tests:
+`tests/test_gt.py`, one per metadata convention.
+
+### The first two recipes (census-20260928)
+
+`neuron_instance/all/8nm_p256` and `mitochondria/all/8nm_p256_arraybox` are training sets, not
+evals. Both use patch 256 and `fit_patch`, and neither has a ladder override:
+- **Neuron:** 265 stores selected after rejecting FlyID10 (four annotators' sparse tracings),
+  rubinlab (two assessments), the Betzig LM time series (time axis) and Hydra (not only neurons).
+  AxonEM is left out: axons only. The size filter drops 166 (the cns-mito crops narrower than 384
+  voxels, 29 of 33 j0126 crops, one Kasthuri crop); the distinct-label gate drops MICrONS and PYR
+  (3 crops), as in v1; density drops FlyID49 mirrorscope-central and LICONN cortex. 93 volumes,
+  2974 G voxels, 12 specimens.
+- **Mito:** 245 stores selected. The size filter drops 150, leaving 95 volumes, 60.3 of 64.1 G
+  voxels, 14 specimens. The labels mix binary masks and instance ids; urocell is CC-BY-NC-SA.
+- **Why so many small volumes:** the cns-mito-gt-v6 crops are annotation boxes cut in multiples
+  of 128 voxels. Of 198, 59 are 128 wide on some axis and 77 more are 256 wide; with
+  `box: label_array` every mito box is its whole store.
+- **Sampling:** `size_weighting_exponent` is unset on both, by choice, so every volume is drawn
+  equally often. The 62 cns-mito crops that remain are 67% (neuron) and 65% (mito) of volumes, so
+  they take about that share of draws.
+
+`manual_gt` cell labels, asked about the same day, exist on only 12 stores, all ExM or LM, and 5
+of them are dense (0.31 G voxels). No config was made from them.

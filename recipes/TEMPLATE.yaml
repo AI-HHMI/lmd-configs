@@ -40,7 +40,7 @@
 #             changes what a config contains is in the name, in this order:
 #               unlabeled    [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
 #                            _<up8|up4x4x8|upany>[_provisional][_margin<m>]
-#               labeled      <ladder>nm_p<patch>[_crop<edge>]
+#               labeled      <ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox]
 #             e.g. 8nm_p256_swe0.4_min1e8_up8, sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_up8,
 #             8-16-32nm_p256_swe0.4_min1e8_up16, 8nm_p256_crop512. A selection by modality /
 #             species / source is named `sel-<tokens>` from the tokens themselves, so that part
@@ -204,16 +204,17 @@
 #   source: [liconn, flyliconn]  # mouse LICONN and fly LICONN are two different source tokens
 #
 # ===========================================================================================
-# kind: labeled  — ENUMERATES its volumes
+# kind: labeled  — LISTS its volumes, SELECTS them by label name, or both
 # ===========================================================================================
 #
-# A labeled recipe names its volumes explicitly. This is NOT what makes it stable -- `corpus:`
-# pins a dated snapshot for every recipe of either kind, so no config changes until somebody
-# edits a committed input. Enumeration is here because an eval set is a curated judgement about
-# which annotated volumes are worth scoring, which no rule can express, whereas an unlabeled
-# set is defined by a property and so is selected by rule. Put the version in the filename
-# (instance_seg_v1_...), so a revised eval is a new file rather than a mutated one; scores are
-# reported against a named eval set.
+# A labeled recipe lists volumes by hand under `volumes:`, selects them by label name under
+# `labels:`, or does both. Neither is what makes it stable -- `corpus:` pins a dated snapshot for
+# every recipe of either kind, so no config changes until somebody edits a committed input.
+# Listing is for a curated judgement no rule can express, such as which annotated volumes an eval
+# set is worth scoring; label patterns are for a set defined by the kind of label, such as every
+# mitochondria mask in the corpus. A revised set is a new family directory (instance_seg/v2/), not
+# an edited recipe, because a config someone trained on or scored against must not change under
+# the same name.
 #
 #   gates:      REQUIRED. Thresholds every named volume must clear.
 #     min_gt_density:  REQUIRED. Fraction of the eval region that must be annotated, 0-1. An
@@ -236,8 +237,16 @@
 #                      meaningful. Useful where a specimen offers many annotated crops of very
 #                      different sizes, as CellMap does (18-42 per volume, spanning 0.008 G to
 #                      216 G).
+#     fit_patch:       OPTIONAL, default false. A size filter PER AXIS: a volume whose box cannot
+#                      hold one patch at the recipe's own ladder is dropped. By default such a
+#                      volume is kept and moved onto a finer ladder, i.e. upsampled -- right for an
+#                      eval that must keep CREMI, wrong for a training set of small crops. A
+#                      voxel-count floor cannot do this: a 512x512x256 crop has 67 M voxels and
+#                      cannot hold a 256^3 patch, a 384^3 crop has 57 M and can. Note that miao
+#                      needs the box to exceed the patch by a voxel: a 256-wide box does not hold 256.
 #
-#   volumes:    REQUIRED, non-empty. Each entry:
+#   volumes:    REQUIRED unless `labels:` is given; non-empty if present. Listed volumes come
+#               first in the config, in this order. Each entry:
 #     store:    REQUIRED. Volume name as the census spells it, "<parent>/<crop>".
 #     name:     REQUIRED. Short, stable name used in the output config. Must be unique.
 #     label:    REQUIRED. Label group under labels/. Must be real GT — `auto_pred-*` is model
@@ -248,8 +257,32 @@
 #               no second list to keep in sync.
 #     note:     OPTIONAL. Why this volume is in the set. Emitted into the config header.
 #
-#   rejected:   OPTIONAL. Volumes considered and turned down, as {what, why}. Recorded in the
-#               header so the next person does not re-derive the reason.
+#   labels:     REQUIRED unless `volumes:` is given. Label-group name patterns (globs), in order of
+#               preference, e.g. ["*-cell-final", "*-cell-*"]. For every store in the pinned census
+#               only its ground-truth groups are considered (public_gt / manual_gt / proofread;
+#               never auto_pred), and the EARLIEST pattern that matches one of them decides:
+#                 - a store listed under `volumes:` keeps its listed entry and is not matched;
+#                 - a store whose specimen a `rejected:` entry names is left out;
+#                 - two groups matching the deciding pattern BLOCK the build: put a more specific
+#                   pattern earlier, list the store with the label you want, or reject it;
+#                 - a quarantined store is left out;
+#                 - otherwise the store is selected, named after itself, over its whole region.
+#               A pattern that matches nothing in the census blocks the build, as a misspelt
+#               `select:` value does. `measure.py --gt` measures what the patterns select.
+#
+#   box:        OPTIONAL, default "nonzero": a whole-region volume is boxed to its label's measured
+#               non-zero extent, which is right when zeros mean "not annotated" (LICONN DG
+#               annotates one sub-box of its volume). "label_array" boxes it to the whole label
+#               array instead, for labels whose zeros are annotated background, such as
+#               mitochondria masks: there the non-zero box trims labelled background and shrinks
+#               small crops further below the patch. In the name as `_arraybox`.
+#
+#   size_weighting_exponent:  OPTIONAL, as for an unlabeled recipe; unset, miao draws every volume
+#               equally often. In the name as `_swe<exp>` when set.
+#
+#   rejected:   OPTIONAL. Volumes considered and turned down, as {what, why[, specimens]}.
+#               Recorded in the header so the next person does not re-derive the reason.
+#               `specimens:` (exact store parents) also keeps `labels:` from selecting them.
 #
 # --- example: recipes/labeled/singlescale/instance_seg/v1/8nm_p256.yaml ------------------
 # kind: labeled
@@ -271,3 +304,18 @@
 #     label: proofread-cell-seg_m1300
 #     region: [2048, 2048, 1024]
 #     note: mouse visual cortex EM. Highest instance count in the corpus.
+#
+# --- example: recipes/labeled/singlescale/mitochondria/all/8nm_p256_arraybox.yaml ----------
+# kind: labeled
+# title: mitochondria — all ground truth — 8 nm
+# corpus: census-20260928
+# ladder_nm: [8]
+# patch: 256
+# box: label_array                # zeros in a mito mask are annotated background
+# gates:
+#   min_gt_density: 0.0
+#   budget_gvox: 1000
+#   fit_patch: true               # size filter: every volume holds a 256^3 patch at 8 nm
+# labels:
+#   - "*-mitochondria-instance"   # urocell: instance, not binary / branched / contacting
+#   - "*-mitochondria-*"          # every other store with one mitochondria label

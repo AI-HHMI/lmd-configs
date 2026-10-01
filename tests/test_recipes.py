@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from lmd.corpus import load_census, load_quarantine
-from lmd.recipe import RecipeError, Selection, discover, load
+from lmd.recipe import RecipeError, Selection, discover, load, select_by_labels
 
 RECIPES = discover()
 
@@ -151,7 +151,7 @@ def test_select_is_unlabeled_only(tmp_path):
                           "patch: 256\ngates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n"
                           "volumes:\n  - {store: a/b, name: n, label: l}\n"
                           "select:\n  source: [liconn]\n")
-    with pytest.raises(RecipeError, match="enumerates"):
+    with pytest.raises(RecipeError, match="unlabeled-recipe key"):
         load(f)
 
 
@@ -312,3 +312,124 @@ def test_single_and_multi_scale_never_share_a_directory():
     mixed = {str(d): sorted(v) for d, v in dirs.items() if len(v) > 1}
     assert not mixed, f"directories holding both scale classes: {mixed}"
     assert {r.scale_class for r in RECIPES} == {"singlescale", "multiscale"}
+
+
+# --- labeled recipes: labels:, box:, size_weighting_exponent ------------------------------------
+
+LABELED = ("kind: labeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\npatch: 256\n"
+           "gates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n")
+
+
+def test_labeled_recipe_takes_volumes_labels_or_both(tmp_path):
+    r = load(_recipe(tmp_path, LABELED + "labels: ['*-cell-final', '*-cell-*']\n"))
+    assert r.labels == ("*-cell-final", "*-cell-*") and r.volumes == []
+    r = load(_recipe(tmp_path, LABELED + "volumes:\n  - {store: a/b, name: n, label: l}\n"
+                                         "labels: ['*-cell-*']\n"))
+    assert len(r.volumes) == 1 and r.labels == ("*-cell-*",)
+    with pytest.raises(RecipeError, match="needs `volumes:`"):
+        load(_recipe(tmp_path, LABELED))
+
+
+@pytest.mark.parametrize("value, needle", [
+    ("'*-cell-*'", "non-empty list"), ("[]", "non-empty list"), ("[1]", "non-empty list"),
+    ("['*-cell-*', '*-cell-*']", "twice"), ("['*/crop-001']", "no '/'"),
+])
+def test_labels_rejects_malformed(tmp_path, value, needle):
+    with pytest.raises(RecipeError, match=needle):
+        load(_recipe(tmp_path, LABELED + f"labels: {value}\n"))
+
+
+def test_box_and_sampling_exponent_are_optional_and_named(tmp_path):
+    """Both change what a config contains, so both are in the name -- and only when set, which
+    keeps every existing labeled config's name unchanged."""
+    base = LABELED + "labels: ['*-mitochondria-*']\n"
+    r = load(_recipe(tmp_path, base))
+    assert r.box == "nonzero" and r.size_weighting_exponent is None
+    assert r.derived_name == "8nm_p256" and "size_weighting_exponent" not in r.globals()
+    r = load(_recipe(tmp_path, base + "box: label_array\nsize_weighting_exponent: 0.4\n"))
+    assert r.derived_name == "8nm_p256_swe0.4_arraybox"
+    assert list(r.globals())[0] == "size_weighting_exponent"
+    assert r.globals()["size_weighting_exponent"] == 0.4
+    with pytest.raises(RecipeError, match="box must be one of"):
+        load(_recipe(tmp_path, base + "box: array\n"))
+    with pytest.raises(RecipeError, match="size_weighting_exponent"):
+        load(_recipe(tmp_path, base + "size_weighting_exponent: 3\n"))
+
+
+def _census(*stores):
+    """A synthetic census of (store name, label groups)."""
+    from lmd.corpus import Census, Store
+    return Census(name="census-test", path=None, stores=[
+        Store(name=n, path=None, image_key="raw", zarr_version="zarr3", dtype="uint8", axes="zyx",
+              voxels=1, n_channels=1, spatial_axes="zyx", shape=(1, 1, 1),
+              voxel_nm=(8.0, 8.0, 8.0), labels=tuple(labels))
+        for n, labels in stores])
+
+
+CENSUS = _census(
+    ("liconn-dg/crop-001", ["manual_gt-cell-final", "manual_gt-cell-snap_07072026"]),
+    ("em-fish/crop-001", ["proofread-cell-seg"]),
+    ("em-fly/crop-001", ["auto_pred-cell-model", "proofread-cell-v1"]),
+    ("em-fly/crop-002", ["auto_pred-cell-model"]),
+    ("em-odd/crop-001", ["output"]),
+    ("exm-fly10/crop-001", ["manual_gt-cell-a", "manual_gt-cell-b"]),
+    ("em-mito/crop-001", ["public_gt-mitochondria-v6"]),
+)
+
+
+def test_the_earliest_matching_pattern_decides_and_only_ground_truth_is_matched(tmp_path):
+    r = load(_recipe(tmp_path, LABELED + "labels: ['*-cell-final', '*-cell-*']\n"
+                     "rejected:\n  - {what: fly10, why: two annotators, specimens: [exm-fly10]}\n"))
+    sel = select_by_labels(r, CENSUS)
+    assert [(v.store, v.label, v.pattern) for v in sel.volumes] == [
+        ("liconn-dg/crop-001", "manual_gt-cell-final", "*-cell-final"),
+        ("em-fish/crop-001", "proofread-cell-seg", "*-cell-*"),
+        ("em-fly/crop-001", "proofread-cell-v1", "*-cell-*"),       # auto_pred ignored
+    ]
+    assert all(v.name == v.store and not v.is_subbox for v in sel.volumes)
+    assert sel.rejected == ["exm-fly10/crop-001"] and sel.problems == []
+
+
+def test_two_matches_under_the_deciding_pattern_stop_the_build(tmp_path):
+    sel = select_by_labels(load(_recipe(tmp_path, LABELED + "labels: ['*-cell-*']\n")), CENSUS)
+    assert len(sel.problems) == 1
+    assert "liconn-dg/crop-001" in sel.problems[0] and "exm-fly10/crop-001" in sel.problems[0]
+
+
+def test_a_pattern_matching_no_ground_truth_is_a_problem(tmp_path):
+    """A typo, or a pattern for model output: the census is pinned, so it can never match."""
+    r = load(_recipe(tmp_path, LABELED + "labels: ['*-cell-final', '*-cell-model', 'output']\n"))
+    assert select_by_labels(r, CENSUS).problems == [
+        "labels: '*-cell-model' matches no ground-truth label group in census-test",
+        "labels: 'output' matches no ground-truth label group in census-test"]
+
+
+def test_listed_stores_keep_their_entry_and_quarantine_is_respected(tmp_path):
+    """A listed store is never pattern-matched, even when its specimen is rejected: the listing is
+    the explicit choice. Quarantine applies to what the patterns select."""
+    from lmd.corpus import Quarantined
+    r = load(_recipe(tmp_path, LABELED
+                     + "volumes:\n  - {store: exm-fly10/crop-001, name: fly10, label: manual_gt-cell-a}\n"
+                     + "labels: ['*-cell-final', '*-cell-seg', '*-cell-v1']\n"
+                     + "rejected:\n  - {what: fly10, why: listed instead, specimens: [exm-fly10]}\n"))
+    q = [Quarantined(match="em-fly/*", reason="mid-ingest", since="2026-09-28", ask="x")]
+    sel = select_by_labels(r, CENSUS, q)
+    assert [v.store for v in sel.volumes] == ["liconn-dg/crop-001", "em-fish/crop-001"]
+    assert sel.quarantined == ["em-fly/crop-001"] and sel.rejected == [] and sel.problems == []
+    assert [v.name for v in r.volumes] == ["fly10"]
+
+
+def test_a_listed_name_that_clashes_with_a_selected_store_is_a_problem(tmp_path):
+    r = load(_recipe(tmp_path, LABELED
+                     + "volumes:\n  - {store: liconn-dg/crop-001, name: em-fish/crop-001, "
+                       "label: manual_gt-cell-final}\n"
+                     + "labels: ['*-cell-seg']\n"))
+    assert "em-fish/crop-001" in select_by_labels(r, CENSUS).problems[0]
+
+
+def test_fit_patch_is_a_strict_boolean_gate(tmp_path):
+    base = LABELED.replace("  budget_gvox: 25\n", "  budget_gvox: 25\n  fit_patch: {}\n") + "labels: ['*-cell-*']\n"
+    assert load(_recipe(tmp_path, base.format("true"))).gates.fit_patch is True
+    assert load(_recipe(tmp_path, LABELED + "labels: ['*-cell-*']\n")).gates.fit_patch is False
+    with pytest.raises(RecipeError, match="fit_patch"):
+        load(_recipe(tmp_path, base.format("yes please")))

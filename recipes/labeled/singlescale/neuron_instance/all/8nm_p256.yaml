@@ -1,0 +1,48 @@
+kind: labeled
+title: neuron instance segmentation — all ground truth — 8 nm
+corpus: census-20260928
+
+ladder_nm: [8]
+patch: 256
+
+gates:
+  min_gt_density: 0.30          # dense segmentations only
+  min_distinct_labels: 5        # drops stores whose ids miao collapses to one (float32 labels)
+  budget_gvox: 100000           # effectively none: this is a training set
+  fit_patch: true               # size filter: drop a volume that cannot hold a 256^3 patch at 8 nm
+
+# Per store, the earliest pattern that matches one of its ground-truth label groups decides.
+labels:
+  - "*-cell-final"              # LICONN mouse: final, not the 12 dated snapshots
+  - "*-cell-agglom-dense-*"     # ExPID82: the dense agglomeration
+  - "proofread-cell-agglom"     # Jiefu cerebellum: not cellshape-v20260528
+  - "*-cell-snap_09182026"      # FlyID49 40XW005 / 40XW006: the newest snapshot ...
+  - "*-cell-snap_09142026"      # ... mirrorscope-central has no 09-18 one
+  - "*-cell-*"                  # every other store with one cell label
+# AxonEM (`*-neurite-*`) is left out on purpose: it labels axons only, so dendrites and glia
+# would be trained as background.
+
+rejected:
+  - what: FlyLICONN FlyID10 (1 store)
+    why: >
+      Four annotators' sparse tracings of one volume (BY_production_1, CM_FlyLICONN,
+      Tiffany_Green, combined), 2-13% dense: not a dense segmentation.
+    specimens: [exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002]
+  - what: RubinLab lobeTm1 (1 store)
+    why: >
+      Two annotators' assessments of one volume, 4-5 instances each, made to measure
+      inter-annotator variability.
+    specimens: [exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2]
+  - what: Betzig light-microscopy zebrafish time series (3 stores)
+    why: They have a time axis (two of them also two channels), which miao cannot load.
+    specimens:
+      - lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain
+      - lm-zebrafish-Betzig-mosaic-example_annotations_Thayer
+  - what: Hydra, em-hydra-zhang2025 (3 crops)
+    why: Its cell labels are not only neurons.
+    specimens: [em-hydra-zhang2025]
+
+notes: >
+  Every cell / neuron instance label in the corpus, chosen by label name rather than listed:
+  a training set, not an eval. size_weighting_exponent is unset, so miao draws every volume
+  equally often and the 198 small cns-mito-gt-v6 crops dominate the draws.

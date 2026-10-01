@@ -40,6 +40,162 @@ em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel
 em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001:
   normalize_max: 551
   normalize_min: -1473
+em-mouse-PyTC-synapsenet-hippocampus/crop-001_az-test-chemfix-20171006_05_MS:
+  normalize_max: 84
+  normalize_min: -79
+em-mouse-PyTC-synapsenet-hippocampus/crop-002_ves-test-chemfix-tomogram-004:
+  normalize_max: 83
+  normalize_min: -79
+em-mouse-PyTC-synapsenet-hippocampus/crop-003_az-train-chemfix-20171006_03_MS:
+  normalize_max: 82
+  normalize_min: -78
+em-mouse-PyTC-synapsenet-hippocampus/crop-004_az-train-chemfix-20171006_2_2_MS:
+  normalize_max: 94
+  normalize_min: -75
+em-mouse-PyTC-synapsenet-hippocampus/crop-005_az-train-chemfix-20171006_2_3_MS:
+  normalize_max: 98
+  normalize_min: -77
+em-mouse-PyTC-synapsenet-hippocampus/crop-006_az-train-chemfix-20171006_3_2_MS:
+  normalize_max: 90
+  normalize_min: -75
+em-mouse-PyTC-synapsenet-hippocampus/crop-007_az-train-chemfix-20171013_01_MS:
+  normalize_max: 71
+  normalize_min: -83
+em-mouse-PyTC-synapsenet-hippocampus/crop-008_az-train-chemfix-20171013_1.2_MS:
+  normalize_max: 89
+  normalize_min: -98
+em-mouse-PyTC-synapsenet-hippocampus/crop-009_az-train-chemfix-20171113_01_MS:
+  normalize_max: 70
+  normalize_min: -88
+em-mouse-PyTC-synapsenet-hippocampus/crop-010_az-train-chemfix-20171113_02_MS:
+  normalize_max: 80
+  normalize_min: -87
+em-mouse-PyTC-synapsenet-hippocampus/crop-011_az-train-chemfix-20171113_05_MS:
+  normalize_max: 91
+  normalize_min: -82
+em-mouse-PyTC-synapsenet-hippocampus/crop-012_az-train-chemfix-20171113_06_MS:
+  normalize_max: 92
+  normalize_min: -84
+em-mouse-PyTC-synapsenet-hippocampus/crop-013_az-train-chemfix-20171113_07_MS:
+  normalize_max: 76
+  normalize_min: -86
+em-mouse-PyTC-synapsenet-hippocampus/crop-014_az-train-chemfix-20171113_3.2_MS:
+  normalize_max: 95
+  normalize_min: -84
+em-mouse-PyTC-synapsenet-hippocampus/crop-015_az-train-chemfix-20180305_02_MS:
+  normalize_max: 90
+  normalize_min: -89
+em-mouse-PyTC-synapsenet-hippocampus/crop-016_az-train-chemfix-20180305_03_MS:
+  normalize_max: 83
+  normalize_min: -85
+em-mouse-PyTC-synapsenet-hippocampus/crop-017_az-train-chemfix-20180305_05_MS:
+  normalize_max: 62
+  normalize_min: -91
+em-mouse-PyTC-synapsenet-hippocampus/crop-018_az-train-chemfix-20180305_06_MS:
+  normalize_max: 85
+  normalize_min: -86
+em-mouse-PyTC-synapsenet-hippocampus/crop-019_az-train-chemfix-20180305_07_MS:
+  normalize_max: 84
+  normalize_min: -90
+em-mouse-PyTC-synapsenet-hippocampus/crop-020_az-train-chemfix-20180305_10_MS:
+  normalize_max: 77
+  normalize_min: -88
+em-mouse-PyTC-synapsenet-hippocampus/crop-021_az-train-tem-20190524_09204_F4_SC_01_SP:
+  normalize_max: 953
+  normalize_min: 476
+em-mouse-PyTC-synapsenet-hippocampus/crop-022_az-train-tem-20190524_09204_F4_SC_02_SP:
+  normalize_max: 958
+  normalize_min: 449
+em-mouse-PyTC-synapsenet-hippocampus/crop-023_az-train-tem-20190524_09204_F4_SC_03_SP:
+  normalize_max: 966
+  normalize_min: 505
+em-mouse-PyTC-synapsenet-hippocampus/crop-024_az-train-tem-20190524_09204_F4_SC_04_SP:
+  normalize_max: 1008
+  normalize_min: 467
+em-mouse-PyTC-synapsenet-hippocampus/crop-025_az-train-tem-20190524_09204_F4_SC_05_SP:
+  normalize_max: 937
+  normalize_min: 467
+em-mouse-PyTC-synapsenet-hippocampus/crop-026_az-train-tem-20190524_09204_F4_SC_06_SP:
+  normalize_max: 938
+  normalize_min: 503
+em-mouse-PyTC-synapsenet-hippocampus/crop-027_ves-train-chemfix-tomogram-002:
+  normalize_max: 82
+  normalize_min: -78
+em-mouse-PyTC-synapsenet-hippocampus/crop-028_ves-train-chemfix-tomogram-005:
+  normalize_max: 94
+  normalize_min: -78
+em-mouse-PyTC-synapsenet-hippocampus/crop-029_ves-train-chemfix-tomogram-006:
+  normalize_max: 97
+  normalize_min: -82
+em-mouse-PyTC-synapsenet-hippocampus/crop-030_ves-train-chemfix-tomogram-007:
+  normalize_max: 92
+  normalize_min: -78
+em-mouse-PyTC-synapsenet-hippocampus/crop-031_ves-train-chemfix-tomogram-008:
+  normalize_max: 72
+  normalize_min: -87
+em-mouse-PyTC-synapsenet-hippocampus/crop-032_ves-train-chemfix-tomogram-011:
+  normalize_max: 89
+  normalize_min: -101
+em-mouse-PyTC-synapsenet-hippocampus/crop-033_ves-train-chemfix-tomogram-016:
+  normalize_max: 70
+  normalize_min: -88
+em-mouse-PyTC-synapsenet-hippocampus/crop-034_ves-train-chemfix-tomogram-019:
+  normalize_max: 83
+  normalize_min: -85
+em-mouse-PyTC-synapsenet-hippocampus/crop-035_ves-train-chemfix-tomogram-020:
+  normalize_max: 91
+  normalize_min: -83
+em-mouse-PyTC-synapsenet-hippocampus/crop-036_ves-train-chemfix-tomogram-023:
+  normalize_max: 95
+  normalize_min: -84
+em-mouse-PyTC-synapsenet-hippocampus/crop-037_ves-train-chemfix-tomogram-024:
+  normalize_max: 77
+  normalize_min: -92
+em-mouse-PyTC-synapsenet-hippocampus/crop-038_ves-train-chemfix-tomogram-025:
+  normalize_max: 94
+  normalize_min: -88
+em-mouse-PyTC-synapsenet-hippocampus/crop-039_ves-train-chemfix-tomogram-026:
+  normalize_max: 83
+  normalize_min: -87
+em-mouse-PyTC-synapsenet-hippocampus/crop-040_ves-train-chemfix-tomogram-027:
+  normalize_max: 86
+  normalize_min: -89
+em-mouse-PyTC-synapsenet-hippocampus/crop-041_ves-train-chemfix-tomogram-028:
+  normalize_max: 62
+  normalize_min: -86
+em-mouse-PyTC-synapsenet-hippocampus/crop-042_ves-train-chemfix-tomogram-029:
+  normalize_max: 87
+  normalize_min: -81
+em-mouse-PyTC-synapsenet-hippocampus/crop-043_ves-train-chemfix-tomogram-030:
+  normalize_max: 85
+  normalize_min: -88
+em-mouse-PyTC-synapsenet-hippocampus/crop-044_ves-train-chemfix-tomogram-031:
+  normalize_max: 83
+  normalize_min: -85
+em-mouse-PyTC-synapsenet-hippocampus/crop-045_ves-train-chemfix-tomogram-032:
+  normalize_max: 82
+  normalize_min: -85
+em-mouse-PyTC-synapsenet-hippocampus/crop-046_ves-train-chemfix-tomogram-033:
+  normalize_max: 78
+  normalize_min: -87
+em-mouse-PyTC-synapsenet-hippocampus/crop-047_ves-train-tem-tomogram-000:
+  normalize_max: 127
+  normalize_min: -128
+em-mouse-PyTC-synapsenet-hippocampus/crop-048_ves-train-tem-tomogram-001:
+  normalize_max: 127
+  normalize_min: -128
+em-mouse-PyTC-synapsenet-hippocampus/crop-049_ves-train-tem-tomogram-002:
+  normalize_max: 127
+  normalize_min: -128
+em-mouse-PyTC-synapsenet-hippocampus/crop-050_ves-train-tem-tomogram-003:
+  normalize_max: 127
+  normalize_min: -128
+exm-danionella-tavakolischulze-DID15/crop-001_3hr_40XW001:
+  normalize_max: 1351
+  normalize_min: 258
+exm-danionella-tavakolischulze-DID15/crop-002_micro_3hr_40XW:
+  normalize_max: 1454
+  normalize_min: 265
 exm-drosophila-flyliconn-ExPID06B-Brain2-PFA-AA-epox/crop-001_fullvol:
   normalize_max: 478
   normalize_min: 123
@@ -970,6 +1126,9 @@ exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol:
 exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001:
   normalize_max: 1130
   normalize_min: 301
+exm-mouse-liconn-ExPID108-cortex-spinningdisk/crop-001_CortexL3_32x_40XW003:
+  normalize_max: 659
+  normalize_min: 142
 exm-mouse-liconn-ExPID71-synapse-20260407_GFAP_CnX43_Pan/crop-001_40XW001:
   normalize_max: 515
   normalize_min: 87
@@ -985,6 +1144,42 @@ exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-002_40XW009:
 exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-003_40XW010:
   normalize_max: 385
   normalize_min: 90
+exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-001_S1_18x:
+  normalize_max: 1012
+  normalize_min: 208
+exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-002_S2_22x:
+  normalize_max: 1568
+  normalize_min: 260
+exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-003_S3_28x:
+  normalize_max: 1719
+  normalize_min: 221
+exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-004_S4_32x:
+  normalize_max: 1308
+  normalize_min: 199
+exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-001_S1_18x_40XW002:
+  normalize_max: 551
+  normalize_min: 142
+exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-002_S3_28x_40XW:
+  normalize_max: 410
+  normalize_min: 115
+exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-003_S4_32x_40XW003:
+  normalize_max: 893
+  normalize_min: 192
+exm-mouse-liconn-ExPID99-cerebellum-mirrorscope/crop-001_BIS_32x:
+  normalize_max: 1277
+  normalize_min: 199
+exm-mouse-liconn-ExPID99-cerebellum-spinningdisk/crop-001_BIS0.03_32x_Cerebellum_40XW001:
+  normalize_max: 798
+  normalize_min: 170
+exm-mouse-liconn-ExPID99-cerebellum-spinningdisk/crop-002_BIS0.06_18x_Cerebellum_40XW002:
+  normalize_max: 1785
+  normalize_min: 437
+exm-mouse-liconn-RID16-retina-spinningdisk/crop-001_RID16_18x:
+  normalize_max: 1801
+  normalize_min: 508
+exm-mouse-liconn-RID19-retina-spinningdisk/crop-001_RID19_32x:
+  normalize_max: 8211
+  normalize_min: 174
 exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001:
   normalize_max: 584
   normalize_min: 172
@@ -1306,3 +1501,6 @@ lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-0
 lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-009_000x_002y_002z_288t_2c:
   normalize_max: 1673
   normalize_min: 0
+lm-zebrafish-Betzig-mosaic-example_annotations_Thayer/crop-001_dsr_timeseries_48t_1c:
+  normalize_max: 16923
+  normalize_min: 715

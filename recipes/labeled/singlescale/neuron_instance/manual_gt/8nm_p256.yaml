@@ -1,0 +1,43 @@
+kind: labeled
+title: neuron instance segmentation — manual_gt labels only — 8 nm
+corpus: census-20260928
+
+ladder_nm: [8]
+patch: 256
+
+gates:
+  min_gt_density: 0.30          # dense segmentations only
+  min_distinct_labels: 5        # drops stores whose ids miao collapses to one (float32 labels)
+  budget_gvox: 100000           # effectively none: this is a training set
+  fit_patch: true               # size filter: drop a volume that cannot hold a 256^3 patch at 8 nm
+
+# Only manual_gt labels: every pattern starts with it. Per store, the earliest pattern that matches
+# one of its ground-truth label groups decides.
+labels:
+  - "manual_gt-cell-final"            # LICONN mouse: final, not the 12 dated snapshots
+  - "manual_gt-cell-snap_09182026"    # FlyID49 40XW005 / 40XW006: the newest snapshot ...
+  - "manual_gt-cell-snap_09142026"    # ... mirrorscope-central has no 09-18 one
+  - "manual_gt-cell-*"                # every other store with one manual_gt cell label (ExPID82 JJ)
+
+rejected:
+  - what: FlyLICONN FlyID10 (1 store)
+    why: >
+      Four annotators' sparse tracings of one volume (BY_production_1, CM_FlyLICONN,
+      Tiffany_Green, combined), 2-13% dense: not a dense segmentation.
+    specimens: [exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002]
+  - what: RubinLab lobeTm1 (1 store)
+    why: >
+      Two annotators' assessments of one volume, 4-5 instances each, made to measure
+      inter-annotator variability.
+    specimens: [exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2]
+  - what: Betzig light-microscopy zebrafish time series (3 stores)
+    why: They have a time axis (two of them also two channels), which miao cannot load.
+    specimens:
+      - lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain
+      - lm-zebrafish-Betzig-mosaic-example_annotations_Thayer
+
+notes: >
+  Every manual_gt cell / neuron instance label in the corpus -- the labels the team treats as the
+  highest quality -- chosen by label name: a training set, not an eval. All are expansion
+  microscopy. LICONN hippocampus and ExPID82 are also lmd_ssl_v1 test volumes (the JJ crop is a
+  different region of ExPID82 than the one scored); `overlap.py` shows exactly what is shared.

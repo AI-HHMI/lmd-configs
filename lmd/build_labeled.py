@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Turn a labeled recipe into a miao config.
 
-A labeled recipe *enumerates* its volumes rather than selecting them. Enumeration is not what
-holds the set fixed -- `corpus:` pins a dated census for unlabeled and labeled recipes alike, and
-neither kind changes until somebody edits a committed input. A set that moved under you would
-invalidate every comparison against every previously scored model, and that is as true of a
-training set as of an eval set.
+A labeled recipe lists volumes by hand under `volumes:`, selects them by label name under
+`labels:`, or both (see `lmd.recipe.select_by_labels`). Neither is what holds the set fixed --
+`corpus:` pins a dated census for unlabeled and labeled recipes alike, and no config changes
+until somebody edits a committed input. A set that moved under you would invalidate every
+comparison against every previously scored model, and that is as true of a training set as of an
+eval set.
 
-Enumeration is here for a different reason: an eval set is a curated judgement about which
-annotated volumes are worth scoring, and no rule expresses it. An unlabeled set is defined by a
-property, so it is selected by rule instead.
+Listing is for a curated judgement no rule expresses, such as which annotated volumes an eval set
+is worth scoring. Label patterns are for a set defined by the kind of label, such as every
+mitochondria mask in the corpus; the earliest matching pattern picks among a store's labels.
 
-Enumerated does not mean unchecked. Every named volume still has to clear four gates, and each
-one exists because a plausible-looking candidate failed it:
+Either way a volume is not taken on trust. Every one has to be measured, and then clear four
+gates, each of which exists because a plausible-looking candidate failed it:
 
   measured region   several volumes annotate an offset sub-box. LICONN DG and hippocampus have
                     0.0% GT foreground in their own central 256^3 block, so a config naming
@@ -39,8 +40,9 @@ import yaml
 
 from . import header as hdr
 from .corpus import Census, load_quarantine, load_windows
-from .gt import key as gt_key
+from .gt import key as gt_key, label_array_box
 from .probe import fit_ladder, miao_version, probe
+from .recipe import select_by_labels
 
 REPO = Path(__file__).resolve().parents[1]
 BUILDER = Path(__file__).resolve()
@@ -109,9 +111,31 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     quarantine = load_quarantine()
     by_name = census.by_name()
     globals_ = recipe.globals()
+    # size_weighting_exponent is a sampling knob that must not perturb a construction probe.
+    probe_globals = {k: v for k, v in globals_.items() if k != "size_weighting_exponent"}
     gates = recipe.gates
     n_rungs = len(recipe.ladder_nm)
     limit = float(max(recipe.ladder_nm))
+
+    # Listed volumes first, in recipe order, then the ones the label patterns select, in census
+    # order. A recipe whose patterns cannot be resolved against its census does not build.
+    sel = select_by_labels(recipe, census, quarantine)
+    if sel.problems:
+        raise SystemExit(f"the labels: patterns of {recipe.path.name} cannot be resolved against "
+                         f"{census.name}:\n" + "\n".join(f"    {p}" for p in sel.problems))
+    volumes = list(recipe.volumes) + sel.volumes
+
+    # Every volume must be measured before anything is built. An unmeasured one used to be skipped
+    # with exit 0, which let a config silently lose volumes -- and a label pattern can select
+    # hundreds of volumes that nothing has measured yet.
+    unmeasured = [gt_key(v.store, v.label) for v in volumes
+                  if gt_key(v.store, v.label) not in (subboxes if v.is_subbox else regions)]
+    if unmeasured:
+        shown = "\n".join(f"    {k}" for k in unmeasured[:10])
+        more = f"\n    ... and {len(unmeasured) - 10} more" if len(unmeasured) > 10 else ""
+        raise SystemExit(f"{len(unmeasured)} volume(s) of {recipe.path.name} are not measured "
+                         f"yet:\n{shown}{more}\n\nMeasure them first; only what is missing is "
+                         "measured:\n    bsub -P miaai -n 4 -o measure.log 'jobs/measure.sh --gt'")
 
     kept: list[dict] = []
     skipped: list[tuple[str, str]] = []
@@ -119,15 +143,9 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     notes: dict[str, tuple] = {}
     total_g = 0.0
 
-    for i, ev in enumerate(recipe.volumes, 1):
-        print(f"  [{i}/{len(recipe.volumes)}] {ev.name}", flush=True)
-        table = subboxes if ev.is_subbox else regions
-        which = "subboxes" if ev.is_subbox else "regions"
-        rec = table.get(gt_key(ev.store, ev.label))
-        if rec is None:
-            skipped.append((ev.name, f"not measured yet — no entry in corpus/gt_{which}.json. "
-                                     f"Run: python measure.py --gt"))
-            continue
+    for i, ev in enumerate(volumes, 1):
+        print(f"  [{i}/{len(volumes)}] {ev.name}", flush=True)
+        rec = (subboxes if ev.is_subbox else regions)[gt_key(ev.store, ev.label)]
         store = by_name.get(ev.store)
         if store is None:
             skipped.append((ev.name, f"{ev.store!r} is not in census {census.name}"))
@@ -136,20 +154,28 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         if q is not None:
             skipped.append((ev.name, f"quarantined by {q.match!r} since {q.since} (ask {q.ask})"))
             continue
-        if rec["gvox"] < gates.min_region_gvox:
-            skipped.append((ev.name, f"annotated region is only {rec['gvox']:.3f} G level-0 "
+        # The region: the measured non-zero extent, or -- when the recipe says its labels
+        # annotate their whole array -- that array, with the density recomputed over it.
+        bbox, fg, region_g = rec["bbox_xyz"], float(rec["fg"]), float(rec["gvox"])
+        if recipe.box == "label_array" and not ev.is_subbox:
+            bbox = label_array_box(ev.store, ev.label)
+            array_g = float(np.prod([hi - lo for lo, hi in bbox])) / 1e9
+            fg = fg * region_g / array_g if array_g > 0 else 0.0
+            region_g = array_g
+        if region_g < gates.min_region_gvox:
+            skipped.append((ev.name, f"annotated region is only {region_g:.3f} G level-0 "
                                      f"voxels (gate {gates.min_region_gvox:g} G)"))
             continue
-        if rec["fg"] < gates.min_gt_density:
-            skipped.append((ev.name, f"GT only {100 * rec['fg']:.1f}% dense inside the region "
+        if fg < gates.min_gt_density:
+            skipped.append((ev.name, f"GT only {100 * fg:.1f}% dense inside the region "
                                      f"(gate {100 * gates.min_gt_density:.0f}%)"))
             continue
         # Budget is checked before the ladder is known, so this bounds the emitted size using
         # the recipe's own ladder. A volume whose ladder is later shifted finer gets a smaller
         # floor and so a smaller box, never a larger one, which keeps this an upper bound.
-        emitted_g = (rec["gvox"] if recipe.crop_regions_to is None else
+        emitted_g = (region_g if recipe.crop_regions_to is None else
                      float(np.prod([hi - lo for lo, hi in crop_bbox(
-                         rec["bbox_xyz"], recipe.crop_regions_to,
+                         bbox, recipe.crop_regions_to,
                          crop_floor(store, recipe.patch, limit, recipe.search_margin))])) / 1e9)
         if total_g + emitted_g > gates.budget_gvox:
             skipped.append((ev.name, f"{emitted_g:.1f} G voxels would exceed the "
@@ -159,7 +185,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         vol = store.stub()
         vol["name"] = ev.name                       # short, stable name; miao keys on it
         vol["label_key"] = f"labels/{rec['label']}"
-        vol["bounding_box"] = rec["bbox_xyz"]
+        vol["bounding_box"] = bbox
         if ev.store in windows:
             vol.update(windows[ev.store])
 
@@ -169,9 +195,16 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         # leaves 2048 nm, under the 2560 nm a 256 patch needs at 8 nm, and the search rescues it
         # onto a 6.4 nm ladder. A cropped eval exists to reproduce the ranking of the full one,
         # so it must not resample volumes the full one does not.
-        res = probe(vol, globals_)
+        res = probe(vol, probe_globals)
+        if not res.ok and gates.fit_patch:
+            dims = "x".join(str(hi - lo) for lo, hi in bbox)
+            skipped.append((ev.name, f"its {dims} box cannot hold a {recipe.patch}^3 patch at "
+                                     f"{'/'.join(f'{r:g}' for r in recipe.ladder_nm)} nm (fit_patch "
+                                     f"drops it rather than moving it to a finer ladder): "
+                                     f"{res.error}"))
+            continue
         if not res.ok:
-            ladder, res = fit_ladder(vol, globals_, n_rungs, limit,
+            ladder, res = fit_ladder(vol, probe_globals, n_rungs, limit,
                                      margin=recipe.search_margin)
             if ladder is None:
                 skipped.append((ev.name, res.error))
@@ -179,7 +212,6 @@ def build(recipe, census: Census) -> tuple[str, dict]:
             vol["resolutions"] = ladder
             overridden.append((ev.name, [r[0] for r in ladder]))
 
-        bbox = rec["bbox_xyz"]
         if recipe.crop_regions_to is not None:
             settled = vol.get("resolutions") or recipe.resolutions()
             floor = crop_floor(store, recipe.patch, float(max(settled[-1])),
@@ -190,7 +222,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
 
         # Patches are drawn once, on the settled ladder: this is the expensive read, and the
         # delivered-id count is only meaningful for the ladder actually emitted.
-        res = probe(vol, globals_, patch_probes=gates.patch_probes)
+        res = probe(vol, probe_globals, patch_probes=gates.patch_probes)
         if not res.ok:
             skipped.append((ev.name, res.error))
             continue
@@ -206,22 +238,46 @@ def build(recipe, census: Census) -> tuple[str, dict]:
                             f"from the store; see lmd/probe.py"))
             continue
 
-        notes[ev.name] = (ev.note, float(rec["fg"]), int(rec["instances"]), gvox, res.delivered)
+        notes[ev.name] = (ev.note, fg, int(rec["instances"]), gvox, res.delivered)
         kept.append(vol)
         total_g += gvox
 
-    text = _emit(recipe, census, kept, skipped, overridden, notes, total_g)
+    text = _emit(recipe, census, kept, skipped, overridden, notes, total_g, sel)
     return text, {"kept": len(kept), "skipped": skipped, "gvox": total_g,
                   "overridden": len(overridden)}
 
 
-def _emit(recipe, census, kept, skipped, overridden, notes, total_g) -> str:
+def _emit(recipe, census, kept, skipped, overridden, notes, total_g, sel) -> str:
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
                            extra_inputs=[REGIONS, SUBBOXES, REPO / "corpus" / "windows.yaml"])
     lines += [
         "#",
         f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, "
         f"{len(overridden)} with a ladder override.",]
+    if recipe.labels:
+        by_pattern = {p: sum(1 for v in sel.volumes if v.pattern == p) for p in recipe.labels}
+        lines += [
+            "#",
+            f"# {len(sel.volumes)} volume(s) selected by label pattern"
+            + (f", after the {len(recipe.volumes)} listed in the recipe." if recipe.volumes
+               else "."),
+            "# Per store, the earliest pattern that matches one of its ground-truth label groups",
+            "# (public_gt / manual_gt / proofread; never auto_pred) decides which label is used:",
+        ]
+        lines += [f"#   {n:4d}  {p}" for p, n in by_pattern.items()]
+        if sel.rejected or sel.quarantined:
+            lines.append(f"# Matched but left out: {len(sel.rejected)} in rejected specimens, "
+                         f"{len(sel.quarantined)} quarantined"
+                         + (f" ({', '.join(sel.quarantined[:3])}"
+                            + (" ..." if len(sel.quarantined) > 3 else "") + ")"
+                            if sel.quarantined else "") + ".")
+    if recipe.size_weighting_exponent is not None:
+        lines += ["#", f"# size_weighting_exponent {recipe.size_weighting_exponent:g}: a volume is "
+                       "drawn with probability proportional to its reachable size to this power."]
+    if recipe.gates.fit_patch:
+        lines += ["#", f"# Size filter (gates.fit_patch): every volume holds a {recipe.patch}^3 patch "
+                       "on the recipe's own ladder; one that cannot",
+                  "# is excluded below rather than moved onto a finer ladder."]
     if recipe.crop_regions_to is not None:
         lines += [
             "#",
@@ -243,13 +299,26 @@ def _emit(recipe, census, kept, skipped, overridden, notes, total_g) -> str:
             "# from patches drawn inside the cropped box, so it describes what is actually scored.",
             "# " + "=" * 74,
         ]
+    if recipe.box == "label_array":
+        lines += [
+            "#",
+            "# Every whole-region entry carries a `bounding_box` covering its WHOLE LABEL ARRAY, in",
+            "# image level-0 voxels, xyz order (`box: label_array`): these labels annotate all of",
+            "# their array, so a zero is annotated background, and the non-zero extent would trim",
+            "# labelled background and shrink small crops below the patch. The GT density listed",
+            "# below is over that array.",
+            "#",
+        ]
+    else:
+        lines += [
+            "#",
+            "# Every entry carries a `bounding_box`: the MEASURED non-zero extent of the label, in",
+            "# image level-0 voxels, xyz order. It is not a crop for speed. Several volumes annotate",
+            "# an offset sub-box, and two have 0.0% GT foreground in their own central block — drop",
+            "# the box and the eval scores unannotated space as background.",
+            "#",
+        ]
     lines += [
-        "#",
-        "# Every entry carries a `bounding_box`: the MEASURED non-zero extent of the label, in",
-        "# image level-0 voxels, xyz order. It is not a crop for speed. Several volumes annotate",
-        "# an offset sub-box, and two have 0.0% GT foreground in their own central block — drop",
-        "# the box and the eval scores unannotated space as background.",
-        "#",
         "# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared",
         "# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger",
         "# physical extent and are context, not targets. nERL is not comparable across extents.",
@@ -270,7 +339,7 @@ def _emit(recipe, census, kept, skipped, overridden, notes, total_g) -> str:
             lines.append(f"#     ladder shifted to {lad} nm — its bounding box cannot hold the "
                          f"default coarsest rung")
     if skipped:
-        lines += ["#", "# Named in the recipe but excluded by a gate:"]
+        lines += ["#", "# Considered but excluded by a gate:"]
         for n, why in skipped:
             lines.append(f"#   {n:28s} {why[:88]}")
             for ln in hdr.wrap(why[88:], 88):

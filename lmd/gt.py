@@ -10,7 +10,7 @@ scripts rebuilt the file from whatever their run produced, so a candidate that r
 silently absent afterwards -- and the builder then reported "no measurement in gt_regions.json"
 rather than the error that actually happened.
 
-Two coordinate traps, both of which a first version got wrong:
+Four coordinate traps, each of which a version of this file got wrong:
 
   1. The ratio between a label pyramid level and image level 0 must come from the SHAPES, not
      from the OME `scale` transforms. Some label groups carry a scale on their level 0 that
@@ -18,6 +18,15 @@ Two coordinate traps, both of which a first version got wrong:
      small.
   2. A label's axis order is not the config's. Several stores are `zyx` while the config asks
      for `lcxyz`, so the box has to be permuted to xyz on the way out, not just relabelled.
+  3. The outer multiscales transform applies to translations as well as scales. ExM stores keep
+     their expansion factor there, so reading a translation without it placed ExM boxes 16-32x
+     the pyramid's half-voxel offset away (FlyID49: ~110 voxels; found 2026-09-23).
+  4. The IMAGE has an origin too. A store that is a crop of a larger volume records its offset
+     in the level 0 of both its image and its labels -- the cns-mito-gt-v6 crops sit ~70-300 um
+     into the male CNS -- so a label position must be taken relative to the image's, or the box
+     starts thousands of voxels outside the store (156 of those 198 crops; found 2026-09-28).
+     Coarser levels are no help: the same crops write the absolute offset on level 0 but only
+     the half-voxel pyramid offset on level 1 and up, so only level-0 transforms locate a label.
 
 MEMORY. An earlier version called np.nonzero() on a ~1.07e9-voxel label array and was killed at
 73.3 GB. `nonzero` costs ndim x 8 bytes x n_nonzero and `unique` sorts a full copy, so both are
@@ -28,12 +37,14 @@ instances are a bounded set union over blocks. Submit this as a job regardless.
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import zarr
 
-from .corpus import DATA, REPO
+from .corpus import DATA, REPO, load_census, load_quarantine
+from .recipe import select_by_labels
 
 REGIONS = REPO / "corpus" / "gt_regions.json"
 SUBBOXES = REPO / "corpus" / "gt_subboxes.json"
@@ -87,37 +98,153 @@ def _spatial(ms) -> list[int]:
     return [i for i, a in enumerate(ms["axes"]) if a.get("type", "space") == "space"]
 
 
-def level_transform(ms, level: int) -> tuple[list[float], list[float] | None]:
-    """(scale, translation) of one pyramid level, spatial axes only, outer transform applied.
+def _spatial_axes(ms) -> str:
+    return "".join(ms["axes"][i]["name"] for i in _spatial(ms))
+
+
+def _spatial_shape(a, ms) -> list[int]:
+    """An array's spatial shape, in the order its multiscales names the spatial axes."""
+    if a.ndim == len(ms["axes"]):
+        return [int(a.shape[i]) for i in _spatial(ms)]
+    return list(squeezed(a.shape))
+
+
+def level_transform(ms, level: int) -> tuple[list[float] | None, list[float] | None]:
+    """(scale, translation) of one pyramid level, spatial axes only, with the outer multiscales
+    transform composed in as OME-NGFF defines it:
+
+        physical = outer_scale * (scale * index + translation) + outer_translation
 
     Translation is what locates an annotated crop inside its volume. CellMap label groups sit at
     offsets of tens of thousands of nm -- thousands of image voxels -- so a measurement that
-    ignores it does not merely lose precision, it reports the wrong tissue.
+    ignores it does not merely lose precision, it reports the wrong tissue. The translation is
+    None when neither the level nor the outer transform declares one.
     """
     idx = _spatial(ms)
+    n = len(ms["axes"])
     ct = ms["datasets"][level].get("coordinateTransformations") or []
     outer = ms.get("coordinateTransformations") or []
-    scale = next((c["scale"] for c in ct if c.get("type") == "scale"), None)
-    trans = next((c["translation"] for c in ct if c.get("type") == "translation"), None)
-    oscale = next((c["scale"] for c in outer if c.get("type") == "scale"), None)
-    if scale and oscale and len(scale) == len(oscale):
-        scale = [a * b for a, b in zip(scale, oscale)]
+
+    def get(transforms, kind):
+        v = next((c[kind] for c in transforms if c.get("type") == kind), None)
+        return list(v) if v is not None and len(v) == n else None
+
+    scale, trans = get(ct, "scale"), get(ct, "translation")
+    oscale = get(outer, "scale") or [1.0] * n
+    otrans = get(outer, "translation")
+    if scale is not None:
+        scale = [s * o for s, o in zip(scale, oscale)]
+    if trans is not None or otrans is not None:
+        trans = [t * o + ot for t, o, ot in zip(trans or [0.0] * n, oscale, otrans or [0.0] * n)]
     return ([scale[i] for i in idx] if scale else None,
             [trans[i] for i in idx] if trans else None)
 
 
+def _image_multiscales(store: Path):
+    """(multiscales, group path) of the IMAGE pyramid, which is the frame bounding_box lives in."""
+    ms = read_group(store)["multiscales"][0]
+    if ms["datasets"][0]["path"].startswith("labels/"):     # clobbered root; real pyramid in raw/
+        return read_group(store / "raw")["multiscales"][0], store / "raw"
+    return ms, store
+
+
 def image_level0_frame(store: Path):
-    """(spatial shape, spatial axis string, spatial scale) of the IMAGE pyramid."""
-    ome = read_group(store)
-    ms = ome["multiscales"][0]
-    prefix = store
-    if ms["datasets"][0]["path"].startswith("labels/"):
-        ome = read_group(store / "raw"); ms = ome["multiscales"][0]; prefix = store / "raw"
+    """(spatial shape, spatial axis string, spatial scale, spatial translation) of the IMAGE's
+    level 0, outer transform composed in."""
+    ms, prefix = _image_multiscales(store)
     a = open_rel(store, prefix, ms["datasets"][0]["path"])
-    axes = "".join(x["name"] for x in ms["axes"])
-    idx = _spatial(ms)
-    scale, _ = level_transform(ms, 0)
-    return squeezed(a.shape), "".join(axes[i] for i in idx), scale
+    scale, trans = level_transform(ms, 0)
+    return _spatial_shape(a, ms), _spatial_axes(ms), scale, trans
+
+
+def label_box_to_image(lo, hi, read_shape, lab0_shape, lab0, img_shape, img0):
+    """Map a box on the label pyramid level that was read into the image's level-0 voxels.
+
+    Every argument is per spatial axis, in the LABEL's axis order. `lo`/`hi` are in the voxels of
+    the level read, whose shape is `read_shape`; `lab0` and `img0` are (scale, translation) of
+    each pyramid's level 0 from `level_transform`. Returns (lo, hi, how), clipped to the image.
+
+    Where the label begins is decided by comparing the two level-0 origins, never by a coarse
+    level's own translation (trap 4):
+
+    * **Shared origin** -- the label array spans the image, which is every label currently in use,
+      offset crops of a larger volume included, since their image and label record the same
+      offset. The ratio comes from the SHAPES (trap 1), exactly as it always has.
+    * **Offset** -- the label is an annotated crop inside the image, as CellMap's per-crop groups
+      are. Its edges go to its own level 0 by the pyramid's shape ratio, then through both level-0
+      transforms to image voxels. Voxel k spans [k - 0.5, k + 0.5] in index units.
+    """
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    read_shape, lab0_shape, img_shape = (np.asarray(x, float) for x in (read_shape, lab0_shape, img_shape))
+    (l_scale, l_trans), (i_scale, i_trans) = lab0, img0
+    l_scale = np.ones_like(lab0_shape) if l_scale is None else np.asarray(l_scale, float)
+    i_scale = np.ones_like(img_shape) if i_scale is None else np.asarray(i_scale, float)
+    l_trans = np.zeros_like(lab0_shape) if l_trans is None else np.asarray(l_trans, float)
+    i_trans = np.zeros_like(img_shape) if i_trans is None else np.asarray(i_trans, float)
+    origin = (l_trans - i_trans) / i_scale                # label level-0 origin, image voxels
+    if np.all(np.abs(origin) < 1.0):
+        ratio = img_shape / read_shape
+        lo0, hi0, how = np.floor(lo * ratio), np.ceil(hi * ratio), "shape-ratio"
+    else:
+        f = lab0_shape / read_shape
+        e_lo, e_hi = lo * f, np.minimum(hi * f, lab0_shape)
+        r = l_scale / i_scale
+        lo0 = np.floor(origin + (e_lo - 0.5) * r + 0.5)
+        hi0 = np.ceil(origin + (e_hi - 0.5) * r + 0.5)
+        how = "translation"
+    lo0 = np.clip(lo0, 0, img_shape).astype(int)
+    hi0 = np.clip(hi0, 0, img_shape).astype(int)
+    return lo0, hi0, how
+
+
+@dataclass(frozen=True)
+class _Frame:
+    """What mapping a label's box into its image needs. `img_shape` and `img0` are in the LABEL's
+    axis order; `image_axes` and `image_shape` are the image's own, for the record."""
+    store: Path
+    grp: Path
+    ms: dict
+    lab_axes: str
+    lab0: tuple
+    img_shape: list
+    img0: tuple
+    image_axes: str
+    image_shape: list
+
+
+def _label_frame(store_name: str, label: str) -> _Frame:
+    store = DATA / f"{store_name}.zarr"
+    img_shape, img_axes, img_scale, img_trans = image_level0_frame(store)
+    grp = store / "labels" / label
+    ms = read_group(grp)["multiscales"][0]
+    lab_axes = _spatial_axes(ms)
+    order = [img_axes.index(c) for c in lab_axes]
+
+    def pick(v):
+        return None if v is None else [v[k] for k in order]
+
+    return _Frame(store=store, grp=grp, ms=ms, lab_axes=lab_axes, lab0=level_transform(ms, 0),
+                  img_shape=[img_shape[k] for k in order], img0=(pick(img_scale), pick(img_trans)),
+                  image_axes=img_axes, image_shape=list(img_shape))
+
+
+def _to_xyz(lo, hi, axes: str) -> list[list[int]]:
+    return [[int(lo[axes.index(c)]), int(hi[axes.index(c)])] for c in "xyz"]
+
+
+def label_array_box(store_name: str, label: str) -> list[list[int]]:
+    """The whole label ARRAY's box in the image's level-0 voxels, xyz order, zeros included.
+
+    Metadata only. For a label that annotates its entire array -- a mitochondria mask, where every
+    zero is annotated background -- this is the annotated region, and the non-zero extent that
+    `measure_whole` records is too small: it trims labelled background and, on small crops, leaves
+    a box that cannot hold the patch. A recipe opts in with `box: label_array`.
+    """
+    f = _label_frame(store_name, label)
+    shape0 = _spatial_shape(open_rel(f.store, f.grp, f.ms["datasets"][0]["path"]), f.ms)
+    lo0, hi0, _ = label_box_to_image([0] * len(shape0), shape0, shape0, shape0, f.lab0,
+                                     f.img_shape, f.img0)
+    return _to_xyz(lo0, hi0, f.lab_axes)
 
 
 def pick_level(store: Path, grp: Path, ds: list) -> int:
@@ -158,56 +285,25 @@ def extent_and_stats(a):
 
 def measure_whole(store_name: str, label: str) -> dict:
     """The label's non-zero extent, as miao's `bounding_box` wants it: [[min, max], ...] in the
-    IMAGE's finest-scale voxels, xyz order.
+    IMAGE's finest-scale voxels, xyz order, with the density and instance count inside it.
 
-    Two ways to map label voxels into the image frame, and which one is correct depends on the
-    store:
-
-    * **Translation present** -- the label is an annotated CROP sitting at an offset inside a
-      much larger volume, as every CellMap `public_gt-all_organelles-cropNNN` group is. Map
-      through physical coordinates: image_voxel = (translation + label_voxel * label_scale) /
-      image_scale. Ignoring the offset places the box at the origin, in the wrong tissue
-      entirely -- CellMap offsets run to ~20,000 nm, thousands of image voxels.
-
-    * **No translation** -- the label spans the whole image, and the ratio comes from the
-      SHAPES rather than the scale transforms. That is deliberate and load-bearing: some label
-      groups here carry a level-0 scale that already equals the level being read, which
-      silently yields ratio 1.0 and a box 2-4x too small. Every currently measured volume takes
-      this path, so it stays the validated default.
+    The box is found on the finest label level small enough to read whole, then mapped into the
+    image by `label_box_to_image`, which handles both a label that spans its image and one that
+    is an annotated crop at an offset inside it.
     """
-    store = DATA / f"{store_name}.zarr"
-    img_shape, img_axes, img_scale = image_level0_frame(store)
-    grp = store / "labels" / label
-    ms = read_group(grp)["multiscales"][0]
-    ds = ms["datasets"]
-    ci = pick_level(store, grp, ds)
-    a = open_rel(store, grp, ds[ci]["path"])
+    f = _label_frame(store_name, label)
+    ds = f.ms["datasets"]
+    ci = pick_level(f.store, f.grp, ds)
+    a = open_rel(f.store, f.grp, ds[ci]["path"])
     lo, hi, fg, ninst = extent_and_stats(a)
-
-    lab_axes = "".join(x["name"] for x in ms["axes"] if x.get("type", "space") == "space")
-    lab_scale, lab_trans = level_transform(ms, ci)
-    img_in_lab_order = np.array([img_shape[img_axes.index(c)] for c in lab_axes], float)
-
-    if lab_trans is not None and any(abs(t) > 1e-9 for t in lab_trans):
-        img_scale_in_lab = np.array([img_scale[img_axes.index(c)] for c in lab_axes], float)
-        t = np.array(lab_trans, float)
-        ls = np.array(lab_scale, float)
-        lo0 = np.floor((t + lo * ls) / img_scale_in_lab).astype(int)
-        hi0 = np.ceil((t + hi * ls) / img_scale_in_lab).astype(int)
-        how = "translation"
-    else:
-        ratio = img_in_lab_order / np.array(squeezed(a.shape), float)
-        lo0 = np.floor(lo * ratio).astype(int)
-        hi0 = np.ceil(hi * ratio).astype(int)
-        how = "shape-ratio"
-
-    lo0 = np.maximum(lo0, 0)
-    hi0 = np.minimum(hi0, img_in_lab_order.astype(int))
-    box_xyz = [[int(lo0[lab_axes.index(c)]), int(hi0[lab_axes.index(c)])] for c in "xyz"]
+    shape0 = _spatial_shape(open_rel(f.store, f.grp, ds[0]["path"]), f.ms)
+    lo0, hi0, how = label_box_to_image(lo, hi, _spatial_shape(a, f.ms), shape0, f.lab0,
+                                       f.img_shape, f.img0)
+    box_xyz = _to_xyz(lo0, hi0, f.lab_axes)
     nv = float(np.prod([b - a_ for a_, b in box_xyz]))
     return dict(label=label, bbox_xyz=box_xyz, fg=fg, gvox=nv / 1e9, instances=ninst,
-                level=ci, label_axes=lab_axes, image_axes=img_axes,
-                image_shape=list(img_shape), located_by=how)
+                level=ci, label_axes=f.lab_axes, image_axes=f.image_axes,
+                image_shape=f.image_shape, located_by=how)
 
 
 def measure_subbox(store_name: str, label: str, edge: list[int]) -> dict:
@@ -244,15 +340,25 @@ def key(store: str, label: str) -> str:
 
 
 def run(recipes, *, force: bool = False) -> dict:
-    """Measure everything the labeled recipes ask for that is not measured yet."""
+    """Measure everything the labeled recipes ask for that is not measured yet: the volumes they
+    list, and the ones their `labels:` patterns select from the census each recipe pins."""
     regions = _migrate(json.loads(REGIONS.read_text()) if REGIONS.is_file() else {})
     subboxes = _migrate(json.loads(SUBBOXES.read_text()) if SUBBOXES.is_file() else {})
 
-    wanted = {}
+    wanted, censuses, quarantine = {}, {}, load_quarantine()
     for r in recipes:
         if r.kind != "labeled":
             continue
-        for v in r.volumes:
+        vols = list(r.volumes)
+        if r.labels:
+            if r.corpus not in censuses:
+                censuses[r.corpus] = load_census(r.corpus)
+            sel = select_by_labels(r, censuses[r.corpus], quarantine)
+            if sel.problems:
+                raise SystemExit(f"{r.path}: the labels: patterns cannot be resolved against "
+                                 f"{r.corpus}:\n" + "\n".join(f"  {p}" for p in sel.problems))
+            vols += sel.volumes
+        for v in vols:
             wanted[(key(v.store, v.label), v.is_subbox)] = v
 
     done, failed = 0, []
