@@ -35,8 +35,8 @@
 # ---------------------------------------------------------------------------
 
 em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0:
-  normalize_max: 33742
-  normalize_min: 0
+  normalize_max: 33752
+  normalize_min: 31895
 em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001:
   normalize_max: 551
   normalize_min: -1473
@@ -1067,11 +1067,11 @@ exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001:
   normalize_max: 1448
   normalize_min: 210
 exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central:
-  normalize_max: 4323
-  normalize_min: 0
+  normalize_max: 4967
+  normalize_min: 381
 exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
-  normalize_max: 4498
-  normalize_min: 0
+  normalize_max: 4859
+  normalize_min: 487
 exm-drosophila-flyliconn-matt-260601-60X-B2-1-027/crop-001:
   normalize_max: 2918
   normalize_min: 750
@@ -1111,6 +1111,9 @@ exm-drosophila-flyliconn-matt-260601-60X-B4-2-045/crop-001:
 exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol:
   normalize_max: 5281.46
   normalize_min: 503.352
+exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol:
+  normalize_max: 2096
+  normalize_min: 352
 exm-drosophila-nernlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol:
   normalize_max: 1585
   normalize_min: 336
@@ -1177,7 +1180,7 @@ exm-mouse-liconn-ExPID99-cerebellum-spinningdisk/crop-002_BIS0.06_18x_Cerebellum
 exm-mouse-liconn-RID16-retina-spinningdisk/crop-001_RID16_18x:
   normalize_max: 1801
   normalize_min: 508
-exm-mouse-liconn-RID19-retina-spinningdisk/crop-001_RID19_32x:
+exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x:
   normalize_max: 8211
   normalize_min: 174
 exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001:

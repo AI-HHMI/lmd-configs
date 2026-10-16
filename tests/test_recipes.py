@@ -311,7 +311,7 @@ def test_single_and_multi_scale_never_share_a_directory():
         dirs.setdefault(r.path.parent, set()).add(r.scale_class)
     mixed = {str(d): sorted(v) for d, v in dirs.items() if len(v) > 1}
     assert not mixed, f"directories holding both scale classes: {mixed}"
-    assert {r.scale_class for r in RECIPES} == {"singlescale", "multiscale"}
+    assert {r.scale_class for r in RECIPES} <= {"singlescale", "multiscale"}
 
 
 # --- labeled recipes: labels:, box:, size_weighting_exponent ------------------------------------

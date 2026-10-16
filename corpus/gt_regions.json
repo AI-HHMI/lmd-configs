@@ -15239,5 +15239,63 @@
    6963
   ],
   "located_by": "translation"
+ },
+ "exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001::manual_gt-cell-final": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    912,
+    1392
+   ],
+   [
+    912,
+    1392
+   ],
+   [
+    430,
+    619
+   ]
+  ],
+  "fg": 0.5340425531914894,
+  "gvox": 0.0435456,
+  "instances": 119,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1053,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001::manual_gt-cell-final": {
+  "label": "manual_gt-cell-final",
+  "bbox_xyz": [
+   [
+    912,
+    1392
+   ],
+   [
+    912,
+    1392
+   ],
+   [
+    351,
+    828
+   ]
+  ],
+  "fg": 0.6167390289449113,
+  "gvox": 0.1099008,
+  "instances": 168,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   895,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
  }
 }

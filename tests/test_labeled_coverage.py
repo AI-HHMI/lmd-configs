@@ -15,6 +15,9 @@ Acknowledgement is at the specimen (store parent) level, not per crop, because t
 built to span modalities and specimens rather than to maximise entry count -- one Kasthuri crop
 standing for the acquisition is the intended behaviour, not an oversight.
 
+Every census a labeled recipe pins is audited, not just the first recipe's: a new eval version pins
+a newer census than the old ones, and that newer census is where unruled ground truth shows up.
+
 Census-only: no store is opened, so this belongs in the fast suite and runs on every commit.
 """
 from __future__ import annotations
@@ -37,19 +40,21 @@ REAL_GT = re.compile(r"^(public_gt|manual_gt|proofread)-")
 
 RECIPES = discover()
 LABELED = [r for r in RECIPES if r.kind == "labeled"]
+CENSUSES = sorted({r.corpus for r in LABELED})
 
 
-def _candidates(pattern):
-    """{store parent -> stores under it carrying GT of this family}."""
+def _candidates(pattern, census):
+    """{store parent -> stores under it carrying GT of this family}, in one census."""
     out: dict[str, list] = {}
-    for s in load_census(LABELED[0].corpus).stores:
+    for s in load_census(census).stores:
         if any(pattern.match(l) for l in s.labels):
             out.setdefault(s.name.split("/")[0], []).append(s)
     return out
 
 
+@pytest.mark.parametrize("census", CENSUSES)
 @pytest.mark.parametrize("family", sorted(FAMILIES))
-def test_every_gt_specimen_is_acknowledged(family):
+def test_every_gt_specimen_is_acknowledged(family, census):
     pattern = FAMILIES[family]
     # A family is only audited once some labeled recipe scores it. Where no eval covers a task at
     # all, that is a known gap recorded in NOTES.md, not a hundred specimens each needing an
@@ -63,11 +68,11 @@ def test_every_gt_specimen_is_acknowledged(family):
     excused = {sp for r in LABELED for e in r.rejected for sp in (e.get("specimens") or [])}
 
     unreviewed = {
-        parent: stores for parent, stores in _candidates(pattern).items()
+        parent: stores for parent, stores in _candidates(pattern, census).items()
         if parent not in represented and parent not in excused
     }
     assert not unreviewed, (
-        f"{family} ground truth nobody has ruled on:\n"
+        f"{family} ground truth in {census} nobody has ruled on:\n"
         + "\n".join(
             f"  {p}  ({len(v)} store(s), "
             f"{min(s.voxels for s in v) / 1e9:.3f}-{max(s.voxels for s in v) / 1e9:.3f} G, "
