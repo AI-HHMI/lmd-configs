@@ -309,10 +309,13 @@ attention to more than the volume count: adding volumes redistributes every exis
 share of an epoch, so a model can end up seeing substantially less of a dataset whose entry in the
 file has not changed at all.
 
-Two situations require an extra step. If any of the new volumes are not `uint8` and have no
-intensity window, the build will refuse and list them, because miao would otherwise normalize them
-by dividing by the maximum of their data type, which crushes the contrast of a sixteen-bit volume
-that only uses nine to thirteen bits, and would not scale a float volume at all. Run
+Two situations require an extra step. If any of the new volumes have no intensity window, the
+build will refuse and list them, because miao would otherwise normalize them by dividing by the
+maximum of their data type, which crushes the contrast of a sixteen-bit volume that only uses nine
+to thirteen bits, flattens a `uint8` volume that uses only a narrow band of its grey levels, and
+would not scale a float volume at all. This holds for every data type: `uint8` volumes were exempt
+until 2026-10-23, when nine of the 180 in the pretraining corpus turned out to use only 38 to 122
+of their 256 grey levels. Run
 `jobs/measure.sh --windows` to derive the missing windows (integer and float volumes alike); this
 reads a large sample of each volume, so submit it as a job to the cluster. 
 If some of the new volumes should not be used at all, for example because they are still being ingested, 

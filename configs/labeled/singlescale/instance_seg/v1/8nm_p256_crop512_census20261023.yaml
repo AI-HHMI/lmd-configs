@@ -6,17 +6,13 @@
 #   rebuild   python build.py recipes/labeled/singlescale/instance_seg/v1/8nm_p256_crop512.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/labeled/singlescale/instance_seg/v1/8nm_p256_crop512.yaml  sha256:52d7bd5a96d8f8fc
-#   corpus    corpus/census-20260920.csv  sha256:1ea34ed35b16d8ba  (1003 stores)
-#   input     corpus/gt_regions.json  sha256:cb174bf887aa0b01
+#   recipe    recipes/labeled/singlescale/instance_seg/v1/8nm_p256_crop512.yaml  sha256:6a9a6549337133ae
+#   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
+#   input     corpus/gt_regions.json  sha256:409b187ce0b8ed7f
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
-#   input     corpus/windows.yaml  sha256:b74ce99b824f4ca9
-#   builder   lmd/build_labeled.py  sha256:697d944f074faedb
-#   miao      0.4.1
-#
-# NOTE: 1053 stores are under data/ now; this census pinned 1003. The config is
-# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
-# (python measure.py --census) and bump `corpus:` in the recipe.
+#   input     corpus/windows.yaml  sha256:50a0774929943d14
+#   builder   lmd/build_labeled.py  sha256:cc441dfaf708cc53
+#   miao      0.4.2
 #
 # 12 volumes, 1.0 G level-0 voxels total, 0 with a ladder override.
 #
@@ -50,26 +46,26 @@
 # config carrying them raises on load rather than having them ignored.
 #
 # Contents:
-#   kasthuri15_ac3                 0.026 G   92.4% GT      333 instances  ~83 delivered per patch
+#   kasthuri15_ac3                 0.026 G   92.4% GT      333 instances  ~84 delivered per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
-#   kasthuri15_ac4                 0.026 G   89.8% GT      400 instances  ~89 delivered per patch
+#   kasthuri15_ac4                 0.026 G   89.8% GT      400 instances  ~93 delivered per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. Second Kasthuri block.
-#   zebrafish_fish2_quadcube1      0.134 G   58.5% GT    5,363 instances  ~93 delivered per patch
+#   zebrafish_fish2_quadcube1      0.134 G   58.5% GT    5,363 instances  ~92 delivered per patch
 #     zebrafish brain EM, 8x8x7.5 nm, near-isotropic.
-#   zebrafish_fish2_doublecube1    0.134 G   48.9% GT   11,690 instances  ~106 delivered per patch
+#   zebrafish_fish2_doublecube1    0.134 G   48.9% GT   11,690 instances  ~108 delivered per patch
 #     zebrafish brain EM, 8x8x7.5 nm. Densest instance count in the set.
-#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~38 delivered per patch
+#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~31 delivered per patch
 #     mouse dentate gyrus LICONN ExM. The annotation is an offset sub-box: this volume has
 #     0.0% GT foreground in its own central 256^3 block, which is why the measured
 #     bounding_box is not optional.
-#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~40 delivered per patch
+#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~43 delivered per patch
 #     mouse hippocampus CA1 LICONN ExM. Annotation is an offset sub-box, as for DG.
-#   hemibrain_ellipsoid_body       0.134 G   97.1% GT    4,186 instances  ~122 delivered per patch
+#   hemibrain_ellipsoid_body       0.134 G   97.1% GT    4,186 instances  ~94 delivered per patch
 #     Drosophila central brain EM, 8 nm isotropic. The corpus is Drosophila-heavy for
 #     pretraining, and this is the only Drosophila instance GT dense enough to score.
-#   liconn_expid82                 0.134 G   57.5% GT    5,839 instances  ~50 delivered per patch
+#   liconn_expid82                 0.134 G   57.5% GT    5,839 instances  ~44 delivered per patch
 #     mouse LICONN ExM at connectomic scale, dense agglomerated GT.
-#   cremi_sample_a                 0.051 G  100.0% GT   12,424 instances  ~2095 delivered per patch
+#   cremi_sample_a                 0.051 G  100.0% GT   12,424 instances  ~2119 delivered per patch
 #     CREMI sample A. The canonical public benchmark for Drosophila neuron instance
 #     segmentation, 4x4x40 nm ssTEM. The label group was renamed on disk from
 #     public_gt-cell-neuron_ids to proofread-cell-neuron_ids on 2026-09-03 (same data);
@@ -77,17 +73,17 @@
 #     CREMI withholds the test annotations, so A+/B+/C+ have no label groups at all. "padded"
 #     means 3072x3072x200 around a smaller annotated core, which is exactly what the measured
 #     bounding_box is for.
-#   cremi_sample_b                 0.051 G  100.0% GT    1,101 instances  ~139 delivered per patch
+#   cremi_sample_b                 0.051 G  100.0% GT    1,101 instances  ~145 delivered per patch
 #     CREMI sample B. Same acquisition as A, different block.
-#   cremi_sample_c                 0.051 G  100.0% GT    1,882 instances  ~239 delivered per patch
+#   cremi_sample_c                 0.051 G  100.0% GT    1,882 instances  ~263 delivered per patch
 #     CREMI sample C. Same acquisition as A, different block.
-#   jiefu_cerebellum               0.134 G   96.9% GT   39,464 instances  ~71 delivered per patch
+#   jiefu_cerebellum               0.134 G   96.9% GT   39,464 instances  ~42 delivered per patch
 #     Mouse cerebellum, 16 nm isotropic — the only isotropic mammalian entry, and a cerebellar
 #     specimen the set otherwise lacks. 311 G voxels whole (37x the largest whole entry), so a
 #     centred sub-box. Uses the agglomerated proofread labels, matching liconn_expid82;
 #     auto_pred-cell-supervoxel is model output and excluded.
 #
-# Named in the recipe but excluded by a gate:
+# Considered but excluded by a gate:
 #   liconn_mouse_cortex          GT only 10.8% dense inside the region (gate 30%)
 #   microns_minnie65             miao delivers a median of 1 instance(s) per patch (gate 5) despite 32,039 measured in th
 #     e region — labels are being destroyed in transit, not missing from the store; see
@@ -186,6 +182,8 @@ volumes:
     - 768
   - - 0
     - 100
+  normalize_max: 252
+  normalize_min: 1
 - name: kasthuri15_ac4
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
   image_key: raw
@@ -198,6 +196,8 @@ volumes:
     - 768
   - - 0
     - 100
+  normalize_max: 249
+  normalize_min: 0
 - name: zebrafish_fish2_quadcube1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr
   image_key: raw
@@ -210,6 +210,8 @@ volumes:
     - 1256
   - - 426
     - 938
+  normalize_max: 252
+  normalize_min: 1
 - name: zebrafish_fish2_doublecube1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
   image_key: raw
@@ -222,6 +224,8 @@ volumes:
     - 1256
   - - 800
     - 1312
+  normalize_max: 251
+  normalize_min: 0
 - name: liconn_mouse_dg
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
   image_key: raw
@@ -262,6 +266,8 @@ volumes:
     - 2756
   - - 2244
     - 2756
+  normalize_max: 255
+  normalize_min: 0
 - name: liconn_expid82
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
   image_key: raw
@@ -274,6 +280,8 @@ volumes:
     - 2410
   - - 11
     - 523
+  normalize_max: 255
+  normalize_min: 2
 - name: cremi_sample_a
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-001_sampleA_train_padded.zarr
   image_key: raw
@@ -286,6 +294,8 @@ volumes:
     - 1857
   - - 38
     - 163
+  normalize_max: 176
+  normalize_min: 0
 - name: cremi_sample_b
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-002_sampleB_train_padded.zarr
   image_key: raw
@@ -298,6 +308,8 @@ volumes:
     - 1857
   - - 37
     - 162
+  normalize_max: 182
+  normalize_min: 0
 - name: cremi_sample_c
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr
   image_key: raw
@@ -310,6 +322,8 @@ volumes:
     - 1857
   - - 37
     - 162
+  normalize_max: 182
+  normalize_min: 0
 - name: jiefu_cerebellum
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Jiefu-cerebellum/crop-001.zarr
   image_key: raw
@@ -322,3 +336,5 @@ volumes:
     - 3089
   - - 5445
     - 5957
+  normalize_max: 192
+  normalize_min: 39

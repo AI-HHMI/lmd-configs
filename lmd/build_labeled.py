@@ -226,7 +226,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         if not res.ok:
             skipped.append((ev.name, res.error))
             continue
-        if res.dtype is not None and res.dtype != "uint8" and ev.store not in windows:
+        if res.dtype is not None and ev.store not in windows:
             skipped.append((ev.name, f"{res.dtype} with no intensity window; "
                                      "run `python measure.py --windows`"))
             continue

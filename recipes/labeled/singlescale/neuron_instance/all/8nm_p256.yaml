@@ -1,6 +1,6 @@
 kind: labeled
 title: neuron instance segmentation — all ground truth — 8 nm
-corpus: census-20260928
+corpus: census-20261023
 
 ladder_nm: [8]
 patch: 256
@@ -18,6 +18,7 @@ labels:
   - "proofread-cell-agglom"     # Jiefu cerebellum: not cellshape-v20260528
   - "*-cell-snap_09182026"      # FlyID49 40XW005 / 40XW006: the newest snapshot ...
   - "*-cell-snap_09142026"      # ... mirrorscope-central has no 09-18 one
+  - "manual_gt-cell-seg_m1300-JJ-paintera"   # MICrONS: proofread-cell-seg_m1300's ids collapse in miao
   - "*-cell-*"                  # every other store with one cell label
 # AxonEM (`*-neurite-*`) is left out on purpose: it labels axons only, so dendrites and glia
 # would be trained as background.

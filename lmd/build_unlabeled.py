@@ -231,7 +231,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
 
         if name in windows:
             vol.update(windows[name])
-        elif res.dtype is not None and res.dtype != "uint8":
+        elif res.dtype is not None:
             unwindowed.append((name, res.dtype))
         kept.append(vol)
 
@@ -246,11 +246,12 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         more = (f"\n    ... and {len(unwindowed) - 10} more"
                 if len(unwindowed) > 10 else "")
         raise SystemExit(
-            f"{len(unwindowed)} volume(s) are not uint8 and have no entry in "
+            f"{len(unwindowed)} volume(s) have no entry in "
             f"corpus/windows.yaml:\n{shown}{more}\n\n"
-            "miao would normalize these by dividing by the dtype maximum, which for a 16-bit "
-            "container holding ~9-13 bits of signal crushes contrast by ~100x relative to the "
-            "uint8 volumes -- and would not scale a float volume at all.\n\n"
+            "miao would normalize these by dividing by the dtype maximum, which is right only for "
+            "a volume that fills its container: a 16-bit one holding ~9-13 bits of signal loses "
+            "~100x of contrast, a uint8 one using a narrow band of grey levels several-fold, and "
+            "a float volume is not scaled at all.\n\n"
             "Either derive the windows (a long job — an exact histogram per volume):\n"
             "    bsub -P miaai -n 12 -o windows.log 'jobs/measure.sh --windows --workers 12'\n"
             "or set `on_missing_window: drop` in the recipe to build from the windowed subset "

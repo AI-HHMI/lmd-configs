@@ -1,6 +1,6 @@
 kind: labeled
 title: mitochondria — all ground truth — 8 nm
-corpus: census-20260928
+corpus: census-20261023
 
 ladder_nm: [8]
 patch: 256

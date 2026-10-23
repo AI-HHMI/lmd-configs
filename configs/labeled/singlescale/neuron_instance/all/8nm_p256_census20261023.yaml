@@ -6,29 +6,26 @@
 #   rebuild   python build.py recipes/labeled/singlescale/neuron_instance/all/8nm_p256.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/labeled/singlescale/neuron_instance/all/8nm_p256.yaml  sha256:3c08365f365d3b36
-#   corpus    corpus/census-20260928.csv  sha256:4a535166cfd222a0  (1055 stores)
-#   input     corpus/gt_regions.json  sha256:d202867bd90767af
+#   recipe    recipes/labeled/singlescale/neuron_instance/all/8nm_p256.yaml  sha256:40d58e16ffe90876
+#   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
+#   input     corpus/gt_regions.json  sha256:409b187ce0b8ed7f
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
-#   input     corpus/windows.yaml  sha256:b74ce99b824f4ca9
-#   builder   lmd/build_labeled.py  sha256:15b1833940420daf
-#   miao      0.4.1
-#
-# NOTE: 1056 stores are under data/ now; this census pinned 1055. The config is
-# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
-# (python measure.py --census) and bump `corpus:` in the recipe.
+#   input     corpus/windows.yaml  sha256:50a0774929943d14
+#   builder   lmd/build_labeled.py  sha256:cc441dfaf708cc53
+#   miao      0.4.2
 #
 # 93 volumes, 2974.3 G level-0 voxels total, 0 with a ladder override.
 #
-# 265 volume(s) selected by label pattern.
+# 268 volume(s) selected by label pattern.
 # Per store, the earliest pattern that matches one of its ground-truth label groups
 # (public_gt / manual_gt / proofread; never auto_pred) decides which label is used:
-#      3  *-cell-final
+#      5  *-cell-final
 #      2  *-cell-agglom-dense-*
 #      1  proofread-cell-agglom
-#      2  *-cell-snap_09182026
+#      0  *-cell-snap_09182026
 #      1  *-cell-snap_09142026
-#    256  *-cell-*
+#      1  manual_gt-cell-seg_m1300-JJ-paintera
+#    258  *-cell-*
 # Matched but left out: 8 in rejected specimens, 0 quarantined.
 #
 # Size filter (gates.fit_patch): every volume holds a 256^3 patch on the recipe's own ladder; one that cannot
@@ -47,99 +44,99 @@
 # config carrying them raises on load rather than having them ignored.
 #
 # Contents:
-#   em-drosophila-cremi/crop-001_sampleA_train_padded   0.195 G  100.0% GT   12,424 instances  ~2006 delivered per patch
-#   em-drosophila-cremi/crop-002_sampleB_train_padded   0.195 G  100.0% GT    1,101 instances  ~160 delivered per patch
-#   em-drosophila-cremi/crop-003_sampleC_train_padded   0.195 G  100.0% GT    1,882 instances  ~185 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000   0.075 G   93.1% GT    1,187 instances  ~268 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003   0.057 G   93.6% GT      745 instances  ~288 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005   0.075 G   92.6% GT    1,390 instances  ~356 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018   0.134 G   93.9% GT    1,104 instances  ~217 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030   0.134 G   92.7% GT    2,612 instances  ~513 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036   0.617 G   93.4% GT    6,918 instances  ~282 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043   1.189 G   96.0% GT    7,055 instances  ~191 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046   0.075 G   94.5% GT      744 instances  ~182 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060   0.075 G   95.7% GT      543 instances  ~186 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065   0.101 G   92.9% GT    1,444 instances  ~266 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066   0.528 G   93.8% GT    5,878 instances  ~335 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067   0.528 G   92.9% GT    6,844 instances  ~348 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068   1.189 G   94.5% GT    8,918 instances  ~238 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073   0.377 G   95.0% GT    2,960 instances  ~169 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074   1.908 G   88.5% GT   35,337 instances  ~645 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082   0.294 G   94.7% GT    3,452 instances  ~315 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089   0.252 G   93.6% GT    2,707 instances  ~234 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090   0.057 G   94.2% GT      856 instances  ~427 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091   0.057 G   95.2% GT      774 instances  ~226 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093   0.134 G   92.2% GT    1,334 instances  ~259 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094   0.503 G   93.8% GT    2,656 instances  ~155 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095   0.220 G   95.5% GT    2,485 instances  ~205 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097   0.075 G   96.1% GT      572 instances  ~159 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098   0.151 G   93.5% GT    1,522 instances  ~230 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099   1.028 G   90.5% GT    8,783 instances  ~236 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100   0.377 G   95.9% GT    2,874 instances  ~203 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101   0.094 G   96.5% GT      497 instances  ~91 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106   0.057 G   92.3% GT      694 instances  ~165 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110   0.679 G   94.0% GT    4,937 instances  ~176 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111   0.075 G   94.0% GT      681 instances  ~184 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112   0.336 G   93.7% GT    2,447 instances  ~203 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114   0.094 G   92.9% GT    1,171 instances  ~218 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117   0.101 G   93.2% GT      744 instances  ~142 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120   0.315 G   94.1% GT    2,734 instances  ~227 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128   0.075 G   92.4% GT      734 instances  ~180 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129   0.419 G   92.1% GT    3,707 instances  ~235 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130   0.587 G   92.3% GT    5,876 instances  ~283 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139   0.839 G   96.3% GT    6,125 instances  ~216 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140   1.057 G   95.5% GT   10,285 instances  ~299 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141   0.057 G   93.2% GT      576 instances  ~203 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149   0.472 G   94.0% GT    5,537 instances  ~324 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161   0.189 G   97.5% GT      845 instances  ~7 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163   2.378 G   90.8% GT   24,965 instances  ~292 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165   0.126 G   98.5% GT      828 instances  ~74 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166   0.075 G   96.3% GT      888 instances  ~230 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169   0.367 G   94.4% GT    2,904 instances  ~233 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171   2.416 G   89.1% GT   12,205 instances  ~43 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172   0.822 G   94.1% GT    7,529 instances  ~245 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173   0.302 G   92.4% GT    2,499 instances  ~215 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174   1.359 G   95.6% GT   13,225 instances  ~319 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175   0.168 G   97.2% GT    1,709 instances  ~149 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179   1.208 G   96.9% GT    4,289 instances  ~66 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180   1.208 G   96.3% GT    5,214 instances  ~46 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181   4.295 G   95.3% GT   24,933 instances  ~306 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183   0.134 G   95.6% GT    1,425 instances  ~119 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187   0.075 G   94.8% GT      580 instances  ~130 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192   0.302 G   93.8% GT    3,230 instances  ~245 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193   0.925 G   94.6% GT    4,563 instances  ~187 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194   0.528 G   94.7% GT    3,735 instances  ~149 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195   0.101 G   93.1% GT    1,170 instances  ~264 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196   0.075 G   93.7% GT      951 instances  ~450 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197   0.057 G   95.2% GT      370 instances  ~146 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000 125.000 G   96.1% GT  192,399 instances  ~158 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000 1331.000 G   95.9% GT  549,877 instances  ~185 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000 1000.000 G   98.1% GT  686,817 instances  ~292 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000   1.000 G   99.9% GT    2,850 instances  ~133 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000   1.000 G   95.1% GT    5,924 instances  ~153 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000   1.000 G   99.5% GT    3,018 instances  ~154 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000   1.000 G   98.3% GT    5,640 instances  ~200 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000   1.000 G   98.5% GT    2,079 instances  ~106 delivered per patch
-#   em-mouse-Jiefu-cerebellum/crop-001 310.615 G   95.0% GT  466,424 instances  ~55 delivered per patch
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices   0.105 G   92.4% GT      333 instances  ~71 delivered per patch
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices   0.105 G   89.8% GT      400 instances  ~84 delivered per patch
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-003_ac4train_80slices   0.084 G   89.9% GT      363 instances  ~87 delivered per patch
-#   em-zebrafinch-FFN-j0126-areaX/crop-001_z255-383_y1407-1663_x1535-1791   0.008 G   82.5% GT       56 instances  ~46 delivered per patch
-#   em-zebrafinch-FFN-j0126-areaX/crop-002_z2559-2687_y4991-5247_x4863-5119   0.008 G   77.5% GT       68 instances  ~58 delivered per patch
-#   em-zebrafinch-FFN-j0126-areaX/crop-003_z2815-2943_y5631-5887_x4607-4863   0.008 G   77.9% GT       71 instances  ~64 delivered per patch
-#   em-zebrafinch-FFN-j0126-areaX/crop-031_z5119-5247_y1023-1279_x1663-1919   0.008 G   91.1% GT       60 instances  ~52 delivered per patch
-#   em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0   8.448 G   48.9% GT   11,690 instances  ~96 delivered per patch
-#   em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0   8.480 G   63.5% GT   32,650 instances  ~169 delivered per patch
-#   em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0   5.456 G   58.5% GT    5,363 instances  ~92 delivered per patch
-#   em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0   5.456 G   46.1% GT    7,709 instances  ~130 delivered per patch
-#   em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0   5.456 G   50.9% GT   11,730 instances  ~189 delivered per patch
-#   em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0   5.456 G   51.4% GT    7,102 instances  ~127 delivered per patch
-#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001   0.044 G   46.3% GT       87 instances  ~74 delivered per patch
-#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001   0.110 G   65.7% GT      139 instances  ~56 delivered per patch
-#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001   0.044 G   62.7% GT      141 instances  ~32 delivered per patch
-#   exm-mouse-liconn-ExPID82-1/crop-001_fullvol  67.361 G   38.9% GT   57,670 instances  ~59 delivered per patch
-#   exm-mouse-liconn-ExPID82-1/crop-002_sub  62.800 G   39.0% GT   54,047 instances  ~49 delivered per patch
-#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001   0.044 G   55.7% GT      266 instances  ~44 delivered per patch
+#   em-drosophila-cremi/crop-001_sampleA_train_padded   0.195 G  100.0% GT   12,424 instances  ~2404 delivered per patch
+#   em-drosophila-cremi/crop-002_sampleB_train_padded   0.195 G  100.0% GT    1,101 instances  ~136 delivered per patch
+#   em-drosophila-cremi/crop-003_sampleC_train_padded   0.195 G  100.0% GT    1,882 instances  ~215 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000   0.075 G   93.1% GT    1,187 instances  ~321 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003   0.057 G   93.6% GT      745 instances  ~283 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005   0.075 G   92.6% GT    1,390 instances  ~346 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018   0.134 G   93.9% GT    1,104 instances  ~213 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030   0.134 G   92.7% GT    2,612 instances  ~412 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036   0.617 G   93.4% GT    6,918 instances  ~358 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043   1.189 G   96.0% GT    7,055 instances  ~174 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046   0.075 G   94.5% GT      744 instances  ~206 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060   0.075 G   95.7% GT      543 instances  ~156 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065   0.101 G   92.9% GT    1,444 instances  ~268 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066   0.528 G   93.8% GT    5,878 instances  ~347 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067   0.528 G   92.9% GT    6,844 instances  ~371 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068   1.189 G   94.5% GT    8,918 instances  ~184 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073   0.377 G   95.0% GT    2,960 instances  ~234 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074   1.908 G   88.5% GT   35,337 instances  ~345 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082   0.294 G   94.7% GT    3,452 instances  ~167 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089   0.252 G   93.6% GT    2,707 instances  ~309 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090   0.057 G   94.2% GT      856 instances  ~443 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091   0.057 G   95.2% GT      774 instances  ~256 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093   0.134 G   92.2% GT    1,334 instances  ~270 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094   0.503 G   93.8% GT    2,656 instances  ~166 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095   0.220 G   95.5% GT    2,485 instances  ~262 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097   0.075 G   96.1% GT      572 instances  ~153 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098   0.151 G   93.5% GT    1,522 instances  ~198 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099   1.028 G   90.5% GT    8,783 instances  ~278 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100   0.377 G   95.9% GT    2,874 instances  ~202 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101   0.094 G   96.5% GT      497 instances  ~95 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106   0.057 G   92.3% GT      694 instances  ~205 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110   0.679 G   94.0% GT    4,937 instances  ~234 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111   0.075 G   94.0% GT      681 instances  ~212 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112   0.336 G   93.7% GT    2,447 instances  ~193 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114   0.094 G   92.9% GT    1,171 instances  ~205 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117   0.101 G   93.2% GT      744 instances  ~152 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120   0.315 G   94.1% GT    2,734 instances  ~223 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128   0.075 G   92.4% GT      734 instances  ~206 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129   0.419 G   92.1% GT    3,707 instances  ~218 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130   0.587 G   92.3% GT    5,876 instances  ~264 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139   0.839 G   96.3% GT    6,125 instances  ~267 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140   1.057 G   95.5% GT   10,285 instances  ~286 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141   0.057 G   93.2% GT      576 instances  ~184 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149   0.472 G   94.0% GT    5,537 instances  ~281 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161   0.189 G   97.5% GT      845 instances  ~32 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163   2.378 G   90.8% GT   24,965 instances  ~375 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165   0.126 G   98.5% GT      828 instances  ~82 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166   0.075 G   96.3% GT      888 instances  ~240 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169   0.367 G   94.4% GT    2,904 instances  ~191 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171   2.416 G   89.1% GT   12,205 instances  ~88 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172   0.822 G   94.1% GT    7,529 instances  ~281 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173   0.302 G   92.4% GT    2,499 instances  ~203 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174   1.359 G   95.6% GT   13,225 instances  ~230 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175   0.168 G   97.2% GT    1,709 instances  ~115 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179   1.208 G   96.9% GT    4,289 instances  ~69 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180   1.208 G   96.3% GT    5,214 instances  ~55 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181   4.295 G   95.3% GT   24,933 instances  ~110 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183   0.134 G   95.6% GT    1,425 instances  ~135 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187   0.075 G   94.8% GT      580 instances  ~118 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192   0.302 G   93.8% GT    3,230 instances  ~232 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193   0.925 G   94.6% GT    4,563 instances  ~186 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194   0.528 G   94.7% GT    3,735 instances  ~159 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195   0.101 G   93.1% GT    1,170 instances  ~295 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196   0.075 G   93.7% GT      951 instances  ~424 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197   0.057 G   95.2% GT      370 instances  ~157 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000 125.000 G   96.1% GT  192,399 instances  ~160 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000 1331.000 G   95.9% GT  549,877 instances  ~135 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000 1000.000 G   98.1% GT  686,817 instances  ~223 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000   1.000 G   99.9% GT    2,850 instances  ~129 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000   1.000 G   95.1% GT    5,924 instances  ~165 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000   1.000 G   99.5% GT    3,018 instances  ~164 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000   1.000 G   98.3% GT    5,640 instances  ~192 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000   1.000 G   98.5% GT    2,079 instances  ~92 delivered per patch
+#   em-mouse-Jiefu-cerebellum/crop-001 310.615 G   95.0% GT  466,424 instances  ~12 delivered per patch
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices   0.105 G   92.4% GT      333 instances  ~56 delivered per patch
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices   0.105 G   89.8% GT      400 instances  ~88 delivered per patch
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-003_ac4train_80slices   0.084 G   89.9% GT      363 instances  ~79 delivered per patch
+#   em-zebrafinch-FFN-j0126-areaX/crop-001_z255-383_y1407-1663_x1535-1791   0.008 G   82.5% GT       56 instances  ~45 delivered per patch
+#   em-zebrafinch-FFN-j0126-areaX/crop-002_z2559-2687_y4991-5247_x4863-5119   0.008 G   77.5% GT       68 instances  ~57 delivered per patch
+#   em-zebrafinch-FFN-j0126-areaX/crop-003_z2815-2943_y5631-5887_x4607-4863   0.008 G   77.9% GT       71 instances  ~63 delivered per patch
+#   em-zebrafinch-FFN-j0126-areaX/crop-031_z5119-5247_y1023-1279_x1663-1919   0.008 G   91.1% GT       60 instances  ~51 delivered per patch
+#   em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0   8.448 G   48.9% GT   11,690 instances  ~99 delivered per patch
+#   em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0   8.480 G   63.5% GT   32,650 instances  ~150 delivered per patch
+#   em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0   5.456 G   58.5% GT    5,363 instances  ~94 delivered per patch
+#   em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0   5.456 G   46.1% GT    7,709 instances  ~121 delivered per patch
+#   em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0   5.456 G   50.9% GT   11,730 instances  ~177 delivered per patch
+#   em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0   5.456 G   51.4% GT    7,102 instances  ~121 delivered per patch
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001   0.044 G   53.4% GT      119 instances  ~92 delivered per patch
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001   0.110 G   61.7% GT      168 instances  ~72 delivered per patch
+#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001   0.044 G   62.7% GT      141 instances  ~34 delivered per patch
+#   exm-mouse-liconn-ExPID82-1/crop-001_fullvol  67.361 G   38.9% GT   57,670 instances  ~51 delivered per patch
+#   exm-mouse-liconn-ExPID82-1/crop-002_sub  62.800 G   39.0% GT   54,047 instances  ~52 delivered per patch
+#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001   0.044 G   55.7% GT      266 instances  ~40 delivered per patch
 #
 # Considered but excluded by a gate:
 #   em-drosophila-flyem-cns-mito-gt-v6/crop-002_box001 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
@@ -964,8 +961,8 @@
 #     [0, 1024], [0, 20]] is too small to contain the requested window(s) at patch_size=[256,
 #     256, 256]. Valid center range collapsed (min_center=[36.0, 172.0, 172.0] >
 #     max_center=[-16.0, 853.0, 853.0]).
-#   em-mouse-MICrONS-minnie65/crop-001 miao delivers a median of 1 instance(s) per patch (gate 5) despite 244,143 measured in t
-#     he region — labels are being destroyed in transit, not missing from the store; see
+#   em-mouse-MICrONS-minnie65/crop-001 miao delivers a median of 1 instance(s) per patch (gate 5) despite 250 measured in the r
+#     egion — labels are being destroyed in transit, not missing from the store; see
 #     lmd/probe.py
 #   em-mouse-PYR-ca3-hippocampus/crop-001_ca3 miao delivers a median of 1 instance(s) per patch (gate 5) despite 2,409,536 measured in
 #     the region — labels are being destroyed in transit, not missing from the store; see
@@ -1151,6 +1148,14 @@
 #     patch_size=[256, 256, 256]. Valid center range collapsed (min_center=[52.0, 115.0,
 #     115.0] > max_center=[98.0, 36.0, 36.0]).
 #   exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central GT only 24.8% dense inside the region (gate 30%)
+#   exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol GT only 23.2% dense inside the region (gate 30%)
+#   exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol GT only 12.9% dense inside the region (gate 30%)
+#   exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol its 481x472x184 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol': bounding_box
+#     [[519, 1000], [1336, 1808], [2040, 2224]] is too small to contain the requested
+#     window(s) at patch_size=[256, 256, 256]. Valid center range collapsed
+#     (min_center=[2348.0, 1644.0, 827.0] > max_center=[1916.0, 1500.0, 692.0]).
 #   exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001 GT only 10.8% dense inside the region (gate 30%)
 #
 # Considered and rejected by hand, recorded so the reason is not re-derived:
@@ -1195,6 +1200,8 @@ volumes:
     - 2162
   - - 38
     - 163
+  normalize_max: 176
+  normalize_min: 0
 - name: em-drosophila-cremi/crop-002_sampleB_train_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-002_sampleB_train_padded.zarr
   image_key: raw
@@ -1207,6 +1214,8 @@ volumes:
     - 2162
   - - 37
     - 162
+  normalize_max: 182
+  normalize_min: 0
 - name: em-drosophila-cremi/crop-003_sampleC_train_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr
   image_key: raw
@@ -1219,6 +1228,8 @@ volumes:
     - 2162
   - - 37
     - 162
+  normalize_max: 182
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000.zarr
   image_key: raw
@@ -1231,6 +1242,8 @@ volumes:
     - 512
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003.zarr
   image_key: raw
@@ -1243,6 +1256,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005.zarr
   image_key: raw
@@ -1255,6 +1270,8 @@ volumes:
     - 512
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018.zarr
   image_key: raw
@@ -1267,6 +1284,8 @@ volumes:
     - 512
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030.zarr
   image_key: raw
@@ -1279,6 +1298,8 @@ volumes:
     - 512
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036.zarr
   image_key: raw
@@ -1291,6 +1312,8 @@ volumes:
     - 896
   - - 0
     - 896
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043.zarr
   image_key: raw
@@ -1303,6 +1326,8 @@ volumes:
     - 1152
   - - 0
     - 896
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046.zarr
   image_key: raw
@@ -1315,6 +1340,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060.zarr
   image_key: raw
@@ -1327,6 +1354,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065.zarr
   image_key: raw
@@ -1339,6 +1368,8 @@ volumes:
     - 384
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066.zarr
   image_key: raw
@@ -1351,6 +1382,8 @@ volumes:
     - 896
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067.zarr
   image_key: raw
@@ -1363,6 +1396,8 @@ volumes:
     - 896
   - - 0
     - 768
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068.zarr
   image_key: raw
@@ -1375,6 +1410,8 @@ volumes:
     - 1152
   - - 0
     - 1152
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073.zarr
   image_key: raw
@@ -1387,6 +1424,8 @@ volumes:
     - 640
   - - 0
     - 768
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074.zarr
   image_key: raw
@@ -1399,6 +1438,8 @@ volumes:
     - 1280
   - - 0
     - 896
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082.zarr
   image_key: raw
@@ -1411,6 +1452,8 @@ volumes:
     - 896
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089.zarr
   image_key: raw
@@ -1423,6 +1466,8 @@ volumes:
     - 640
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090.zarr
   image_key: raw
@@ -1435,6 +1480,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091.zarr
   image_key: raw
@@ -1447,6 +1494,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093.zarr
   image_key: raw
@@ -1459,6 +1508,8 @@ volumes:
     - 512
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094.zarr
   image_key: raw
@@ -1471,6 +1522,8 @@ volumes:
     - 768
   - - 0
     - 640
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095.zarr
   image_key: raw
@@ -1483,6 +1536,8 @@ volumes:
     - 640
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097.zarr
   image_key: raw
@@ -1495,6 +1550,8 @@ volumes:
     - 384
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098.zarr
   image_key: raw
@@ -1507,6 +1564,8 @@ volumes:
     - 384
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099.zarr
   image_key: raw
@@ -1519,6 +1578,8 @@ volumes:
     - 896
   - - 0
     - 896
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100.zarr
   image_key: raw
@@ -1531,6 +1592,8 @@ volumes:
     - 768
   - - 0
     - 640
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101.zarr
   image_key: raw
@@ -1543,6 +1606,8 @@ volumes:
     - 384
   - - 0
     - 640
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106.zarr
   image_key: raw
@@ -1555,6 +1620,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110.zarr
   image_key: raw
@@ -1567,6 +1634,8 @@ volumes:
     - 768
   - - 0
     - 768
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111.zarr
   image_key: raw
@@ -1579,6 +1648,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112.zarr
   image_key: raw
@@ -1591,6 +1662,8 @@ volumes:
     - 512
   - - 0
     - 1024
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114.zarr
   image_key: raw
@@ -1603,6 +1676,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117.zarr
   image_key: raw
@@ -1615,6 +1690,8 @@ volumes:
     - 384
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120.zarr
   image_key: raw
@@ -1627,6 +1704,8 @@ volumes:
     - 640
   - - 0
     - 768
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128.zarr
   image_key: raw
@@ -1639,6 +1718,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129.zarr
   image_key: raw
@@ -1651,6 +1732,8 @@ volumes:
     - 640
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130.zarr
   image_key: raw
@@ -1663,6 +1746,8 @@ volumes:
     - 640
   - - 0
     - 896
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139.zarr
   image_key: raw
@@ -1675,6 +1760,8 @@ volumes:
     - 1280
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140.zarr
   image_key: raw
@@ -1687,6 +1774,8 @@ volumes:
     - 1024
   - - 0
     - 896
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141.zarr
   image_key: raw
@@ -1699,6 +1788,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149.zarr
   image_key: raw
@@ -1711,6 +1802,8 @@ volumes:
     - 640
   - - 0
     - 640
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161.zarr
   image_key: raw
@@ -1723,6 +1816,8 @@ volumes:
     - 768
   - - 0
     - 640
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr
   image_key: raw
@@ -1735,6 +1830,8 @@ volumes:
     - 1152
   - - 0
     - 1792
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165.zarr
   image_key: raw
@@ -1747,6 +1844,8 @@ volumes:
     - 384
   - - 0
     - 640
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166.zarr
   image_key: raw
@@ -1759,6 +1858,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169.zarr
   image_key: raw
@@ -1771,6 +1872,8 @@ volumes:
     - 896
   - - 0
     - 640
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171.zarr
   image_key: raw
@@ -1783,6 +1886,8 @@ volumes:
     - 3072
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172.zarr
   image_key: raw
@@ -1795,6 +1900,8 @@ volumes:
     - 896
   - - 0
     - 1024
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173.zarr
   image_key: raw
@@ -1807,6 +1914,8 @@ volumes:
     - 768
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174.zarr
   image_key: raw
@@ -1819,6 +1928,8 @@ volumes:
     - 768
   - - 0
     - 1536
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175.zarr
   image_key: raw
@@ -1831,6 +1942,8 @@ volumes:
     - 640
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179.zarr
   image_key: raw
@@ -1843,6 +1956,8 @@ volumes:
     - 1536
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180.zarr
   image_key: raw
@@ -1855,6 +1970,8 @@ volumes:
     - 1536
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181.zarr
   image_key: raw
@@ -1867,6 +1984,8 @@ volumes:
     - 2048
   - - 0
     - 1024
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183.zarr
   image_key: raw
@@ -1879,6 +1998,8 @@ volumes:
     - 512
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187.zarr
   image_key: raw
@@ -1891,6 +2012,8 @@ volumes:
     - 512
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192.zarr
   image_key: raw
@@ -1903,6 +2026,8 @@ volumes:
     - 512
   - - 0
     - 768
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193.zarr
   image_key: raw
@@ -1915,6 +2040,8 @@ volumes:
     - 1152
   - - 0
     - 896
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194.zarr
   image_key: raw
@@ -1927,6 +2054,8 @@ volumes:
     - 768
   - - 0
     - 768
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195.zarr
   image_key: raw
@@ -1939,6 +2068,8 @@ volumes:
     - 512
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196.zarr
   image_key: raw
@@ -1951,6 +2082,8 @@ volumes:
     - 384
   - - 0
     - 512
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197.zarr
   image_key: raw
@@ -1963,6 +2096,8 @@ volumes:
     - 384
   - - 0
     - 384
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000.zarr
   image_key: raw
@@ -1975,6 +2110,8 @@ volumes:
     - 5000
   - - 0
     - 5000
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000.zarr
   image_key: raw
@@ -1987,6 +2124,8 @@ volumes:
     - 11000
   - - 0
     - 11000
+  normalize_max: 255
+  normalize_min: 1
 - name: em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000.zarr
   image_key: raw
@@ -1999,6 +2138,8 @@ volumes:
     - 10000
   - - 0
     - 10000
+  normalize_max: 254
+  normalize_min: 8
 - name: em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000.zarr
   image_key: raw
@@ -2011,6 +2152,8 @@ volumes:
     - 1000
   - - 0
     - 1000
+  normalize_max: 255
+  normalize_min: 6
 - name: em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000.zarr
   image_key: raw
@@ -2023,6 +2166,8 @@ volumes:
     - 1000
   - - 0
     - 1000
+  normalize_max: 253
+  normalize_min: 7
 - name: em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000.zarr
   image_key: raw
@@ -2035,6 +2180,8 @@ volumes:
     - 1000
   - - 0
     - 1000
+  normalize_max: 255
+  normalize_min: 0
 - name: em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000.zarr
   image_key: raw
@@ -2047,6 +2194,8 @@ volumes:
     - 1000
   - - 0
     - 1000
+  normalize_max: 254
+  normalize_min: 6
 - name: em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000.zarr
   image_key: raw
@@ -2059,6 +2208,8 @@ volumes:
     - 1000
   - - 0
     - 1000
+  normalize_max: 255
+  normalize_min: 1
 - name: em-mouse-Jiefu-cerebellum/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Jiefu-cerebellum/crop-001.zarr
   image_key: raw
@@ -2071,6 +2222,8 @@ volumes:
     - 5666
   - - 0
     - 11402
+  normalize_max: 192
+  normalize_min: 39
 - name: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices.zarr
   image_key: raw
@@ -2083,6 +2236,8 @@ volumes:
     - 1024
   - - 0
     - 100
+  normalize_max: 252
+  normalize_min: 1
 - name: em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
   image_key: raw
@@ -2095,6 +2250,8 @@ volumes:
     - 1024
   - - 0
     - 100
+  normalize_max: 249
+  normalize_min: 0
 - name: em-mouse-Kasthuri15-ac3ac4-cortex/crop-003_ac4train_80slices
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-003_ac4train_80slices.zarr
   image_key: raw
@@ -2107,6 +2264,8 @@ volumes:
     - 1024
   - - 0
     - 80
+  normalize_max: 250
+  normalize_min: 0
 - name: em-zebrafinch-FFN-j0126-areaX/crop-001_z255-383_y1407-1663_x1535-1791
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafinch-FFN-j0126-areaX/crop-001_z255-383_y1407-1663_x1535-1791.zarr
   image_key: raw
@@ -2119,6 +2278,8 @@ volumes:
     - 256
   - - 0
     - 128
+  normalize_max: 245
+  normalize_min: 13
 - name: em-zebrafinch-FFN-j0126-areaX/crop-002_z2559-2687_y4991-5247_x4863-5119
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafinch-FFN-j0126-areaX/crop-002_z2559-2687_y4991-5247_x4863-5119.zarr
   image_key: raw
@@ -2131,6 +2292,8 @@ volumes:
     - 256
   - - 0
     - 128
+  normalize_max: 245
+  normalize_min: 33
 - name: em-zebrafinch-FFN-j0126-areaX/crop-003_z2815-2943_y5631-5887_x4607-4863
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafinch-FFN-j0126-areaX/crop-003_z2815-2943_y5631-5887_x4607-4863.zarr
   image_key: raw
@@ -2143,6 +2306,8 @@ volumes:
     - 256
   - - 0
     - 128
+  normalize_max: 244
+  normalize_min: 35
 - name: em-zebrafinch-FFN-j0126-areaX/crop-031_z5119-5247_y1023-1279_x1663-1919
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafinch-FFN-j0126-areaX/crop-031_z5119-5247_y1023-1279_x1663-1919.zarr
   image_key: raw
@@ -2155,6 +2320,8 @@ volumes:
     - 256
   - - 0
     - 128
+  normalize_max: 246
+  normalize_min: 53
 - name: em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
   image_key: raw
@@ -2167,6 +2334,8 @@ volumes:
     - 2000
   - - 0
     - 2112
+  normalize_max: 251
+  normalize_min: 0
 - name: em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0.zarr
   image_key: raw
@@ -2179,6 +2348,8 @@ volumes:
     - 2000
   - - 0
     - 2120
+  normalize_max: 254
+  normalize_min: 0
 - name: em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr
   image_key: raw
@@ -2191,6 +2362,8 @@ volumes:
     - 2000
   - - 0
     - 1364
+  normalize_max: 252
+  normalize_min: 1
 - name: em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0.zarr
   image_key: raw
@@ -2203,6 +2376,8 @@ volumes:
     - 2000
   - - 0
     - 1364
+  normalize_max: 250
+  normalize_min: 1
 - name: em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0.zarr
   image_key: raw
@@ -2215,6 +2390,8 @@ volumes:
     - 2000
   - - 0
     - 1364
+  normalize_max: 249
+  normalize_min: 1
 - name: em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0.zarr
   image_key: raw
@@ -2227,11 +2404,13 @@ volumes:
     - 2000
   - - 0
     - 1364
+  normalize_max: 253
+  normalize_min: 1
 - name: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
-  label_key: labels/manual_gt-cell-snap_09182026
+  label_key: labels/manual_gt-cell-final
   bounding_box:
   - - 912
     - 1392
@@ -2245,7 +2424,7 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
-  label_key: labels/manual_gt-cell-snap_09182026
+  label_key: labels/manual_gt-cell-final
   bounding_box:
   - - 912
     - 1392
@@ -2281,6 +2460,8 @@ volumes:
     - 9053
   - - 143
     - 1241
+  normalize_max: 255
+  normalize_min: 0
 - name: exm-mouse-liconn-ExPID82-1/crop-002_sub
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
   image_key: raw
@@ -2293,6 +2474,8 @@ volumes:
     - 8615
   - - 15
     - 1066
+  normalize_max: 255
+  normalize_min: 2
 - name: exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
   image_key: raw

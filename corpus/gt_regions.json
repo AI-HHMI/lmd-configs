@@ -15297,5 +15297,121 @@
    2304
   ],
   "located_by": "shape-ratio"
+ },
+ "em-mouse-MICrONS-minnie65/crop-001::manual_gt-cell-seg_m1300-JJ-paintera": {
+  "label": "manual_gt-cell-seg_m1300-JJ-paintera",
+  "bbox_xyz": [
+   [
+    2688,
+    3328
+   ],
+   [
+    3392,
+    3728
+   ],
+   [
+    460,
+    564
+   ]
+  ],
+  "fg": 0.9598443223443224,
+  "gvox": 0.02236416,
+  "instances": 250,
+  "level": 4,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   8192,
+   8192,
+   1024
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol::manual_gt-cell-snap_10162026": {
+  "label": "manual_gt-cell-snap_10162026",
+  "bbox_xyz": [
+   [
+    1016,
+    1488
+   ],
+   [
+    1016,
+    1488
+   ],
+   [
+    578,
+    770
+   ]
+  ],
+  "fg": 0.23215311692042517,
+  "gvox": 0.042774528,
+  "instances": 17,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1001,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol::manual_gt-cell-snap_10162026": {
+  "label": "manual_gt-cell-snap_10162026",
+  "bbox_xyz": [
+   [
+    680,
+    1160
+   ],
+   [
+    1304,
+    1776
+   ],
+   [
+    479,
+    672
+   ]
+  ],
+  "fg": 0.12893714689265537,
+  "gvox": 0.04372608,
+  "instances": 32,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   751,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol::manual_gt-cell-snap_10162026": {
+  "label": "manual_gt-cell-snap_10162026",
+  "bbox_xyz": [
+   [
+    519,
+    1000
+   ],
+   [
+    1336,
+    1808
+   ],
+   [
+    2040,
+    2224
+   ]
+  ],
+  "fg": 0.6500736919675756,
+  "gvox": 0.041773888,
+  "instances": 38,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   2872,
+   2072,
+   2070
+  ],
+  "located_by": "shape-ratio"
  }
 }

@@ -6,11 +6,11 @@ One row per committed config. The filename already spells the settings (`<ladder
 
 | config | kind | ladder nm | patch | swe | floor | cap | selection / crop | census | volumes | recipe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `configs/labeled/singlescale/instance_seg/v1/8nm_p256_census20260920.yaml` | labeled | 8 | 256 |  |  |  | whole regions | census-20260920 | 12 | `recipes/labeled/singlescale/instance_seg/v1/8nm_p256.yaml` |
-| `configs/labeled/singlescale/instance_seg/v1/8nm_p256_crop512_census20260920.yaml` | labeled | 8 | 256 |  |  |  | crop 512 | census-20260920 | 12 | `recipes/labeled/singlescale/instance_seg/v1/8nm_p256_crop512.yaml` |
-| `configs/labeled/singlescale/instance_seg/v2/8nm_p256_census20261015.yaml` | labeled | 8 | 256 |  |  |  | whole regions | census-20261015 | 16 | `recipes/labeled/singlescale/instance_seg/v2/8nm_p256.yaml` |
-| `configs/labeled/singlescale/instance_seg/v2/8nm_p256_crop512_census20261015.yaml` | labeled | 8 | 256 |  |  |  | crop 512 | census-20261015 | 16 | `recipes/labeled/singlescale/instance_seg/v2/8nm_p256_crop512.yaml` |
-| `configs/labeled/singlescale/mitochondria/all/8nm_p256_arraybox_census20260928.yaml` | labeled | 8 | 256 |  |  |  | 4 label patterns; whole label arrays | census-20260928 | 95 | `recipes/labeled/singlescale/mitochondria/all/8nm_p256_arraybox.yaml` |
-| `configs/labeled/singlescale/neuron_instance/all/8nm_p256_census20260928.yaml` | labeled | 8 | 256 |  |  |  | 6 label patterns; whole regions | census-20260928 | 93 | `recipes/labeled/singlescale/neuron_instance/all/8nm_p256.yaml` |
-| `configs/labeled/singlescale/neuron_instance/manual_gt/8nm_p256_census20260928.yaml` | labeled | 8 | 256 |  |  |  | 4 label patterns; whole regions | census-20260928 | 5 | `recipes/labeled/singlescale/neuron_instance/manual_gt/8nm_p256.yaml` |
-| `configs/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20261015.yaml` | unlabeled | 8 | 256 | 0.4 | 1e8 | 8 | whole census | census-20261015 | 242 | `recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml` |
+| `configs/labeled/singlescale/instance_seg/v1/8nm_p256_census20261023.yaml` | labeled | 8 | 256 |  |  |  | whole regions | census-20261023 | 12 | `recipes/labeled/singlescale/instance_seg/v1/8nm_p256.yaml` |
+| `configs/labeled/singlescale/instance_seg/v1/8nm_p256_crop512_census20261023.yaml` | labeled | 8 | 256 |  |  |  | crop 512 | census-20261023 | 12 | `recipes/labeled/singlescale/instance_seg/v1/8nm_p256_crop512.yaml` |
+| `configs/labeled/singlescale/instance_seg/v2/8nm_p256_census20261023.yaml` | labeled | 8 | 256 |  |  |  | whole regions | census-20261023 | 16 | `recipes/labeled/singlescale/instance_seg/v2/8nm_p256.yaml` |
+| `configs/labeled/singlescale/instance_seg/v2/8nm_p256_crop512_census20261023.yaml` | labeled | 8 | 256 |  |  |  | crop 512 | census-20261023 | 16 | `recipes/labeled/singlescale/instance_seg/v2/8nm_p256_crop512.yaml` |
+| `configs/labeled/singlescale/mitochondria/all/8nm_p256_arraybox_census20261023.yaml` | labeled | 8 | 256 |  |  |  | 4 label patterns; whole label arrays | census-20261023 | 95 | `recipes/labeled/singlescale/mitochondria/all/8nm_p256_arraybox.yaml` |
+| `configs/labeled/singlescale/neuron_instance/all/8nm_p256_census20261023.yaml` | labeled | 8 | 256 |  |  |  | 7 label patterns; whole regions | census-20261023 | 93 | `recipes/labeled/singlescale/neuron_instance/all/8nm_p256.yaml` |
+| `configs/labeled/singlescale/neuron_instance/manual_gt/8nm_p256_census20261023.yaml` | labeled | 8 | 256 |  |  |  | 4 label patterns; whole regions | census-20261023 | 5 | `recipes/labeled/singlescale/neuron_instance/manual_gt/8nm_p256.yaml` |
+| `configs/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8_census20261023.yaml` | unlabeled | 8 | 256 | 0.4 | 1e8 | 8 | whole census | census-20261023 | 245 | `recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml` |

@@ -102,15 +102,15 @@ UNLABELED_REQUIRED = ("size_weighting_exponent",)
 # size simply omits it, and one that wants a floor states it in voxels.
 UNLABELED_OPTIONAL: dict = {
     "min_voxels": 0,
-    # What to do when a non-uint8 volume has no entry in corpus/windows.yaml.
+    # What to do when a volume has no entry in corpus/windows.yaml.
     #   "refuse" (default) stop the build and list them. Correct when the set is expected
     #                      to be fully windowed: silently dropping volumes from a
     #                      pretraining corpus is as bad as silently mis-scaling them.
     #   "drop"             exclude them and say so loudly in the header. Correct when you
     #                      want a config now from the windowed subset and will widen later.
     # miao's default normalization divides by the dtype maximum, which for a 16-bit
-    # container holding ~9-13 bits crushes contrast ~100x relative to the uint8 volumes,
-    # so neither policy is "just use the default".
+    # container holding ~9-13 bits crushes contrast ~100x, and for a uint8 volume using a
+    # narrow band of grey levels several-fold, so neither policy is "just use the default".
     "on_missing_window": "refuse",
     # Which part of the census to draw from. Absent means all of it, which is what every recipe
     # meant before this key existed. See `Selection`.

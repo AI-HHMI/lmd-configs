@@ -8,8 +8,9 @@ anyone noticing, because the mechanism that keeps an eval stable is the same mec
 keeps it blind.
 
 This closes that gap. Every store carrying a cell-instance label must be ACKNOWLEDGED — either
-its specimen is represented in a labeled recipe, or a recipe's `rejected:` list says why not. Silence is
-the failure mode, so silence is what fails.
+its specimen is represented in a labeled recipe (listed under `volumes:`, or selected by the
+recipe's `labels:` patterns from the census it pins: a rule is a ruling too), or a recipe's
+`rejected:` list says why not. Silence is the failure mode, so silence is what fails.
 
 Acknowledgement is at the specimen (store parent) level, not per crop, because the eval is
 built to span modalities and specimens rather than to maximise entry count -- one Kasthuri crop
@@ -26,8 +27,8 @@ import re
 
 import pytest
 
-from lmd.corpus import load_census
-from lmd.recipe import discover
+from lmd.corpus import load_census, load_quarantine
+from lmd.recipe import discover, select_by_labels
 
 # Label families an eval exists to score, and which this repo therefore must not lose track of.
 # `auto_pred-*` is deliberately absent: it is model output, and scoring against it measures
@@ -52,6 +53,18 @@ def _candidates(pattern, census):
     return out
 
 
+def _represented():
+    """Store parents some labeled recipe holds: listed under `volumes:`, or selected by its
+    `labels:` patterns from the census that recipe pins."""
+    out = {v.store.split("/")[0] for r in LABELED for v in r.volumes}
+    quarantine = load_quarantine()
+    for r in LABELED:
+        if r.labels:
+            out |= {v.store.split("/")[0]
+                    for v in select_by_labels(r, load_census(r.corpus), quarantine).volumes}
+    return out
+
+
 @pytest.mark.parametrize("census", CENSUSES)
 @pytest.mark.parametrize("family", sorted(FAMILIES))
 def test_every_gt_specimen_is_acknowledged(family, census):
@@ -61,7 +74,7 @@ def test_every_gt_specimen_is_acknowledged(family, census):
     # individual excuse. Adding a recipe for the task turns this check back on by itself.
     if not any(pattern.match(v.label) for r in LABELED for v in r.volumes):
         pytest.skip(f"no labeled recipe scores {family} ground truth yet")
-    represented = {v.store.split("/")[0] for r in LABELED for v in r.volumes}
+    represented = _represented()
     # Exact names only. A rejection that does not list `specimens:` is about a kind of label,
     # not a specimen, and excuses nothing -- prose matching silently let three specimens
     # through before this was tightened.

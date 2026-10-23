@@ -4,10 +4,15 @@
 Windows are a property of a volume's stored intensity distribution, not of any config:
 they are percentiles of raw level-0 ADU and do not depend on patch_size, resolutions or
 the scale ladder. So `corpus/windows.yaml` is a per-volume registry that gets EXTENDED
-when new volumes appear — never recomputed for a different config, and uint8 volumes
-never need an entry (miao's default /255 is correct for them).
+when new volumes appear — never recomputed for a different config.
 
-Run this when a build refuses because a non-uint8 volume has no window:
+Every volume needs an entry, uint8 included. miao's default divides by the dtype maximum, which
+is right only for a volume that fills its container: until 2026-10-23 uint8 volumes were
+exempt on that assumption, and measured that day, 9 of the 180 uint8 volumes in the 8 nm
+pretraining corpus used only 38-122 of their 256 grey levels (4.3% of its draws), five of them
+under 64. A window stretches each to the same 0.1-99.9 percentile range as every other volume.
+
+Run this when a build refuses because a volume has no window:
 
     python measure.py --windows                 # every volume that needs one and lacks one
     python measure.py --windows --volume NAME   # just this one
@@ -112,8 +117,6 @@ def histogram(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, int, str
     """Exact integer bincount over a seeded lattice of level-0 blocks."""
     store, meta = level0_store(vol)
     dtype = str(meta.scales[0].dtype)
-    if dtype == "uint8":
-        raise SystemExit(f"{vol['name']}: uint8 needs no window (miao's /255 is correct)")
     if not np.issubdtype(np.dtype(dtype), np.integer):
         raise SystemExit(f"{vol['name']}: dtype {dtype} is not integer; use float_samples")
 
@@ -221,8 +224,6 @@ def measure(vol: dict, n_blocks: int, seed: int, lo_pct: float, hi_pct: float
     """(normalize_min, normalize_max, dtype, fill-spike stripped) for one volume, by dtype."""
     _, meta = level0_store(vol)
     dtype = str(meta.scales[0].dtype)
-    if dtype == "uint8":
-        raise SystemExit(f"{vol['name']}: uint8 needs no window (miao's /255 is correct)")
     if np.issubdtype(np.dtype(dtype), np.integer):
         counts, offset, dtype = histogram(vol, n_blocks, seed)
         stripped = strip_fill_spike(counts, offset)
@@ -304,7 +305,7 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
 
 
 def needed(config_path: Path, registry: Path | None = None) -> list[str]:
-    """Volume names in a config that are not uint8 and have no window yet."""
+    """Volume names in a config that have no window yet."""
     registry = registry or (REPO / "corpus" / "windows.yaml")
     known = yaml.safe_load(registry.read_text()) or {} if registry.is_file() else {}
     cfg = yaml.safe_load(Path(config_path).read_text())

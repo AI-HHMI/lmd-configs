@@ -1,6 +1,6 @@
 kind: labeled
 title: neuron instance segmentation — manual_gt labels only — 8 nm
-corpus: census-20260928
+corpus: census-20261023
 
 ladder_nm: [8]
 patch: 256

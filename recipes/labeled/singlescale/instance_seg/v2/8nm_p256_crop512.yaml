@@ -1,6 +1,6 @@
 kind: labeled
 title: lmd-v0.0.1 instance-segmentation eval v2 FAST (cells / neurons) — single scale (8 nm) — SimMIM / DINOv3
-corpus: census-20261015
+corpus: census-20261023
 
 ladder_nm: [8]
 patch: 256

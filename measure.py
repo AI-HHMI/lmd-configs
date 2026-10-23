@@ -3,7 +3,7 @@
 
     python measure.py --census              # dated snapshot of every store (seconds)
     python measure.py --gt                  # GT regions for volumes labeled recipes name (slow)
-    python measure.py --windows             # intensity windows for non-uint8 volumes (hours)
+    python measure.py --windows             # intensity windows for volumes that lack one (hours)
 
 None of these produce a config. They produce the inputs under corpus/ that recipes pin, which
 is why running one never changes a config on its own: you adopt a new census by bumping
@@ -33,7 +33,7 @@ def main(argv=None) -> int:
     ap.add_argument("--gt", action="store_true",
                     help="measure GT regions for labeled-recipe volumes not yet measured")
     ap.add_argument("--windows", action="store_true",
-                    help="derive intensity windows for non-uint8 volumes that lack one")
+                    help="derive intensity windows for volumes that lack one")
     ap.add_argument("--volume", action="append", default=[],
                     help="restrict --windows to these volume names (repeatable)")
     ap.add_argument("--corpus", default=None,
@@ -83,11 +83,10 @@ def main(argv=None) -> int:
             def usable(v):
                 return v.n_channels == 1 and set(v.spatial_axes) == set("xyz")
 
-            cands = [v for v in cen.stores
-                     if v.readable and v.dtype != "uint8" and v.name not in known]
+            cands = [v for v in cen.stores if v.readable and v.name not in known]
             names = [v.name for v in cands if args.all or usable(v)]
             skipped = len(cands) - len(names)
-            print(f"{len(names)} non-uint8 volume(s) in {name} need a window")
+            print(f"{len(names)} volume(s) in {name} need a window")
             if skipped:
                 print(f"  ({skipped} skipped: multi-channel or non-xyz, so no config can hold "
                       f"them. Use --all to include them anyway.)")

@@ -263,8 +263,8 @@ def load_windows(path: Path = WINDOWS) -> dict:
 
     miao's default normalization divides by the dtype maximum, which is only correct for data
     that fills its container. The 16-bit volumes here hold ~9-13 bits, so the default crushes
-    them ~100x relative to the uint8 volumes. A builder refuses to emit a non-uint8 volume that
-    has no entry here rather than ship one silently mis-scaled.
+    them ~100x, and some uint8 volumes use a band of only 38-122 grey levels. A builder refuses
+    to emit a volume of any dtype that has no entry here rather than ship one silently mis-scaled.
     """
     return yaml.safe_load(path.read_text()) if path.is_file() else {}
 

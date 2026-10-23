@@ -113,8 +113,8 @@
 #                             corpus — different recipes legitimately want different floors or
 #                             none at all.
 #
-#   on_missing_window:        OPTIONAL, default "refuse". What to do when a non-uint8 volume has
-#                             no entry in corpus/windows.yaml.
+#   on_missing_window:        OPTIONAL, default "refuse". What to do when a volume (any dtype,
+#                             uint8 included) has no entry in corpus/windows.yaml.
 #                               "refuse"  stop the build and list them. Correct when the set is
 #                                         expected to be fully windowed — silently dropping
 #                                         volumes from a pretraining corpus is as bad as
@@ -129,9 +129,10 @@
 #                                         happen — a successful build implies every qualifying
 #                                         volume was already windowed.
 #                             miao's default normalization divides by the dtype maximum, which
-#                             for a 16-bit container holding ~9-13 bits crushes contrast ~100x
-#                             relative to the uint8 volumes — so neither policy is "use the
-#                             default". Derive the missing ones with `measure.py --windows`.
+#                             for a 16-bit container holding ~9-13 bits crushes contrast ~100x,
+#                             and for a uint8 volume using a narrow band of grey levels several-
+#                             fold — so neither policy is "use the default". Derive the missing
+#                             ones with `measure.py --windows`.
 #
 #   max_upsample:             OPTIONAL, default none = NO CAP. How far a volume may be UPSAMPLED
 #                             to reach the finest rung, as native voxel / rung, per axis. A

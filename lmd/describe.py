@@ -916,7 +916,7 @@ def sec_integrity(vols: list[Vol], check_paths: bool) -> list[str]:
         if not v.measured:
             problems.append(f"  UNREADABLE      {v.name}  (no OME metadata at its path;"
                             " excluded from every statistic above)")
-        if is_config and v.measured and v.dtype != "uint8" and v.window is None:
+        if is_config and v.measured and v.window is None:
             problems.append(f"  NO WINDOW       {v.name}  ({v.dtype}; miao would divide by the dtype max)")
         if is_config and v.measured and v.n_channels != 1:
             problems.append(f"  MULTI-CHANNEL   {v.name}  (C={v.n_channels}; breaks default_collate when mixed)")

@@ -46,3 +46,14 @@ def test_uint16_zeros_inside_the_distribution_are_kept():
     before = counts.copy()
     assert not strip_fill_spike(counts, offset)
     assert (counts == before).all()
+
+
+def test_uint8_narrow_band_gets_its_own_window():
+    """uint8 is windowed like every dtype since 2026-10-23: a band of 41 grey levels plus 10% zero
+    padding gives the band's window, not miao's 0-255 (the CellMap sum159-4 case: 153-191)."""
+    tissue = np.random.default_rng(3).integers(150, 191, 90_000)
+    counts, offset = _counts(np.concatenate([tissue, np.zeros(10_000, int)]), np.uint8)
+    assert offset == 0 and counts.size == 256
+    assert strip_fill_spike(counts, offset)
+    lo, hi = window(counts, offset)
+    assert 150 <= lo < 152 and 188 < hi <= 190
