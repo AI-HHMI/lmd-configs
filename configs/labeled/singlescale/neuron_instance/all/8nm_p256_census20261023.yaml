@@ -10,11 +10,12 @@
 #   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
 #   input     corpus/gt_regions.json  sha256:409b187ce0b8ed7f
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
-#   input     corpus/windows.yaml  sha256:50a0774929943d14
-#   builder   lmd/build_labeled.py  sha256:cc441dfaf708cc53
+#   input     corpus/windows.yaml  sha256:8bf5e92e88d23e17
+#   builder   lmd/build_labeled.py  sha256:c68f6c3e9e8df2f0
 #   miao      0.4.2
 #
 # 93 volumes, 2974.3 G level-0 voxels total, 0 with a ladder override.
+# window: p0.1-99.9 of each volume's stored values -> [0, 1], from corpus/windows.yaml
 #
 # 268 volume(s) selected by label pattern.
 # Per store, the earliest pattern that matches one of its ground-truth label groups
@@ -44,99 +45,99 @@
 # config carrying them raises on load rather than having them ignored.
 #
 # Contents:
-#   em-drosophila-cremi/crop-001_sampleA_train_padded   0.195 G  100.0% GT   12,424 instances  ~2404 delivered per patch
-#   em-drosophila-cremi/crop-002_sampleB_train_padded   0.195 G  100.0% GT    1,101 instances  ~136 delivered per patch
-#   em-drosophila-cremi/crop-003_sampleC_train_padded   0.195 G  100.0% GT    1,882 instances  ~215 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000   0.075 G   93.1% GT    1,187 instances  ~321 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003   0.057 G   93.6% GT      745 instances  ~283 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005   0.075 G   92.6% GT    1,390 instances  ~346 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018   0.134 G   93.9% GT    1,104 instances  ~213 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030   0.134 G   92.7% GT    2,612 instances  ~412 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036   0.617 G   93.4% GT    6,918 instances  ~358 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043   1.189 G   96.0% GT    7,055 instances  ~174 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046   0.075 G   94.5% GT      744 instances  ~206 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060   0.075 G   95.7% GT      543 instances  ~156 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065   0.101 G   92.9% GT    1,444 instances  ~268 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066   0.528 G   93.8% GT    5,878 instances  ~347 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067   0.528 G   92.9% GT    6,844 instances  ~371 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068   1.189 G   94.5% GT    8,918 instances  ~184 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073   0.377 G   95.0% GT    2,960 instances  ~234 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074   1.908 G   88.5% GT   35,337 instances  ~345 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082   0.294 G   94.7% GT    3,452 instances  ~167 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089   0.252 G   93.6% GT    2,707 instances  ~309 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090   0.057 G   94.2% GT      856 instances  ~443 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091   0.057 G   95.2% GT      774 instances  ~256 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093   0.134 G   92.2% GT    1,334 instances  ~270 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094   0.503 G   93.8% GT    2,656 instances  ~166 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095   0.220 G   95.5% GT    2,485 instances  ~262 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097   0.075 G   96.1% GT      572 instances  ~153 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098   0.151 G   93.5% GT    1,522 instances  ~198 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099   1.028 G   90.5% GT    8,783 instances  ~278 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100   0.377 G   95.9% GT    2,874 instances  ~202 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101   0.094 G   96.5% GT      497 instances  ~95 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106   0.057 G   92.3% GT      694 instances  ~205 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110   0.679 G   94.0% GT    4,937 instances  ~234 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111   0.075 G   94.0% GT      681 instances  ~212 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112   0.336 G   93.7% GT    2,447 instances  ~193 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114   0.094 G   92.9% GT    1,171 instances  ~205 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117   0.101 G   93.2% GT      744 instances  ~152 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120   0.315 G   94.1% GT    2,734 instances  ~223 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128   0.075 G   92.4% GT      734 instances  ~206 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129   0.419 G   92.1% GT    3,707 instances  ~218 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130   0.587 G   92.3% GT    5,876 instances  ~264 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139   0.839 G   96.3% GT    6,125 instances  ~267 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140   1.057 G   95.5% GT   10,285 instances  ~286 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141   0.057 G   93.2% GT      576 instances  ~184 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149   0.472 G   94.0% GT    5,537 instances  ~281 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161   0.189 G   97.5% GT      845 instances  ~32 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163   2.378 G   90.8% GT   24,965 instances  ~375 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165   0.126 G   98.5% GT      828 instances  ~82 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166   0.075 G   96.3% GT      888 instances  ~240 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169   0.367 G   94.4% GT    2,904 instances  ~191 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171   2.416 G   89.1% GT   12,205 instances  ~88 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172   0.822 G   94.1% GT    7,529 instances  ~281 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173   0.302 G   92.4% GT    2,499 instances  ~203 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174   1.359 G   95.6% GT   13,225 instances  ~230 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175   0.168 G   97.2% GT    1,709 instances  ~115 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179   1.208 G   96.9% GT    4,289 instances  ~69 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180   1.208 G   96.3% GT    5,214 instances  ~55 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181   4.295 G   95.3% GT   24,933 instances  ~110 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183   0.134 G   95.6% GT    1,425 instances  ~135 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187   0.075 G   94.8% GT      580 instances  ~118 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192   0.302 G   93.8% GT    3,230 instances  ~232 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193   0.925 G   94.6% GT    4,563 instances  ~186 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194   0.528 G   94.7% GT    3,735 instances  ~159 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195   0.101 G   93.1% GT    1,170 instances  ~295 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196   0.075 G   93.7% GT      951 instances  ~424 delivered per patch
-#   em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197   0.057 G   95.2% GT      370 instances  ~157 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000 125.000 G   96.1% GT  192,399 instances  ~160 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000 1331.000 G   95.9% GT  549,877 instances  ~135 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000 1000.000 G   98.1% GT  686,817 instances  ~223 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000   1.000 G   99.9% GT    2,850 instances  ~129 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000   1.000 G   95.1% GT    5,924 instances  ~165 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000   1.000 G   99.5% GT    3,018 instances  ~164 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000   1.000 G   98.3% GT    5,640 instances  ~192 delivered per patch
-#   em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000   1.000 G   98.5% GT    2,079 instances  ~92 delivered per patch
-#   em-mouse-Jiefu-cerebellum/crop-001 310.615 G   95.0% GT  466,424 instances  ~12 delivered per patch
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices   0.105 G   92.4% GT      333 instances  ~56 delivered per patch
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices   0.105 G   89.8% GT      400 instances  ~88 delivered per patch
-#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-003_ac4train_80slices   0.084 G   89.9% GT      363 instances  ~79 delivered per patch
-#   em-zebrafinch-FFN-j0126-areaX/crop-001_z255-383_y1407-1663_x1535-1791   0.008 G   82.5% GT       56 instances  ~45 delivered per patch
-#   em-zebrafinch-FFN-j0126-areaX/crop-002_z2559-2687_y4991-5247_x4863-5119   0.008 G   77.5% GT       68 instances  ~57 delivered per patch
+#   em-drosophila-cremi/crop-001_sampleA_train_padded   0.195 G  100.0% GT   12,424 instances  ~2339 delivered per patch
+#   em-drosophila-cremi/crop-002_sampleB_train_padded   0.195 G  100.0% GT    1,101 instances  ~144 delivered per patch
+#   em-drosophila-cremi/crop-003_sampleC_train_padded   0.195 G  100.0% GT    1,882 instances  ~226 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000   0.075 G   93.1% GT    1,187 instances  ~337 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003   0.057 G   93.6% GT      745 instances  ~265 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005   0.075 G   92.6% GT    1,390 instances  ~382 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018   0.134 G   93.9% GT    1,104 instances  ~206 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030   0.134 G   92.7% GT    2,612 instances  ~454 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036   0.617 G   93.4% GT    6,918 instances  ~296 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043   1.189 G   96.0% GT    7,055 instances  ~170 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046   0.075 G   94.5% GT      744 instances  ~214 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060   0.075 G   95.7% GT      543 instances  ~155 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065   0.101 G   92.9% GT    1,444 instances  ~329 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066   0.528 G   93.8% GT    5,878 instances  ~319 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067   0.528 G   92.9% GT    6,844 instances  ~379 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068   1.189 G   94.5% GT    8,918 instances  ~236 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073   0.377 G   95.0% GT    2,960 instances  ~192 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074   1.908 G   88.5% GT   35,337 instances  ~568 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082   0.294 G   94.7% GT    3,452 instances  ~233 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089   0.252 G   93.6% GT    2,707 instances  ~262 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090   0.057 G   94.2% GT      856 instances  ~385 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091   0.057 G   95.2% GT      774 instances  ~245 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093   0.134 G   92.2% GT    1,334 instances  ~227 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094   0.503 G   93.8% GT    2,656 instances  ~154 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095   0.220 G   95.5% GT    2,485 instances  ~273 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097   0.075 G   96.1% GT      572 instances  ~151 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098   0.151 G   93.5% GT    1,522 instances  ~243 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099   1.028 G   90.5% GT    8,783 instances  ~259 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100   0.377 G   95.9% GT    2,874 instances  ~182 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101   0.094 G   96.5% GT      497 instances  ~81 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106   0.057 G   92.3% GT      694 instances  ~190 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110   0.679 G   94.0% GT    4,937 instances  ~167 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111   0.075 G   94.0% GT      681 instances  ~235 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112   0.336 G   93.7% GT    2,447 instances  ~159 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114   0.094 G   92.9% GT    1,171 instances  ~240 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117   0.101 G   93.2% GT      744 instances  ~163 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120   0.315 G   94.1% GT    2,734 instances  ~267 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128   0.075 G   92.4% GT      734 instances  ~201 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129   0.419 G   92.1% GT    3,707 instances  ~252 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130   0.587 G   92.3% GT    5,876 instances  ~280 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139   0.839 G   96.3% GT    6,125 instances  ~91 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140   1.057 G   95.5% GT   10,285 instances  ~229 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141   0.057 G   93.2% GT      576 instances  ~186 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149   0.472 G   94.0% GT    5,537 instances  ~301 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161   0.189 G   97.5% GT      845 instances  ~82 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163   2.378 G   90.8% GT   24,965 instances  ~341 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165   0.126 G   98.5% GT      828 instances  ~84 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166   0.075 G   96.3% GT      888 instances  ~194 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169   0.367 G   94.4% GT    2,904 instances  ~158 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171   2.416 G   89.1% GT   12,205 instances  ~98 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172   0.822 G   94.1% GT    7,529 instances  ~273 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173   0.302 G   92.4% GT    2,499 instances  ~202 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174   1.359 G   95.6% GT   13,225 instances  ~282 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175   0.168 G   97.2% GT    1,709 instances  ~175 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179   1.208 G   96.9% GT    4,289 instances  ~152 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180   1.208 G   96.3% GT    5,214 instances  ~79 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181   4.295 G   95.3% GT   24,933 instances  ~198 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183   0.134 G   95.6% GT    1,425 instances  ~162 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187   0.075 G   94.8% GT      580 instances  ~144 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192   0.302 G   93.8% GT    3,230 instances  ~274 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193   0.925 G   94.6% GT    4,563 instances  ~201 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194   0.528 G   94.7% GT    3,735 instances  ~259 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195   0.101 G   93.1% GT    1,170 instances  ~364 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196   0.075 G   93.7% GT      951 instances  ~384 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197   0.057 G   95.2% GT      370 instances  ~149 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000 125.000 G   96.1% GT  192,399 instances  ~121 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000 1331.000 G   95.9% GT  549,877 instances  ~171 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000 1000.000 G   98.1% GT  686,817 instances  ~302 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000   1.000 G   99.9% GT    2,850 instances  ~136 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000   1.000 G   95.1% GT    5,924 instances  ~260 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000   1.000 G   99.5% GT    3,018 instances  ~140 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000   1.000 G   98.3% GT    5,640 instances  ~201 delivered per patch
+#   em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000   1.000 G   98.5% GT    2,079 instances  ~85 delivered per patch
+#   em-mouse-Jiefu-cerebellum/crop-001 310.615 G   95.0% GT  466,424 instances  ~33 delivered per patch
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices   0.105 G   92.4% GT      333 instances  ~72 delivered per patch
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices   0.105 G   89.8% GT      400 instances  ~81 delivered per patch
+#   em-mouse-Kasthuri15-ac3ac4-cortex/crop-003_ac4train_80slices   0.084 G   89.9% GT      363 instances  ~85 delivered per patch
+#   em-zebrafinch-FFN-j0126-areaX/crop-001_z255-383_y1407-1663_x1535-1791   0.008 G   82.5% GT       56 instances  ~46 delivered per patch
+#   em-zebrafinch-FFN-j0126-areaX/crop-002_z2559-2687_y4991-5247_x4863-5119   0.008 G   77.5% GT       68 instances  ~58 delivered per patch
 #   em-zebrafinch-FFN-j0126-areaX/crop-003_z2815-2943_y5631-5887_x4607-4863   0.008 G   77.9% GT       71 instances  ~63 delivered per patch
 #   em-zebrafinch-FFN-j0126-areaX/crop-031_z5119-5247_y1023-1279_x1663-1919   0.008 G   91.1% GT       60 instances  ~51 delivered per patch
 #   em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0   8.448 G   48.9% GT   11,690 instances  ~99 delivered per patch
-#   em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0   8.480 G   63.5% GT   32,650 instances  ~150 delivered per patch
-#   em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0   5.456 G   58.5% GT    5,363 instances  ~94 delivered per patch
-#   em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0   5.456 G   46.1% GT    7,709 instances  ~121 delivered per patch
-#   em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0   5.456 G   50.9% GT   11,730 instances  ~177 delivered per patch
-#   em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0   5.456 G   51.4% GT    7,102 instances  ~121 delivered per patch
-#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001   0.044 G   53.4% GT      119 instances  ~92 delivered per patch
-#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001   0.110 G   61.7% GT      168 instances  ~72 delivered per patch
-#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001   0.044 G   62.7% GT      141 instances  ~34 delivered per patch
-#   exm-mouse-liconn-ExPID82-1/crop-001_fullvol  67.361 G   38.9% GT   57,670 instances  ~51 delivered per patch
-#   exm-mouse-liconn-ExPID82-1/crop-002_sub  62.800 G   39.0% GT   54,047 instances  ~52 delivered per patch
-#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001   0.044 G   55.7% GT      266 instances  ~40 delivered per patch
+#   em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0   8.480 G   63.5% GT   32,650 instances  ~176 delivered per patch
+#   em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0   5.456 G   58.5% GT    5,363 instances  ~91 delivered per patch
+#   em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0   5.456 G   46.1% GT    7,709 instances  ~120 delivered per patch
+#   em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0   5.456 G   50.9% GT   11,730 instances  ~136 delivered per patch
+#   em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0   5.456 G   51.4% GT    7,102 instances  ~125 delivered per patch
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001   0.044 G   53.4% GT      119 instances  ~95 delivered per patch
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001   0.110 G   61.7% GT      168 instances  ~84 delivered per patch
+#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001   0.044 G   62.7% GT      141 instances  ~35 delivered per patch
+#   exm-mouse-liconn-ExPID82-1/crop-001_fullvol  67.361 G   38.9% GT   57,670 instances  ~58 delivered per patch
+#   exm-mouse-liconn-ExPID82-1/crop-002_sub  62.800 G   39.0% GT   54,047 instances  ~50 delivered per patch
+#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001   0.044 G   55.7% GT      266 instances  ~34 delivered per patch
 #
 # Considered but excluded by a gate:
 #   em-drosophila-flyem-cns-mito-gt-v6/crop-002_box001 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo

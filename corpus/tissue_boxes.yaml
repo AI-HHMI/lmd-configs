@@ -38,7 +38,7 @@
 #
 # Evidence for the entries below (scripts, checks):
 #   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/probes/blank_crops/  (final_boxes.yaml; the boxes
-#   with a background cap: tolerant_boxes.json)
+#   with a background cap: tolerant_boxes.json, big4_boxes.json)
 
 exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
   x: [19200, 53376]
@@ -60,16 +60,16 @@ exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central:
     inside is blank. Checked in neuroglancer.
 
 em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_align_v2:
-  x: [8576, 19840]
-  y: [3456, 6144]
-  z: [2560, 6336]
+  x: [7520, 27471]
+  y: [2688, 6304]
+  z: [1792, 6720]
   since: 2026-10-23
   how: >
-    The largest box inside the worm. The resin around it is streaked with FIB-SEM curtaining, which gives resin
-    crops a high std, so the worm is found by how much the image changes along y (the streaks run along y;
-    tissue varies in every direction), at s5. 0 of 500 fresh crops inside are blank; the zeros inside are
-    saturated dark specks (at most 0.16% of a crop), not padding. Checked in neuroglancer, which rejected a
-    first, std-based box that sat in the resin.
+    The worm, found by how much the image changes along y at s5: the resin around it is streaked with FIB-SEM
+    curtaining, which gives resin crops a high std, but the streaks run along y and tissue varies in every
+    direction (neuroglancer rejected a first, std-based box that sat in the resin). The box holding the most worm
+    with at most 5% background keeps 48% of the worm; the largest all-worm box keeps 16%. Of 300 fresh crops
+    inside, 3 are blank; on average 2.7% of a crop is background, and 17 have more than 10%. Checked on slices.
 
 exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x:
   x: [0, 3456]

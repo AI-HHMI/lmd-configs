@@ -317,7 +317,12 @@ would not scale a float volume at all. This holds for every data type: `uint8` v
 until 2026-10-23, when nine of the 180 in the pretraining corpus turned out to use only 38 to 122
 of their 256 grey levels. Run
 `jobs/measure.sh --windows` to derive the missing windows (integer and float volumes alike); this
-reads a large sample of each volume, so submit it as a job to the cluster. 
+reads a large sample of each volume, so submit it as a job to the cluster. A window maps two
+percentiles of a volume's stored values to 0 and 1: p0.1 and p99.9 by default, from
+`corpus/windows.yaml`. A recipe can pick another pair with `window: [1, 99]`, which reads its own
+registry, `corpus/windows_p1-99.yaml`, and adds `_win1-99` to its name; one measuring run fills
+every registry, reading each volume once. Every recipe has a p1 / p99 variant beside it, identical
+apart from the window (a test holds them together), so the two windows can be compared. 
 If some of the new volumes should not be used at all, for example because they are still being ingested, 
 add an entry to `corpus/quarantine.yaml` giving a glob pattern, a reason, a date, and either a person who
 can lift the exclusion or a note that it is permanent.

@@ -84,6 +84,11 @@ QUARANTINE = REPO / "corpus" / "quarantine.yaml"
 WINDOWS = REPO / "corpus" / "windows.yaml"
 TISSUE_BOXES = REPO / "corpus" / "tissue_boxes.yaml"
 
+# The percentiles of a volume's stored values that a window maps to 0 and 1, unless a recipe's
+# `window:` says otherwise. The default pair keeps the registry's original name; every other pair
+# has a registry of its own, so no file ever holds two pairs.
+DEFAULT_WINDOW = (0.1, 99.9)
+
 CENSUS_COLUMNS = ["parent", "crop", "zarr_version", "n_levels", "axes", "spatial_axes",
                   "image_key", "dtype", "shape", "voxel_nm", "voxels", "n_channels", "labels",
                   "error", "note"]
@@ -265,8 +270,31 @@ def load_windows(path: Path = WINDOWS) -> dict:
     that fills its container. The 16-bit volumes here hold ~9-13 bits, so the default crushes
     them ~100x, and some uint8 volumes use a band of only 38-122 grey levels. A builder refuses
     to emit a volume of any dtype that has no entry here rather than ship one silently mis-scaled.
+    A registry that holds only its header (a percentile pair not yet measured) is empty.
     """
-    return yaml.safe_load(path.read_text()) if path.is_file() else {}
+    return (yaml.safe_load(path.read_text()) or {}) if path.is_file() else {}
+
+
+def window_label(pct: tuple[float, float]) -> str:
+    """(1, 99) -> "p1-99": how a percentile pair is spelled in registry names and headers."""
+    return f"p{pct[0]:g}-{pct[1]:g}"
+
+
+def windows_registry(pct: tuple[float, float] = DEFAULT_WINDOW) -> Path:
+    """The registry holding one percentile pair's windows: corpus/windows.yaml for the default,
+    corpus/windows_p<lo>-<hi>.yaml for any other."""
+    if tuple(pct) == DEFAULT_WINDOW:
+        return WINDOWS
+    return REPO / "corpus" / f"windows_{window_label(pct)}.yaml"
+
+
+def measured_windows() -> list[tuple[float, float]]:
+    """Every percentile pair that has a registry: the default, then the others by file name."""
+    pairs = [DEFAULT_WINDOW]
+    for p in sorted((REPO / "corpus").glob("windows_p*-*.yaml")):
+        lo, hi = p.stem.removeprefix("windows_p").split("-")
+        pairs.append((float(lo), float(hi)))
+    return pairs
 
 
 def load_tissue_boxes(path: Path = TISSUE_BOXES) -> dict[str, dict[str, tuple[int, int]]]:

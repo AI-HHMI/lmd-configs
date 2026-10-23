@@ -1,0 +1,2386 @@
+# mitochondria — all ground truth — 8 nm — p1-99 windows
+#
+# GENERATED FILE — do not edit by hand. Every setting that decides what is in here
+# lives in the recipe below; there are no command-line options that change content.
+#
+#   rebuild   python build.py recipes/labeled/singlescale/mitochondria/all/8nm_p256_arraybox_win1-99.yaml
+#   verify    python build.py --check          # regenerates, diffs, writes nothing
+#
+#   recipe    recipes/labeled/singlescale/mitochondria/all/8nm_p256_arraybox_win1-99.yaml  sha256:0fab1fde83b5869e
+#   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
+#   input     corpus/gt_regions.json  sha256:409b187ce0b8ed7f
+#   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
+#   input     corpus/windows_p1-99.yaml  sha256:77e2916f392ba011
+#   builder   lmd/build_labeled.py  sha256:c68f6c3e9e8df2f0
+#   miao      0.4.2
+#
+# 95 volumes, 60.3 G level-0 voxels total, 0 with a ladder override.
+# window: p1-99 of each volume's stored values -> [0, 1], from corpus/windows_p1-99.yaml
+#
+# 245 volume(s) selected by label pattern.
+# Per store, the earliest pattern that matches one of its ground-truth label groups
+# (public_gt / manual_gt / proofread; never auto_pred) decides which label is used:
+#     44  *-mitochondria-instance
+#      2  *-mitochondria-lucchi_pp
+#      1  *-mitochondria-crop001
+#    198  *-mitochondria-*
+#
+# Size filter (gates.fit_patch): every volume holds a 256^3 patch on the recipe's own ladder; one that cannot
+# is excluded below rather than moved onto a finer ladder.
+#
+# Every whole-region entry carries a `bounding_box` covering its WHOLE LABEL ARRAY, in
+# image level-0 voxels, xyz order (`box: label_array`): these labels annotate all of
+# their array, so a zero is annotated background, and the non-zero extent would trim
+# labelled background and shrink small crops below the patch. The GT density listed
+# below is over that array.
+#
+# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared
+# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger
+# physical extent and are context, not targets. nERL is not comparable across extents.
+#
+# There are deliberately NO task / metric / split keys: miao sets extra="forbid", so a
+# config carrying them raises on load rather than having them ignored.
+#
+# Contents:
+#   em-celegans-MitoVerse-conrad23-whole-organism/crop-001_c_elegans   0.017 G    6.1% GT      241 instances  ~8 delivered per patch
+#   em-drosophila-MitoVerse-conrad23-brain/crop-001_fly_brain   0.017 G   10.2% GT       91 instances  ~38 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000   0.075 G    2.3% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003   0.057 G    2.5% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005   0.075 G    2.8% GT        2 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018   0.134 G    0.4% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030   0.134 G    3.4% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036   0.617 G    4.0% GT        4 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043   1.189 G    1.4% GT        3 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046   0.075 G    1.3% GT        2 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060   0.075 G    2.0% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065   0.101 G    3.1% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066   0.528 G    5.6% GT        4 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067   0.528 G    1.8% GT        4 instances  ~3 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068   1.189 G    1.7% GT        4 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073   0.377 G    3.8% GT        4 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074   1.908 G    3.0% GT        4 instances  ~3 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082   0.294 G    5.6% GT        4 instances  ~3 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089   0.252 G    1.9% GT        4 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090   0.057 G    3.0% GT        2 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091   0.057 G    1.1% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093   0.134 G    3.0% GT        3 instances  ~3 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094   0.503 G    6.6% GT        4 instances  ~3 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095   0.220 G    2.5% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097   0.075 G    3.1% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098   0.151 G    2.4% GT        3 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099   1.028 G    1.3% GT        3 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100   0.377 G    1.1% GT        2 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101   0.094 G    5.2% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106   0.057 G    2.8% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110   0.679 G    2.1% GT        4 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111   0.075 G    3.8% GT        3 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112   0.336 G    2.5% GT        4 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114   0.094 G    3.5% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117   0.101 G    1.8% GT        2 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120   0.315 G    3.7% GT        4 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128   0.075 G    3.0% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129   0.419 G    3.5% GT        4 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130   0.587 G    1.5% GT        4 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139   0.839 G    7.9% GT        1 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140   1.057 G    1.9% GT        4 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141   0.057 G    1.4% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149   0.472 G    3.7% GT        4 instances  ~3 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161   0.189 G    0.9% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163   2.378 G    1.3% GT        4 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165   0.126 G   17.4% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166   0.075 G   12.0% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169   0.367 G    1.3% GT        2 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171   2.416 G    8.8% GT        1 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172   0.822 G    2.3% GT        4 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173   0.302 G    1.7% GT        4 instances  ~2 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174   1.359 G    1.9% GT        4 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175   0.168 G    3.5% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179   1.208 G   20.1% GT        1 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180   1.208 G   19.7% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181   4.295 G   14.7% GT        1 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183   0.134 G    7.6% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187   0.075 G    2.9% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192   0.302 G    2.1% GT        1 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193   0.925 G    1.1% GT        4 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194   0.528 G    5.7% GT        1 instances  ~0 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195   0.101 G   16.1% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196   0.075 G   12.0% GT        1 instances  ~1 delivered per patch
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197   0.057 G    2.3% GT        2 instances  ~2 delivered per patch
+#   em-human-MitoVerse-conrad23-hela-cell/crop-001_hela_cell   0.017 G    6.5% GT       68 instances  ~15 delivered per patch
+#   em-human-MitoVerse-guay21-platelet/crop-001_vol0   0.032 G    4.6% GT      146 instances  ~12 delivered per patch
+#   em-human-MitoVerse-guay21-platelet/crop-003_vol2   0.029 G    2.2% GT       45 instances  ~5 delivered per patch
+#   em-human-MitoVerse-wei20-temporal-lobe/crop-001_mitoEM-H   8.389 G    4.1% GT   10,475 instances  ~15 delivered per patch
+#   em-mouse-MitoVerse-conrad23-glycolytic-muscle/crop-001_glycolytic_muscle   0.088 G    3.2% GT      104 instances  ~3 delivered per patch
+#   em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland   1.634 G    1.1% GT      131 instances  ~0 delivered per patch
+#   em-mouse-MitoVerse-jiang25-brainstem/crop-001_vol0   0.100 G   11.7% GT      610 instances  ~18 delivered per patch
+#   em-mouse-MitoVerse-jiang25-brainstem/crop-002_vol1   0.100 G    8.0% GT      728 instances  ~18 delivered per patch
+#   em-mouse-MitoVerse-jiang25-brainstem/crop-003_vol2   0.100 G   11.5% GT      719 instances  ~24 delivered per patch
+#   em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1   0.583 G    2.5% GT      359 instances  ~10 delivered per patch
+#   em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2   0.550 G    3.5% GT      315 instances  ~1 delivered per patch
+#   em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3   0.584 G    1.8% GT      223 instances  ~2 delivered per patch
+#   em-mouse-MitoVerse-muller21-pancreas/crop-004_highglucose_cell4   0.603 G    3.0% GT      246 instances  ~1 delivered per patch
+#   em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1   0.456 G    3.1% GT      169 instances  ~1 delivered per patch
+#   em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2   0.619 G    1.8% GT      232 instances  ~1 delivered per patch
+#   em-mouse-MitoVerse-muller21-pancreas/crop-007_lowglucose_cell3   0.566 G    3.6% GT      308 instances  ~0 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-006_pinky_stitched_vol19-vol34   0.419 G    6.6% GT      250 instances  ~6 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-007_pinky_stitched_vol19-vol34_realigned   0.781 G    3.1% GT      240 instances  ~3 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-008_pinky_stitched_vol40-vol41   0.160 G    1.1% GT       34 instances  ~2 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-012_pinky_vol104   0.090 G    0.6% GT       14 instances  ~1 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-013_pinky_vol401   0.138 G    1.1% GT       19 instances  ~1 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-014_pinky_vol501   0.340 G    1.3% GT       59 instances  ~0 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-015_pinky_vol502   0.138 G    1.8% GT       26 instances  ~5 delivered per patch
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-016_pinky_vol503   0.138 G    1.1% GT       44 instances  ~3 delivered per patch
+#   em-mouse-urocell-bladder/crop-001_fib1-0-0-0   0.017 G    3.0% GT       39 instances  ~6 delivered per patch
+#   em-mouse-urocell-bladder/crop-002_fib1-1-0-3   0.017 G    1.3% GT       16 instances  ~5 delivered per patch
+#   em-mouse-urocell-bladder/crop-006_fib1-3-2-1   0.017 G    4.9% GT       74 instances  ~13 delivered per patch
+#   em-mouse-urocell-bladder/crop-007_fib1-3-3-0   0.017 G    6.4% GT       83 instances  ~16 delivered per patch
+#   em-mouse-urocell-bladder/crop-008_fib1-4-3-0   0.017 G    5.5% GT       75 instances  ~12 delivered per patch
+#   em-rat-MitoVerse-wei20-visual-cortex/crop-001_mitoEM-R   8.389 G    5.9% GT    5,406 instances  ~12 delivered per patch
+#   exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001   2.569 G    0.8% GT        1 instances  ~0 delivered per patch
+#
+# Considered but excluded by a gate:
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-002_box001 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-002_box001': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-003_box002 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-003_box002': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-005_box004 its 384x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-005_box004': bounding_box [[0, 384], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-007_box006 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-007_box006': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-008_box007 its 128x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-008_box007': bounding_box [[0, 128], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-009_box008 its 512x512x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-009_box008': bounding_box [[0, 512], [0, 512],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     384.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-010_box009 its 384x512x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-010_box009': bounding_box [[0, 384], [0, 512],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     384.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-011_box010 its 256x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-011_box010': bounding_box [[0, 256], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-012_box011 its 256x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-012_box011': bounding_box [[0, 256], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-013_box012 its 128x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-013_box012': bounding_box [[0, 128], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 256.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-014_box013 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-014_box013': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-015_box014 its 256x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-015_box014': bounding_box [[0, 256], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-016_box015 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-016_box015': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-017_box016 its 384x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-017_box016': bounding_box [[0, 384], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-018_box017 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-018_box017': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-020_box019 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-020_box019': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-021_box020 its 384x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-021_box020': bounding_box [[0, 384], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-022_box021 its 384x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-022_box021': bounding_box [[0, 384], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-023_box022 its 384x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-023_box022': bounding_box [[0, 384], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-024_box023 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-024_box023': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-025_box024 its 512x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-025_box024': bounding_box [[0, 512], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-026_box025 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-026_box025': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-027_box026 its 512x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-027_box026': bounding_box [[0, 512], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-028_box027 its 384x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-028_box027': bounding_box [[0, 384], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-029_box028 its 384x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-029_box028': bounding_box [[0, 384], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-030_box029 its 256x384x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-030_box029': bounding_box [[0, 256], [0, 384],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     256.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-032_box031 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-032_box031': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-033_box032 its 512x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-033_box032': bounding_box [[0, 512], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-034_box033 its 384x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-034_box033': bounding_box [[0, 384], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-035_box034 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-035_box034': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-036_box035 its 512x256x512 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-036_box035': bounding_box [[0, 512], [0, 256],
+#     [0, 512]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     128.0, 384.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-038_box037 its 256x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-038_box037': bounding_box [[0, 256], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-039_box038 its 512x768x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-039_box038': bounding_box [[0, 512], [0, 768],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     640.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-040_box039 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-040_box039': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-041_box040 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-041_box040': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-042_box041 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-042_box041': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-043_box042 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-043_box042': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-045_box044 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-045_box044': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-046_box045 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-046_box045': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-048_box047 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-048_box047': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-049_box048 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-049_box048': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-050_box049 its 384x256x512 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-050_box049': bounding_box [[0, 384], [0, 256],
+#     [0, 512]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 384.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-051_box050 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-051_box050': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-052_box051 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-052_box051': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-053_box052 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-053_box052': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-054_box053 its 256x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-054_box053': bounding_box [[0, 256], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-055_box054 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-055_box054': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-056_box055 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-056_box055': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-057_box056 its 384x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-057_box056': bounding_box [[0, 384], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-058_box057 its 256x256x640 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-058_box057': bounding_box [[0, 256], [0, 256],
+#     [0, 640]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 512.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-059_box058 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-059_box058': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-060_box059 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-060_box059': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-062_box061 its 256x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-062_box061': bounding_box [[0, 256], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-063_box062 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-063_box062': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-064_box063 its 384x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-064_box063': bounding_box [[0, 384], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-065_box064 its 384x256x640 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-065_box064': bounding_box [[0, 384], [0, 256],
+#     [0, 640]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 512.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-070_box069 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-070_box069': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-071_box070 its 256x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-071_box070': bounding_box [[0, 256], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-072_box071 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-072_box071': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-073_box072 its 128x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-073_box072': bounding_box [[0, 128], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-076_box075 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-076_box075': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-077_box076 its 512x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-077_box076': bounding_box [[0, 512], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-078_box077 its 128x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-078_box077': bounding_box [[0, 128], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-079_box078 its 384x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-079_box078': bounding_box [[0, 384], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-080_box079 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-080_box079': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-081_box080 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-081_box080': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-082_box081 its 384x256x512 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-082_box081': bounding_box [[0, 384], [0, 256],
+#     [0, 512]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 384.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-084_box083 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-084_box083': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-085_box084 its 384x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-085_box084': bounding_box [[0, 384], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-086_box085 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-086_box085': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-087_box086 its 128x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-087_box086': bounding_box [[0, 128], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-088_box087 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-088_box087': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-089_box088 its 256x512x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-089_box088': bounding_box [[0, 256], [0, 512],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     384.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-093_box092 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-093_box092': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-097_box096 its 128x384x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-097_box096': bounding_box [[0, 128], [0, 384],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 256.0,
+#     256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-103_box102 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-103_box102': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-104_box103 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-104_box103': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-105_box104 its 512x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-105_box104': bounding_box [[0, 512], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-106_box105 its 128x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-106_box105': bounding_box [[0, 128], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-108_box107 its 128x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-108_box107': bounding_box [[0, 128], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-109_box108 its 512x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-109_box108': bounding_box [[0, 512], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-110_box109 its 384x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-110_box109': bounding_box [[0, 384], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-114_box113 its 384x256x640 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-114_box113': bounding_box [[0, 384], [0, 256],
+#     [0, 640]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 512.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-116_box115 its 256x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-116_box115': bounding_box [[0, 256], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-117_box116 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-117_box116': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-119_box118 its 384x256x640 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-119_box118': bounding_box [[0, 384], [0, 256],
+#     [0, 640]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 512.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-120_box119 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-120_box119': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-122_box121 its 256x640x768 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-122_box121': bounding_box [[0, 256], [0, 640],
+#     [0, 768]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     512.0, 640.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-123_box122 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-123_box122': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-124_box123 its 256x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-124_box123': bounding_box [[0, 256], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-125_box124 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-125_box124': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-126_box125 its 128x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-126_box125': bounding_box [[0, 128], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-127_box126 its 128x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-127_box126': bounding_box [[0, 128], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-128_box127 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-128_box127': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-132_box131 its 128x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-132_box131': bounding_box [[0, 128], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-133_box132 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-133_box132': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-134_box133 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-134_box133': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-135_box134 its 128x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-135_box134': bounding_box [[0, 128], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-136_box135 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-136_box135': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-137_box136 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-137_box136': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-138_box137 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-138_box137': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-139_box138 its 128x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-139_box138': bounding_box [[0, 128], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-143_box142 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-143_box142': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-144_box143 its 256x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-144_box143': bounding_box [[0, 256], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-145_box144 its 256x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-145_box144': bounding_box [[0, 256], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-146_box145 its 256x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-146_box145': bounding_box [[0, 256], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-147_box146 its 256x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-147_box146': bounding_box [[0, 256], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-148_box147 its 128x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-148_box147': bounding_box [[0, 128], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-149_box148 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-149_box148': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-151_box150 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-151_box150': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-152_box151 its 128x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-152_box151': bounding_box [[0, 128], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-153_box152 its 128x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-153_box152': bounding_box [[0, 128], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-154_box153 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-154_box153': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-155_box154 its 384x128x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-155_box154': bounding_box [[0, 384], [0, 128],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0, 0.0,
+#     256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-156_box155 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-156_box155': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-157_box156 its 256x640x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-157_box156': bounding_box [[0, 256], [0, 640],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     512.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-158_box157 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-158_box157': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-159_box158 its 384x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-159_box158': bounding_box [[0, 384], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-160_box159 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-160_box159': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-161_box160 its 128x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-161_box160': bounding_box [[0, 128], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-163_box162 its 128x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-163_box162': bounding_box [[0, 128], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-165_box164 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-165_box164': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-168_box167 its 256x384x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-168_box167': bounding_box [[0, 256], [0, 384],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     256.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-169_box168 its 256x256x768 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-169_box168': bounding_box [[0, 256], [0, 256],
+#     [0, 768]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 640.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-171_box170 its 256x128x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-171_box170': bounding_box [[0, 256], [0, 128],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0, 0.0,
+#     0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-177_box176 its 384x256x512 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-177_box176': bounding_box [[0, 384], [0, 256],
+#     [0, 512]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 384.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-178_box177 its 384x128x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-178_box177': bounding_box [[0, 384], [0, 128],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0, 0.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-179_box178 its 128x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-179_box178': bounding_box [[0, 128], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-183_box182 its 512x384x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-183_box182': bounding_box [[0, 512], [0, 384],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[384.0,
+#     256.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-185_box184 its 256x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-185_box184': bounding_box [[0, 256], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 0.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-186_box185 its 256x384x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-186_box185': bounding_box [[0, 256], [0, 384],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     256.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-187_box186 its 384x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-187_box186': bounding_box [[0, 384], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[256.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-189_box188 its 256x256x384 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-189_box188': bounding_box [[0, 256], [0, 256],
+#     [0, 384]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 256.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-190_box189 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-190_box189': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-191_box190 its 256x256x256 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-191_box190': bounding_box [[0, 256], [0, 256],
+#     [0, 256]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[128.0,
+#     128.0, 128.0]).
+#   em-drosophila-flyem-cns-mito-gt-v6/crop-192_box191 its 128x256x128 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'em-drosophila-flyem-cns-mito-gt-v6/crop-192_box191': bounding_box [[0, 128], [0, 256],
+#     [0, 128]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[129.0, 129.0, 129.0] > max_center=[0.0, 128.0,
+#     0.0]).
+#   em-human-MitoVerse-guay21-platelet/crop-002_vol1 its 800x800x24 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mov
+#     ing it to a finer ladder): ValueError: Volume
+#     'em-human-MitoVerse-guay21-platelet/crop-002_vol1': bounding_box [[0, 800], [0, 800],
+#     [0, 24]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[21.0, 103.0, 103.0] > max_center=[3.0, 697.0,
+#     697.0]).
+#   em-mouse-MitoVerse-haberl18-brain/crop-001_vol0 its 256x256x20 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mov
+#     ing it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-haberl18-brain/crop-001_vol0': bounding_box [[0, 256], [0, 256], [0,
+#     20]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[44.0, 103.0, 103.0] > max_center=[-23.0,
+#     153.0, 153.0]).
+#   em-mouse-MitoVerse-haberl18-brain/crop-002_vol1 its 256x256x10 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mov
+#     ing it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-haberl18-brain/crop-002_vol1': bounding_box [[0, 256], [0, 256], [0,
+#     10]] is too small to contain the requested window(s) at patch_size=[256, 256, 256].
+#     Valid center range collapsed (min_center=[44.0, 103.0, 103.0] > max_center=[-33.0,
+#     153.0, 153.0]).
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-001_microns1_vol0 its 1024x1024x50 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-turner22-pinky-v1/crop-001_microns1_vol0': bounding_box [[0, 1024],
+#     [0, 1024], [0, 50]] is too small to contain the requested window(s) at patch_size=[256,
+#     256, 256]. Valid center range collapsed (min_center=[27.0, 129.0, 129.0] >
+#     max_center=[24.0, 896.0, 896.0]).
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-002_microns1_vol1 its 1024x1024x50 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-turner22-pinky-v1/crop-002_microns1_vol1': bounding_box [[0, 1024],
+#     [0, 1024], [0, 50]] is too small to contain the requested window(s) at patch_size=[256,
+#     256, 256]. Valid center range collapsed (min_center=[27.0, 129.0, 129.0] >
+#     max_center=[24.0, 896.0, 896.0]).
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-003_microns1_vol2 its 1024x1024x50 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-turner22-pinky-v1/crop-003_microns1_vol2': bounding_box [[0, 1024],
+#     [0, 1024], [0, 50]] is too small to contain the requested window(s) at patch_size=[256,
+#     256, 256]. Valid center range collapsed (min_center=[27.0, 129.0, 129.0] >
+#     max_center=[24.0, 896.0, 896.0]).
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-004_microns1_vol3 its 1024x1024x50 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-turner22-pinky-v1/crop-004_microns1_vol3': bounding_box [[0, 1024],
+#     [0, 1024], [0, 50]] is too small to contain the requested window(s) at patch_size=[256,
+#     256, 256]. Valid center range collapsed (min_center=[27.0, 129.0, 129.0] >
+#     max_center=[24.0, 896.0, 896.0]).
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-005_microns1_vol4 its 1024x1024x50 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-turner22-pinky-v1/crop-005_microns1_vol4': bounding_box [[0, 1024],
+#     [0, 1024], [0, 50]] is too small to contain the requested window(s) at patch_size=[256,
+#     256, 256]. Valid center range collapsed (min_center=[27.0, 129.0, 129.0] >
+#     max_center=[24.0, 896.0, 896.0]).
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-009_pinky_vol101 its 1170x1462x48 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-turner22-pinky-v1/crop-009_pinky_vol101': bounding_box [[0, 1170],
+#     [0, 1462], [0, 48]] is too small to contain the requested window(s) at patch_size=[256,
+#     256, 256]. Valid center range collapsed (min_center=[27.0, 129.0, 129.0] >
+#     max_center=[22.0, 1334.0, 1042.0]).
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-010_pinky_vol102 its 868x1002x53 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): no room to move: admits a single patch centre
+#   em-mouse-MitoVerse-turner22-pinky-v1/crop-011_pinky_vol103 its 862x912x48 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mov
+#     ing it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-turner22-pinky-v1/crop-011_pinky_vol103': bounding_box [[0, 862],
+#     [0, 912], [0, 48]] is too small to contain the requested window(s) at patch_size=[256,
+#     256, 256]. Valid center range collapsed (min_center=[27.0, 129.0, 129.0] >
+#     max_center=[22.0, 784.0, 734.0]).
+#   em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0 its 2156x2104x31 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0': bounding_box [[0, 2156], [0,
+#     2104], [0, 31]] is too small to contain the requested window(s) at patch_size=[256, 256,
+#     256]. Valid center range collapsed (min_center=[21.0, 129.0, 129.0] > max_center=[10.0,
+#     1976.0, 2028.0]).
+#   em-rat-lucchi-hippocampus/crop-001_train its 1024x768x165 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-rat-lucchi-hippocampus/crop-001_train': bounding_box [[0, 1024], [0, 768], [0, 165]]
+#     is too small to contain the requested window(s) at patch_size=[256, 256, 256]. Valid
+#     center range collapsed (min_center=[206.0, 206.0, 206.0] > max_center=[-40.0, 563.0,
+#     819.0]).
+#   em-rat-lucchi-hippocampus/crop-002_test its 1024x768x165 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than m
+#     oving it to a finer ladder): ValueError: Volume
+#     'em-rat-lucchi-hippocampus/crop-002_test': bounding_box [[0, 1024], [0, 768], [0, 165]]
+#     is too small to contain the requested window(s) at patch_size=[256, 256, 256]. Valid
+#     center range collapsed (min_center=[206.0, 206.0, 206.0] > max_center=[-40.0, 563.0,
+#     819.0]).
+
+# ---------------------------------------------------------------------------
+# Global settings — apply to every volume unless overridden per volume below.
+# ---------------------------------------------------------------------------
+resolutions:
+- - 8.0
+  - 8.0
+  - 8.0
+patch_size:
+- 256
+- 256
+- 256
+output_axes: lcxyz
+samples_per_epoch: 1000
+
+# ---------------------------------------------------------------------------
+# Volumes (95).
+# ---------------------------------------------------------------------------
+volumes:
+- name: em-celegans-MitoVerse-conrad23-whole-organism/crop-001_c_elegans
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-MitoVerse-conrad23-whole-organism/crop-001_c_elegans.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 256
+  - - 0
+    - 256
+  - - 0
+    - 256
+  normalize_max: 198
+  normalize_min: 52
+- name: em-drosophila-MitoVerse-conrad23-brain/crop-001_fly_brain
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-MitoVerse-conrad23-brain/crop-001_fly_brain.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 255
+  - - 0
+    - 255
+  - - 0
+    - 256
+  normalize_max: 225
+  normalize_min: 98
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 512
+  - - 0
+    - 384
+  normalize_max: 252
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-006_box005.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 512
+  - - 0
+    - 384
+  normalize_max: 251
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 512
+  - - 0
+    - 512
+  normalize_max: 253
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 512
+  - - 0
+    - 512
+  normalize_max: 252
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 896
+  - - 0
+    - 896
+  normalize_max: 254
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 1152
+  - - 0
+    - 896
+  normalize_max: 255
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 512
+  normalize_max: 252
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 896
+  - - 0
+    - 512
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 896
+  - - 0
+    - 768
+  normalize_max: 252
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 896
+  - - 0
+    - 1152
+  - - 0
+    - 1152
+  normalize_max: 253
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 640
+  - - 0
+    - 768
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1664
+  - - 0
+    - 1280
+  - - 0
+    - 896
+  normalize_max: 252
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 640
+  - - 0
+    - 896
+  - - 0
+    - 512
+  normalize_max: 254
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 640
+  - - 0
+    - 512
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 254
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 512
+  - - 0
+    - 512
+  normalize_max: 252
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 768
+  - - 0
+    - 640
+  normalize_max: 254
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 896
+  - - 0
+    - 640
+  - - 0
+    - 384
+  normalize_max: 254
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 512
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 384
+  - - 0
+    - 512
+  normalize_max: 253
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1280
+  - - 0
+    - 896
+  - - 0
+    - 896
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 768
+  - - 0
+    - 640
+  normalize_max: 255
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 640
+  normalize_max: 254
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 768
+  - - 0
+    - 768
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 640
+  - - 0
+    - 512
+  - - 0
+    - 1024
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 640
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 252
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 512
+  normalize_max: 254
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 640
+  - - 0
+    - 640
+  - - 0
+    - 768
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 252
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1280
+  - - 0
+    - 640
+  - - 0
+    - 512
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 640
+  - - 0
+    - 896
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1280
+  - - 0
+    - 1280
+  - - 0
+    - 512
+  normalize_max: 254
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 1024
+  - - 0
+    - 896
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 640
+  - - 0
+    - 640
+  normalize_max: 254
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 768
+  - - 0
+    - 640
+  normalize_max: 254
+  normalize_min: 6
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 1152
+  - - 0
+    - 1792
+  normalize_max: 254
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 640
+  normalize_max: 255
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-167_box166.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 255
+  normalize_min: 4
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 640
+  - - 0
+    - 896
+  - - 0
+    - 640
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1536
+  - - 0
+    - 3072
+  - - 0
+    - 512
+  normalize_max: 253
+  normalize_min: 6
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 896
+  - - 0
+    - 896
+  - - 0
+    - 1024
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 768
+  - - 0
+    - 512
+  normalize_max: 254
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 768
+  - - 0
+    - 1536
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 640
+  - - 0
+    - 512
+  normalize_max: 255
+  normalize_min: 0
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1536
+  - - 0
+    - 1536
+  - - 0
+    - 512
+  normalize_max: 254
+  normalize_min: 5
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 1536
+  - - 0
+    - 1536
+  - - 0
+    - 512
+  normalize_max: 252
+  normalize_min: 5
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 2048
+  - - 0
+    - 2048
+  - - 0
+    - 1024
+  normalize_max: 254
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 512
+  - - 0
+    - 512
+  normalize_max: 254
+  normalize_min: 4
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 512
+  - - 0
+    - 384
+  normalize_max: 253
+  normalize_min: 2
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 768
+  - - 0
+    - 512
+  - - 0
+    - 768
+  normalize_max: 252
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 896
+  - - 0
+    - 1152
+  - - 0
+    - 896
+  normalize_max: 254
+  normalize_min: 1
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 896
+  - - 0
+    - 768
+  - - 0
+    - 768
+  normalize_max: 252
+  normalize_min: 3
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 512
+  - - 0
+    - 512
+  - - 0
+    - 384
+  normalize_max: 252
+  normalize_min: 4
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-197_box196.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 512
+  normalize_max: 252
+  normalize_min: 5
+- name: em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-198_box197.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-v6
+  bounding_box:
+  - - 0
+    - 384
+  - - 0
+    - 384
+  - - 0
+    - 384
+  normalize_max: 254
+  normalize_min: 1
+- name: em-human-MitoVerse-conrad23-hela-cell/crop-001_hela_cell
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-MitoVerse-conrad23-hela-cell/crop-001_hela_cell.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 256
+  - - 0
+    - 256
+  - - 0
+    - 256
+  normalize_max: 188
+  normalize_min: 75
+- name: em-human-MitoVerse-guay21-platelet/crop-001_vol0
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-MitoVerse-guay21-platelet/crop-001_vol0.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 800
+  - - 0
+    - 800
+  - - 0
+    - 50
+  normalize_max: 250
+  normalize_min: 14
+- name: em-human-MitoVerse-guay21-platelet/crop-003_vol2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-MitoVerse-guay21-platelet/crop-003_vol2.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 400
+  - - 0
+    - 609
+  - - 0
+    - 121
+  normalize_max: 245
+  normalize_min: 12
+- name: em-human-MitoVerse-wei20-temporal-lobe/crop-001_mitoEM-H
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-MitoVerse-wei20-temporal-lobe/crop-001_mitoEM-H.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 4096
+  - - 0
+    - 4096
+  - - 0
+    - 500
+  normalize_max: 226
+  normalize_min: 23
+- name: em-mouse-MitoVerse-conrad23-glycolytic-muscle/crop-001_glycolytic_muscle
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-conrad23-glycolytic-muscle/crop-001_glycolytic_muscle.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 765
+  - - 0
+    - 383
+  - - 0
+    - 302
+  normalize_max: 101
+  normalize_min: 15
+- name: em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1200
+  - - 0
+    - 1081
+  - - 0
+    - 1260
+  normalize_max: 195
+  normalize_min: 57
+- name: em-mouse-MitoVerse-jiang25-brainstem/crop-001_vol0
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-jiang25-brainstem/crop-001_vol0.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  - - 0
+    - 100
+  normalize_max: 220
+  normalize_min: 14
+- name: em-mouse-MitoVerse-jiang25-brainstem/crop-002_vol1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-jiang25-brainstem/crop-002_vol1.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  - - 0
+    - 100
+  normalize_max: 228
+  normalize_min: 26
+- name: em-mouse-MitoVerse-jiang25-brainstem/crop-003_vol2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-jiang25-brainstem/crop-003_vol2.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  - - 0
+    - 100
+  normalize_max: 219
+  normalize_min: 14
+- name: em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 760
+  - - 0
+    - 699
+  - - 0
+    - 1097
+  normalize_max: 226
+  normalize_min: 44
+- name: em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 870
+  - - 0
+    - 606
+  - - 0
+    - 1043
+  normalize_max: 226
+  normalize_min: 44
+- name: em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 845
+  - - 0
+    - 676
+  - - 0
+    - 1023
+  normalize_max: 220
+  normalize_min: 44
+- name: em-mouse-MitoVerse-muller21-pancreas/crop-004_highglucose_cell4
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-004_highglucose_cell4.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1082
+  - - 0
+    - 545
+  - - 0
+    - 1022
+  normalize_max: 226
+  normalize_min: 50
+- name: em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 725
+  - - 0
+    - 694
+  - - 0
+    - 906
+  normalize_max: 218
+  normalize_min: 121
+- name: em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 958
+  - - 0
+    - 758
+  - - 0
+    - 853
+  normalize_max: 191
+  normalize_min: 21
+- name: em-mouse-MitoVerse-muller21-pancreas/crop-007_lowglucose_cell3
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-007_lowglucose_cell3.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 880
+  - - 0
+    - 705
+  - - 0
+    - 912
+  normalize_max: 191
+  normalize_min: 21
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-006_pinky_stitched_vol19-vol34
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-006_pinky_stitched_vol19-vol34.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 2048
+  - - 0
+    - 2048
+  - - 0
+    - 100
+  normalize_max: 253
+  normalize_min: 1
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-007_pinky_stitched_vol19-vol34_realigned
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-007_pinky_stitched_vol19-vol34_realigned.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 2432
+  - - 0
+    - 2432
+  - - 0
+    - 132
+  normalize_max: 254
+  normalize_min: 1
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-008_pinky_stitched_vol40-vol41
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-008_pinky_stitched_vol40-vol41.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 1536
+  - - 0
+    - 102
+  normalize_max: 253
+  normalize_min: 1
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-012_pinky_vol104
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-012_pinky_vol104.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1112
+  - - 0
+    - 1388
+  - - 0
+    - 58
+  normalize_max: 254
+  normalize_min: 1
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-013_pinky_vol401
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-013_pinky_vol401.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 1024
+  - - 0
+    - 132
+  normalize_max: 250
+  normalize_min: 1
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-014_pinky_vol501
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-014_pinky_vol501.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1536
+  - - 0
+    - 1536
+  - - 0
+    - 144
+  normalize_max: 253
+  normalize_min: 10
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-015_pinky_vol502
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-015_pinky_vol502.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 1024
+  - - 0
+    - 132
+  normalize_max: 249
+  normalize_min: 1
+- name: em-mouse-MitoVerse-turner22-pinky-v1/crop-016_pinky_vol503
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-016_pinky_vol503.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 1024
+  - - 0
+    - 132
+  normalize_max: 249
+  normalize_min: 4
+- name: em-mouse-urocell-bladder/crop-001_fib1-0-0-0
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-urocell-bladder/crop-001_fib1-0-0-0.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 256
+  - - 0
+    - 256
+  - - 0
+    - 256
+  normalize_max: 242
+  normalize_min: 161
+- name: em-mouse-urocell-bladder/crop-002_fib1-1-0-3
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-urocell-bladder/crop-002_fib1-1-0-3.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 256
+  - - 0
+    - 256
+  - - 0
+    - 256
+  normalize_max: 235
+  normalize_min: 125
+- name: em-mouse-urocell-bladder/crop-006_fib1-3-2-1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-urocell-bladder/crop-006_fib1-3-2-1.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 256
+  - - 0
+    - 256
+  - - 0
+    - 256
+  normalize_max: 232
+  normalize_min: 78
+- name: em-mouse-urocell-bladder/crop-007_fib1-3-3-0
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-urocell-bladder/crop-007_fib1-3-3-0.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 256
+  - - 0
+    - 256
+  - - 0
+    - 256
+  normalize_max: 227
+  normalize_min: 88
+- name: em-mouse-urocell-bladder/crop-008_fib1-4-3-0
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-urocell-bladder/crop-008_fib1-4-3-0.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/public_gt-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 256
+  - - 0
+    - 256
+  - - 0
+    - 256
+  normalize_max: 230
+  normalize_min: 101
+- name: em-rat-MitoVerse-wei20-visual-cortex/crop-001_mitoEM-R
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-rat-MitoVerse-wei20-visual-cortex/crop-001_mitoEM-R.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/proofread-mitochondria-instance
+  bounding_box:
+  - - 0
+    - 4096
+  - - 0
+    - 4096
+  - - 0
+    - 500
+  normalize_max: 239
+  normalize_min: 11
+- name: exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-mitochondria-crop001
+  bounding_box:
+  - - 0
+    - 2304
+  - - 0
+    - 2304
+  - - 0
+    - 484
+  normalize_max: 620
+  normalize_min: 245

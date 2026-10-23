@@ -96,6 +96,12 @@
 #                      each axis so no volume is left with a single valid patch centre (which
 #                      would return one identical patch forever). Changes which ladder a volume
 #                      gets, so it lives here rather than in the builder.
+#   window:            optional, default [0.1, 99.9]. The percentiles [lo, hi] of each volume's
+#                      stored values that miao maps to 0 and 1. Each pair has its own registry,
+#                      corpus/windows.yaml for the default and corpus/windows_p<lo>-<hi>.yaml for
+#                      any other (measured by `measure.py --windows --window <lo> <hi>`); a pair
+#                      with no registry is refused. A non-default pair is part of the name
+#                      (`_win1-99`). [1, 99] gives ExM ~55% more contrast at ~1% saturated voxels.
 #
 # ===========================================================================================
 # kind: unlabeled  — SELECTS volumes from the census by rule
@@ -114,7 +120,7 @@
 #                             none at all.
 #
 #   on_missing_window:        OPTIONAL, default "refuse". What to do when a volume (any dtype,
-#                             uint8 included) has no entry in corpus/windows.yaml.
+#                             uint8 included) has no entry in the recipe's window registry.
 #                               "refuse"  stop the build and list them. Correct when the set is
 #                                         expected to be fully windowed — silently dropping
 #                                         volumes from a pretraining corpus is as bad as
@@ -194,6 +200,7 @@
 # min_voxels: 1e9              # omit this line for no size constraint
 # max_upsample: 8              # omit for no resolution cap; or [8, 8, 16] per x, y, z
 # on_missing_window: refuse    # or "drop"
+# window: [1, 99]              # omit for the default [0.1, 99.9]
 #
 # --- example: recipes/unlabeled/singlescale/modality/sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_upany.yaml
 # kind: unlabeled

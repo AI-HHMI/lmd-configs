@@ -6,8 +6,9 @@ mistakes a build would otherwise take tens of minutes to discover, or worse, not
 from __future__ import annotations
 
 import pytest
+import yaml
 
-from lmd.corpus import load_census, load_quarantine
+from lmd.corpus import DEFAULT_WINDOW, WINDOWS, load_census, load_quarantine, window_label
 from lmd.recipe import RecipeError, Selection, discover, load, select_by_labels
 
 RECIPES = discover()
@@ -219,6 +220,47 @@ def test_too_coarse_is_judged_per_axis_on_the_actual_ladder():
     assert too_coarse(fanc, [4, 4, 4], (8, 8, 8)) == "45 nm z vs 4 nm rung = 11.2x (cap 8x)"
 
 
+# --- window ---------------------------------------------------------------------------------
+
+def test_window_default_and_registry(tmp_path):
+    """Omitted, the window is the default pair and comes from corpus/windows.yaml; [1, 99] comes
+    from a registry of its own. Neither is a miao setting: miao gets the per-volume numbers."""
+    r = load(_recipe(tmp_path, UNLABELED))
+    assert r.window == DEFAULT_WINDOW and r.windows_path == WINDOWS
+    r = load(_recipe(tmp_path, UNLABELED + "window: [1, 99]\n"))
+    assert r.window == (1.0, 99.0) and r.windows_path.name == "windows_p1-99.yaml"
+    assert "window" not in r.globals()
+
+
+@pytest.mark.parametrize("value", ["[99, 1]", "[1]", "1", "[-1, 99]", "[1, 101]", "[true, 99]",
+                                   "[1, 99, 100]", "p1-99"])
+def test_window_rejects_malformed(tmp_path, value):
+    with pytest.raises(RecipeError, match="window must be"):
+        load(_recipe(tmp_path, UNLABELED + f"window: {value}\n"))
+
+
+def test_window_needs_a_measured_registry(tmp_path):
+    """A pair nobody has measured is refused when the recipe loads, with the command that measures it."""
+    with pytest.raises(RecipeError, match="measure.py --windows --window 2 98"):
+        load(_recipe(tmp_path, UNLABELED + "window: [2, 98]\n"))
+
+
+def test_window_variants_match_their_default_sibling():
+    """A `_win<lo>-<hi>` recipe beside one without that part is the same recipe at another window:
+    every other setting is equal, so comparing their configs compares the window alone."""
+    for r in RECIPES:
+        if r.window == DEFAULT_WINDOW:
+            continue
+        sibling = r.path.with_name(r.path.name.replace("_win" + window_label(r.window)[1:], ""))
+        if not sibling.is_file():
+            continue
+        mine, theirs = (yaml.safe_load(p.read_text()) for p in (r.path, sibling))
+        for d in (mine, theirs):
+            for key in ("window", "title", "notes"):
+                d.pop(key, None)
+        assert mine == theirs, f"{r.path} differs from {sibling.name} in more than its window"
+
+
 # --- derived, enforced names ----------------------------------------------------------------
 
 def test_committed_recipes_are_named_by_their_settings():
@@ -241,6 +283,8 @@ def test_committed_recipes_are_named_by_their_settings():
     ("tag: em-only\nselect:\n  include: ['em-*/*']\n", "glob-em-only_8nm_p256_swe0.4_nofloor_upany"),
     ("tag: no-crop1\nselect:\n  source: [liconn]\n  exclude: ['*/crop-001*']\n",
      "sel-liconn_glob-no-crop1_8nm_p256_swe0.4_nofloor_upany"),
+    ("min_voxels: 1e8\nmax_upsample: 8\nwindow: [1, 99]\n", "8nm_p256_swe0.4_min1e8_up8_win1-99"),
+    ("window: [0.1, 99.9]\n", "8nm_p256_swe0.4_nofloor_upany"),       # the default, spelled out
 ])
 def test_unlabeled_names_are_derived_in_a_fixed_order(tmp_path, extra, expected):
     assert load(_recipe(tmp_path, UNLABELED + extra)).derived_name == expected
@@ -255,6 +299,9 @@ def test_multiscale_and_labeled_names(tmp_path):
     assert load(_recipe(tmp_path, ev)).derived_name == "8nm_p256"
     assert load(_recipe(tmp_path, ev + "crop_regions_to: [512, 512, 512]\n")).derived_name == "8nm_p256_crop512"
     assert load(_recipe(tmp_path, ev + "crop_regions_to: [512, 512, 256]\n")).derived_name == "8nm_p256_crop512x512x256"
+    assert load(_recipe(tmp_path, ev + "window: [1, 99]\n")).derived_name == "8nm_p256_win1-99"
+    assert (load(_recipe(tmp_path, ev + "crop_regions_to: [512, 512, 512]\nwindow: [1, 99]\n")).derived_name
+            == "8nm_p256_crop512_win1-99")
 
 
 def test_tag_only_where_nothing_could_be_derived(tmp_path):

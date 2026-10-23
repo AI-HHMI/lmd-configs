@@ -39,7 +39,7 @@ import numpy as np
 import yaml
 
 from . import header as hdr
-from .corpus import Census, load_quarantine, load_windows
+from .corpus import Census, load_quarantine, load_windows, window_label
 from .gt import key as gt_key, label_array_box
 from .probe import fit_ladder, miao_version, probe
 from .recipe import select_by_labels
@@ -107,7 +107,7 @@ def _measurements() -> tuple[dict, dict]:
 
 def build(recipe, census: Census) -> tuple[str, dict]:
     regions, subboxes = _measurements()
-    windows = load_windows()
+    windows = load_windows(recipe.windows_path)
     quarantine = load_quarantine()
     by_name = census.by_name()
     globals_ = recipe.globals()
@@ -227,7 +227,8 @@ def build(recipe, census: Census) -> tuple[str, dict]:
             skipped.append((ev.name, res.error))
             continue
         if res.dtype is not None and ev.store not in windows:
-            skipped.append((ev.name, f"{res.dtype} with no intensity window; "
+            skipped.append((ev.name, f"{res.dtype} with no intensity window in "
+                                     f"{recipe.windows_path.relative_to(REPO)}; "
                                      "run `python measure.py --windows`"))
             continue
         if gates.min_distinct_labels is not None and res.delivered < gates.min_distinct_labels:
@@ -249,11 +250,13 @@ def build(recipe, census: Census) -> tuple[str, dict]:
 
 def _emit(recipe, census, kept, skipped, overridden, notes, total_g, sel) -> str:
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
-                           extra_inputs=[REGIONS, SUBBOXES, REPO / "corpus" / "windows.yaml"])
+                           extra_inputs=[REGIONS, SUBBOXES, recipe.windows_path])
     lines += [
         "#",
         f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, "
-        f"{len(overridden)} with a ladder override.",]
+        f"{len(overridden)} with a ladder override.",
+        f"# window: {window_label(recipe.window)} of each volume's stored values -> [0, 1], "
+        f"from {recipe.windows_path.relative_to(REPO)}",]
     if recipe.labels:
         by_pattern = {p: sum(1 for v in sel.volumes if v.pattern == p) for p in recipe.labels}
         lines += [

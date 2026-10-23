@@ -1,5 +1,7 @@
 # Per-volume intensity windows: one for every volume a config can hold, of every dtype. A build
 # refuses (or, under on_missing_window: drop, drops) a volume that has none.
+# This is the default pair, p0.1 / p99.9. Other pairs have registries of their own beside it
+# (windows_p1-99.yaml), which a recipe picks with `window: [lo, hi]`.
 # (Batch 1 below covered the 24 non-uint8 volumes of lmvd_pretraining.yaml. uint8 volumes were
 #  left to miao's default /255 until batch 3, 2026-10-23.)
 #

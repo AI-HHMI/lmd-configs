@@ -39,7 +39,7 @@ import yaml
 
 from . import header as hdr
 from .corpus import (TISSUE_BOXES, Census, Quarantined, load_quarantine, load_tissue_boxes,
-                     load_windows)
+                     load_windows, window_label)
 from .probe import fit_ladder, miao_version, probe
 from .recipe import SELECT_KEYS
 
@@ -117,7 +117,7 @@ def tissue_region(store, box: dict, spatial_order: str) -> tuple[list, int, np.n
 
 
 def build(recipe, census: Census) -> tuple[str, dict]:
-    windows = load_windows()
+    windows = load_windows(recipe.windows_path)
     boxes = load_tissue_boxes()
     quarantine = load_quarantine()
     globals_ = recipe.globals()
@@ -247,7 +247,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
                 if len(unwindowed) > 10 else "")
         raise SystemExit(
             f"{len(unwindowed)} volume(s) have no entry in "
-            f"corpus/windows.yaml:\n{shown}{more}\n\n"
+            f"{recipe.windows_path.relative_to(REPO)}:\n{shown}{more}\n\n"
             "miao would normalize these by dividing by the dtype maximum, which is right only for "
             "a volume that fills its container: a 16-bit one holding ~9-13 bits of signal loses "
             "~100x of contrast, a uint8 one using a narrow band of grey levels several-fold, and "
@@ -272,13 +272,13 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> s
     held = [v["name"] for v in kept if "bounding_box" in v]
 
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
-                           extra_inputs=[REPO / "corpus" / "windows.yaml",
+                           extra_inputs=[recipe.windows_path,
                                          REPO / "corpus" / "quarantine.yaml", TISSUE_BOXES])
     no_floor = ("every selected volume was considered regardless of size."
                 if recipe.select is not None else "every volume in the census was considered.")
 
     # A `drop` build is the one case where a rebuild can change this file without anyone
-    # editing a recipe. corpus/windows.yaml is an append-only registry, not a dated pin like
+    # editing a recipe. A window registry is append-only, not a dated pin like
     # the census, so deriving the missing windows later makes the same recipe produce a larger
     # config under the same name. Under the default `refuse` this cannot happen: a successful
     # build implies every qualifying volume already had a window, so later additions cannot
@@ -316,6 +316,8 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> s
          f"# size floor    {recipe.min_voxels:,} level-0 spatial voxels "
          f"({recipe.min_voxels / 1e9:g} G)"),
         cap_line,
+        f"# window        {window_label(recipe.window)} of each volume's stored values -> [0, 1], "
+        f"from {recipe.windows_path.relative_to(REPO)}",
         "#",
         "# `python describe.py <this file>` reports what the surviving set adds up to: size "
         "distribution,",

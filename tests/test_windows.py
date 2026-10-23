@@ -1,4 +1,5 @@
-"""lmd.windows' zero-padding strip and percentile window, on synthetic histograms: no store is opened.
+"""lmd.windows' zero-padding strip and percentile window, on synthetic histograms, and its registries
+(one per percentile pair): no store is opened.
 
 The strip was a no-op for every unsigned volume until 2026-10-01: value 0 is the first bin of a
 uint16 histogram, and a guard accepted only interior bins.
@@ -6,7 +7,10 @@ uint16 histogram, and a guard accepted only interior bins.
 from __future__ import annotations
 
 import numpy as np
+import yaml
 
+from lmd import windows as lw
+from lmd.corpus import DEFAULT_WINDOW, WINDOWS, measured_windows, windows_registry
 from lmd.windows import strip_fill_spike, window
 
 
@@ -57,3 +61,60 @@ def test_uint8_narrow_band_gets_its_own_window():
     assert strip_fill_spike(counts, offset)
     lo, hi = window(counts, offset)
     assert 150 <= lo < 152 and 188 < hi <= 190
+
+
+def test_each_pair_has_its_own_registry():
+    """The default pair keeps corpus/windows.yaml and every other pair has a file of its own, so a
+    measurement at one pair can never land among another's."""
+    assert windows_registry(DEFAULT_WINDOW) == WINDOWS
+    assert windows_registry((1, 99)).name == "windows_p1-99.yaml"
+    assert windows_registry((0.5, 99.5)).name == "windows_p0.5-99.5.yaml"
+    assert measured_windows()[0] == DEFAULT_WINDOW and (1.0, 99.0) in measured_windows()
+
+
+def test_one_histogram_cut_at_two_pairs():
+    """The narrower pair of the same histogram gives a window inside the wider pair's."""
+    counts, offset = _counts(np.random.default_rng(4).integers(100, 4000, 200_000), np.uint16)
+    lo_wide, hi_wide = window(counts, offset, 0.1, 99.9)
+    lo, hi = window(counts, offset, 1, 99)
+    assert lo_wide <= lo < hi <= hi_wide
+
+
+def test_derive_fills_each_registry_and_only_compares_the_rest(tmp_path, monkeypatch):
+    """One read per volume, entered in every registry that lacks it; an entry a registry already
+    holds is kept, and a measurement that disagrees with it is reported, not written."""
+    measured = {"a/1": {(0.1, 99.9): (10, 200), (1.0, 99.0): (20, 180)},
+                "b/1": {(0.1, 99.9): (5, 90), (1.0, 99.0): (8, 80)}}
+    reads = []
+
+    def fake_measure(vol, n_blocks, seed, pairs):
+        reads.append(vol["name"])
+        return {p: measured[vol["name"]][p] for p in pairs}, "uint8", False
+
+    class Store:
+        def __init__(self, name):
+            self.name = name
+
+        def stub(self):
+            return {"name": self.name}
+
+    class Census:
+        name = "census-test"
+
+        def by_name(self):
+            return {n: Store(n) for n in measured}
+
+    monkeypatch.setattr(lw, "measure", fake_measure)
+    default, other = tmp_path / "windows.yaml", tmp_path / "windows_p1-99.yaml"
+    default.write_text("# the default's header\n\na/1:\n  normalize_max: 200\n  normalize_min: 10\n"
+                       "b/1:\n  normalize_max: 91\n  normalize_min: 5\n")
+    derived, disagree = lw.derive(["a/1", "b/1"], Census(), pairs=[(0.1, 99.9), (1, 99)],
+                                  registries={(0.1, 99.9): default, (1.0, 99.0): other})
+    assert sorted(reads) == ["a/1", "b/1"]
+    assert derived[(0.1, 99.9)] == {}
+    assert yaml.safe_load(default.read_text())["b/1"] == {"normalize_min": 5, "normalize_max": 91}
+    assert disagree[(0.1, 99.9)] == [("b/1", {"normalize_min": 5, "normalize_max": 91},
+                                       {"normalize_min": 5, "normalize_max": 90})]
+    assert yaml.safe_load(other.read_text()) == {"a/1": {"normalize_min": 20, "normalize_max": 180},
+                                                 "b/1": {"normalize_min": 8, "normalize_max": 80}}
+    assert other.read_text().startswith("# Per-volume intensity windows at p1-99")

@@ -8,16 +8,17 @@
 #
 #   recipe    recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml  sha256:333536c3658568c8
 #   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
-#   input     corpus/windows.yaml  sha256:50a0774929943d14
+#   input     corpus/windows.yaml  sha256:8bf5e92e88d23e17
 #   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
-#   input     corpus/tissue_boxes.yaml  sha256:a5f9ebbde3369dbd
-#   builder   lmd/build_unlabeled.py  sha256:1b5735f127713e46
+#   input     corpus/tissue_boxes.yaml  sha256:4bc9f495069b6d81
+#   builder   lmd/build_unlabeled.py  sha256:ee5de817899eff7b
 #   miao      0.4.2
 #
 # 243 volumes: 5 with a per-volume `resolutions` override, 243 with an intensity window, 10 held to a tissue box.
 # 838 of 1081 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 5 volume(s) dropped as "too coarse", named below.
+# window        p0.1-99.9 of each volume's stored values -> [0, 1], from corpus/windows.yaml
 #
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
@@ -50,9 +51,9 @@
 #
 # 10 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
-#     5.4%  em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_ali
 #    11.4%  em-celegans-funceworm-jrc-20250908/crop-001
 #    13.0%  exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe
+#    16.9%  em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_ali
 #    17.2%  em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2
 #    23.1%  em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3
 #    23.2%  em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
@@ -481,12 +482,12 @@ volumes:
   image_key: raw
   zarr_version: zarr3
   bounding_box:
-  - - 8576
-    - 19840
-  - - 3456
-    - 6144
-  - - 2560
-    - 6336
+  - - 7520
+    - 27471
+  - - 2688
+    - 6304
+  - - 1792
+    - 6720
   normalize_max: 200
   normalize_min: 3
 - name: em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0

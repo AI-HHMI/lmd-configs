@@ -3,27 +3,33 @@
 
 Windows are a property of a volume's stored intensity distribution, not of any config:
 they are percentiles of raw level-0 ADU and do not depend on patch_size, resolutions or
-the scale ladder. So `corpus/windows.yaml` is a per-volume registry that gets EXTENDED
-when new volumes appear — never recomputed for a different config.
+the scale ladder. So `corpus/windows.yaml` (and each sibling registry, one per percentile pair) is
+a per-volume registry that gets EXTENDED when new volumes appear — never recomputed for a
+different config.
 
 Every volume needs an entry, uint8 included. miao's default divides by the dtype maximum, which
 is right only for a volume that fills its container: until 2026-10-23 uint8 volumes were
 exempt on that assumption, and measured that day, 9 of the 180 uint8 volumes in the 8 nm
 pretraining corpus used only 38-122 of their 256 grey levels (4.3% of its draws), five of them
-under 64. A window stretches each to the same 0.1-99.9 percentile range as every other volume.
+under 64. A window stretches each to the same percentile range as every other volume.
 
 Run this when a build refuses because a volume has no window:
 
-    python measure.py --windows                 # every volume that needs one and lacks one
+    python measure.py --windows                 # every volume missing from any registry
     python measure.py --windows --volume NAME   # just this one
+    python measure.py --windows --window 1 99   # one percentile pair; a new pair starts its file
 
-Results are merged into corpus/windows.yaml, never overwriting an existing entry. The old
-script printed YAML to stdout for the user to shell-redirect into the registry, which is
-one stray `>` away from truncating 43 measured windows that cost hours of I/O each.
+Each percentile pair has a registry of its own: corpus/windows.yaml for the default p0.1 / p99.9,
+corpus/windows_p<lo>-<hi>.yaml for any other, which a recipe picks with `window: [lo, hi]`. One
+read of a volume serves every pair. Results are merged in, never overwriting an existing entry;
+a volume a registry already holds is re-measured only to compare. The old script printed YAML to
+stdout for the user to shell-redirect into the registry, which is one stray `>` away from
+truncating 43 measured windows that cost hours of I/O each.
 
-Method (matches how the committed 24 were derived):
-  exact integer bincount over `--blocks` seeded, chunk-aligned 128^3 level-0 blocks, then
-  normalize_min = p0.1, normalize_max = p99.9.
+Method: exact integer bincount over `--blocks` seeded, chunk-aligned 128^3 level-0 blocks, then
+normalize_min = p_lo, normalize_max = p_hi (p0.1 and p99.9 for the default pair). Re-measured on
+2026-10-23, every committed window reproduces exactly except the first 24 (2026-08-13), which an
+earlier script took from 98-252 blocks per volume; their widths differ by up to 13%.
 
 Float volumes (float32 ExM exports, first seen 2026-09-20) take the same blocks and the same
 percentiles, computed exactly over the sampled values rather than through a bincount, and are
@@ -39,7 +45,7 @@ puncta on a dark background, so the upper cut is load-bearing. p99.9 saturates ~
 above-background structure (worst case 2.1%); p99.5 saturates 6.2% and p99 saturates
 12.3%, which would flatten a fifth of the puncta the experiment exists to capture. p0.1
 sits ~1.7 background-sigma below the background mode, so it clips only the dark tail of
-the read noise.
+the read noise. p1 / p99 (corpus/windows_p1-99.yaml, 2026-10-23) is there to test that choice.
 
 Expect a few percent of run-to-run variation from block sampling; that moves the window
 width by ~10% at most. Increase --blocks for a tighter estimate.
@@ -57,14 +63,15 @@ import numpy as np
 import tensorstore as ts
 import yaml
 
+from .corpus import DEFAULT_WINDOW, window_label, windows_registry
+
 REPO = Path(__file__).resolve().parents[1]
 BLOCK = 128
-# Defaults for the window percentiles. Exposed on measure.py rather than fixed here:
-# they define how a window is derived, and the derivation is recorded in the registry
-# header. p99.9 is load-bearing for this corpus -- it is mostly ExM, i.e. sparse bright
-# puncta on a dark background, and p99.5 would saturate 6.2% of above-background
-# structure against p99.9's ~1%.
-DEFAULT_LO_PCT, DEFAULT_HI_PCT = 0.1, 99.9
+# The default window percentiles (lmd.corpus.DEFAULT_WINDOW). A recipe may pick another pair with
+# `window:`, measured into its own registry; the derivation is recorded in each registry's header.
+# p99.9 is load-bearing for this corpus -- it is mostly ExM, i.e. sparse bright puncta on a dark
+# background, and p99.5 would saturate 6.2% of above-background structure against p99.9's ~1%.
+DEFAULT_LO_PCT, DEFAULT_HI_PCT = DEFAULT_WINDOW
 
 
 def level0_store(vol: dict):
@@ -219,47 +226,66 @@ def float_window(vals: np.ndarray, lo_pct: float = DEFAULT_LO_PCT,
     return lo, hi
 
 
-def measure(vol: dict, n_blocks: int, seed: int, lo_pct: float, hi_pct: float
-            ) -> tuple[float, float, str, bool]:
-    """(normalize_min, normalize_max, dtype, fill-spike stripped) for one volume, by dtype."""
+def measure(vol: dict, n_blocks: int, seed: int, pairs=(DEFAULT_WINDOW,)
+            ) -> tuple[dict, str, bool]:
+    """({pair: (normalize_min, normalize_max)}, dtype, fill-spike stripped) for one volume, by
+    dtype: one read of its blocks, cut at every percentile pair asked for."""
     _, meta = level0_store(vol)
     dtype = str(meta.scales[0].dtype)
     if np.issubdtype(np.dtype(dtype), np.integer):
         counts, offset, dtype = histogram(vol, n_blocks, seed)
         stripped = strip_fill_spike(counts, offset)
-        lo, hi = window(counts, offset, lo_pct, hi_pct)
-        return lo, hi, dtype, stripped
+        return {p: window(counts, offset, *p) for p in pairs}, dtype, stripped
     vals, dtype = float_samples(vol, n_blocks, seed)
     vals, stripped = strip_zero_spike(vals)
     if vals.size == 0:
         raise SystemExit(f"{vol['name']}: no finite non-fill values in the sampled blocks")
-    lo, hi = float_window(vals, lo_pct, hi_pct)
-    return lo, hi, dtype, stripped
+    return {p: float_window(vals, *p) for p in pairs}, dtype, stripped
 
 
-def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
-           registry: Path | None = None, workers: int = 1,
-           lo_pct: float = DEFAULT_LO_PCT, hi_pct: float = DEFAULT_HI_PCT) -> dict:
-    """Derive a window for each named volume and merge it into the registry.
+def _new_header(pct: tuple[float, float]) -> str:
+    """The header of a registry that does not exist yet."""
+    return "\n".join([
+        f"# Per-volume intensity windows at {window_label(pct)}: normalize_min = p{pct[0]:g}, "
+        f"normalize_max = p{pct[1]:g}",
+        "# of each volume's stored values, by the blocks, seed and method that corpus/windows.yaml",
+        "# (the default pair) documents. Written by `measure.py --windows`; a recipe reads it with",
+        f"# `window: [{pct[0]:g}, {pct[1]:g}]`."])
 
-    Never overwrites an existing entry: a window is an expensive measurement (an exact integer
-    histogram over 206-528 M level-0 voxels) and re-deriving one with a different --blocks would
-    silently move a window that configs have already been built against.
+
+def derive(names, census, *, blocks: int = 150, seed: int = 20260813, workers: int = 1,
+           pairs=(DEFAULT_WINDOW,), registries: dict | None = None) -> tuple[dict, dict]:
+    """Derive each named volume's window at every percentile pair, merging each pair into its own
+    registry (`lmd.corpus.windows_registry`; `registries` replaces that mapping, for tests).
+
+    One read of a volume serves every pair. A volume already in a pair's registry is never
+    re-entered there: a window is an expensive measurement (an exact integer histogram over
+    206-528 M level-0 voxels) and re-deriving one with a different --blocks would silently move a
+    window that configs have already been built against. The new measurement is compared with
+    the entry instead: the same blocks and seed reproduce a window exactly, so a disagreement
+    means the store or the method has changed since, and it is reported, not written.
 
     Integer volumes get integer window bounds, float volumes float ones (see `measure`).
+    Returns ({pair: {name: new entry}}, {pair: [(name, registry entry, measured entry)]}).
     """
-    registry = registry or (REPO / "corpus" / "windows.yaml")
-    known = yaml.safe_load(registry.read_text()) if registry.is_file() else {}
-    known = known or {}
+    pairs = [(float(lo), float(hi)) for lo, hi in pairs]
+    registries = registries or {p: windows_registry(p) for p in pairs}
+    known, headers = {}, {}
+    for p in pairs:
+        text = registries[p].read_text() if registries[p].is_file() else ""
+        known[p] = yaml.safe_load(text) or {}
+        headers[p] = ("\n".join(ln for ln in text.splitlines() if ln.startswith("#"))
+                      or _new_header(p))
     by_name = census.by_name()
 
-    todo = [n for n in names if n not in known]
-    derived: dict[str, dict[str, int]] = {}
+    todo = [n for n in names if any(n not in known[p] for p in pairs)]
+    derived: dict = {p: {} for p in pairs}
+    compared: dict = {p: 0 for p in pairs}
+    disagree: dict = {p: [] for p in pairs}
+    finished: list[str] = []
     lock = threading.Lock()
-    header = "\n".join(ln for ln in (registry.read_text() if registry.is_file() else ""
-                                     ).splitlines() if ln.startswith("#"))
 
-    def flush() -> None:
+    def flush(p) -> None:
         """Write after every volume, atomically.
 
         Two reasons for each half. Written after every volume because this job runs for hours
@@ -268,12 +294,12 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
         to happen WHILE this is running -- `write_text` truncates before it writes, so a reader
         landing in that window gets a truncated YAML rather than the previous good file.
         """
-        body = ((header + "\n\n" if header else "")
-                + yaml.safe_dump({**known, **derived}, sort_keys=True,
+        body = (headers[p] + "\n\n"
+                + yaml.safe_dump({**known[p], **derived[p]}, sort_keys=True,
                                  default_flow_style=False))
-        tmp = registry.with_suffix(f".tmp{os.getpid()}")
+        tmp = registries[p].with_suffix(f".tmp{os.getpid()}")
         tmp.write_text(body)
-        os.replace(tmp, registry)      # atomic within a filesystem
+        os.replace(tmp, registries[p])      # atomic within a filesystem
 
     def one(name: str) -> None:
         store = by_name.get(name)
@@ -281,15 +307,24 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
             print(f"  skip  {name}: not in census {census.name}", file=sys.stderr)
             return
         try:
-            lo, hi, dtype, stripped = measure(store.stub(), blocks, seed, lo_pct, hi_pct)
+            wins, dtype, stripped = measure(store.stub(), blocks, seed, pairs)
         except (SystemExit, Exception) as e:  # noqa: BLE001
             print(f"  skip  {name}: {e}", file=sys.stderr)
             return
         note = "  (fill-value spike at 0 excluded)" if stripped else ""
         with lock:
-            derived[name] = {"normalize_min": lo, "normalize_max": hi}
-            flush()
-            print(f"  [{len(derived):4d}/{len(todo)}] {dtype:7s} [{lo}, {hi}]{note}  {name}",
+            for p, (lo, hi) in wins.items():
+                entry = {"normalize_min": lo, "normalize_max": hi}
+                if name in known[p]:
+                    compared[p] += 1
+                    if known[p][name] != entry:
+                        disagree[p].append((name, known[p][name], entry))
+                else:
+                    derived[p][name] = entry
+                    flush(p)
+            finished.append(name)
+            shown = "  ".join(f"{window_label(p)} [{lo}, {hi}]" for p, (lo, hi) in wins.items())
+            print(f"  [{len(finished):4d}/{len(todo)}] {dtype:7s} {shown}{note}  {name}",
                   file=sys.stderr, flush=True)
 
     if workers > 1:
@@ -299,9 +334,18 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813,
         for n in todo:
             one(n)
 
-    if derived:
-        print(f"\nmerged {len(derived)} new window(s) into {registry}", file=sys.stderr)
-    return derived
+    for p in pairs:
+        reg = registries[p]
+        if derived[p]:
+            print(f"\nmerged {len(derived[p])} new window(s) into {reg}", file=sys.stderr)
+        if compared[p]:
+            print(f"\nre-measured {compared[p]} volume(s) already in {reg.name}: "
+                  f"{compared[p] - len(disagree[p])} agree exactly", file=sys.stderr)
+        for name, kept, now in disagree[p]:
+            print(f"    differs (registry kept): {name}  registry "
+                  f"[{kept['normalize_min']}, {kept['normalize_max']}], measured "
+                  f"[{now['normalize_min']}, {now['normalize_max']}]", file=sys.stderr)
+    return derived, disagree
 
 
 def needed(config_path: Path, registry: Path | None = None) -> list[str]:

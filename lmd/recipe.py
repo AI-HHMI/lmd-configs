@@ -45,7 +45,7 @@ from pathlib import Path
 
 import yaml
 
-from .corpus import taxonomy
+from .corpus import DEFAULT_WINDOW, taxonomy, window_label, windows_registry
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -94,6 +94,11 @@ COMMON_OPTIONAL = {
     # which changes which ladder a volume gets -- so it is here rather than a constant in
     # the builder, and it is recorded in the header whenever it is not the default.
     "search_margin": 1.25,
+    # The intensity window: the percentiles [lo, hi] of each volume's stored values that miao
+    # maps to 0 and 1. Each pair is measured into a registry of its own (corpus/windows.yaml for
+    # the default, corpus/windows_p<lo>-<hi>.yaml otherwise), and a pair other than the default
+    # is part of the name (`win1-99`): it changes every image a model sees.
+    "window": list(DEFAULT_WINDOW),
 }
 
 UNLABELED_REQUIRED = ("size_weighting_exponent",)
@@ -102,7 +107,7 @@ UNLABELED_REQUIRED = ("size_weighting_exponent",)
 # size simply omits it, and one that wants a floor states it in voxels.
 UNLABELED_OPTIONAL: dict = {
     "min_voxels": 0,
-    # What to do when a volume has no entry in corpus/windows.yaml.
+    # What to do when a volume has no entry in the recipe's window registry.
     #   "refuse" (default) stop the build and list them. Correct when the set is expected
     #                      to be fully windowed: silently dropping volumes from a
     #                      pretraining corpus is as bad as silently mis-scaling them.
@@ -303,12 +308,18 @@ class Recipe:
     box: str = "nonzero"              # see BOX_MODES
     rejected: list[dict] = field(default_factory=list)
     tag: str = ""
+    window: tuple[float, float] = DEFAULT_WINDOW   # percentiles mapped to 0 and 1
 
     # -- derived ------------------------------------------------------------
 
     @property
     def has_size_floor(self) -> bool:
         return bool(self.min_voxels)
+
+    @property
+    def windows_path(self) -> Path:
+        """The registry this recipe's windows come from (see `lmd.corpus.windows_registry`)."""
+        return windows_registry(self.window)
 
     @property
     def scale_class(self) -> str:
@@ -349,8 +360,8 @@ class Recipe:
         Optional parts appear only when they are not the default, so the common case stays short.
 
             unlabeled    [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
-                         _<up8|up4x4x8|upany>[_provisional][_margin<m>]
-            labeled      <ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox]
+                         _<up8|up4x4x8|upany>[_provisional][_margin<m>][_win<lo>-<hi>]
+            labeled      <ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox][_win<lo>-<hi>]
 
         `sel-<tokens>` is derived from a modality / species / source selection and so cannot
         disagree with it; `glob-<tag>` is the only human-written part, required when a recipe
@@ -392,6 +403,8 @@ class Recipe:
                                        else "x".join(str(e) for e in edge)))
             if self.box == "label_array":
                 parts.append("arraybox")
+        if self.window != DEFAULT_WINDOW:
+            parts.append("win" + window_label(self.window).removeprefix("p"))
         return "_".join(parts)
 
     def name_problem(self) -> str | None:
@@ -696,6 +709,25 @@ def _check_max_upsample(path: Path, raw) -> tuple[float, float, float] | None:
     return tuple(float(v) for v in vals)
 
 
+def _check_window(path: Path, raw) -> tuple[float, float]:
+    """Two percentiles [lo, hi], 0 <= lo < hi <= 100, whose registry exists."""
+    if raw is None:
+        return DEFAULT_WINDOW
+    ok = (isinstance(raw, list) and len(raw) == 2
+          and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in raw)
+          and 0 <= raw[0] < raw[1] <= 100)
+    if not ok:
+        _fail(path, f"window must be two percentiles [lo, hi] with 0 <= lo < hi <= 100, e.g. "
+                    f"[1, 99], got {raw!r}. Omit it for the default {list(DEFAULT_WINDOW)}.")
+    pct = (float(raw[0]), float(raw[1]))
+    registry = windows_registry(pct)
+    if not registry.is_file():
+        _fail(path, f"window {raw!r} has no registry: {registry.relative_to(REPO)} does not exist. "
+                    f"Measure it first: `python measure.py --windows --window {pct[0]:g} "
+                    f"{pct[1]:g}` (a job; see measure.py).")
+    return pct
+
+
 def _check_select(path: Path, raw) -> Selection:
     if not isinstance(raw, dict) or not raw:
         _fail(path, f"select must be a mapping with at least one of {list(SELECT_KEYS)}, got "
@@ -794,6 +826,7 @@ def load(path: Path | str) -> Recipe:
         notes=str(raw.get("notes", "")),
         search_margin=margin,
         on_missing_window=omw,
+        window=_check_window(path, raw.get("window")),
     )
 
     if kind == "unlabeled":

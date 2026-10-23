@@ -10,11 +10,12 @@
 #   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
 #   input     corpus/gt_regions.json  sha256:409b187ce0b8ed7f
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
-#   input     corpus/windows.yaml  sha256:50a0774929943d14
-#   builder   lmd/build_labeled.py  sha256:cc441dfaf708cc53
+#   input     corpus/windows.yaml  sha256:8bf5e92e88d23e17
+#   builder   lmd/build_labeled.py  sha256:c68f6c3e9e8df2f0
 #   miao      0.4.2
 #
 # 5 volumes, 0.3 G level-0 voxels total, 0 with a ladder override.
+# window: p0.1-99.9 of each volume's stored values -> [0, 1], from corpus/windows.yaml
 #
 # 11 volume(s) selected by label pattern.
 # Per store, the earliest pattern that matches one of its ground-truth label groups
@@ -41,11 +42,11 @@
 # config carrying them raises on load rather than having them ignored.
 #
 # Contents:
-#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001   0.044 G   53.4% GT      119 instances  ~96 delivered per patch
-#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001   0.110 G   61.7% GT      168 instances  ~71 delivered per patch
-#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001   0.044 G   62.7% GT      141 instances  ~32 delivered per patch
-#   exm-mouse-liconn-ExPID82-1/crop-002_sub   0.066 G   59.0% GT      177 instances  ~48 delivered per patch
-#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001   0.044 G   55.7% GT      266 instances  ~40 delivered per patch
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001   0.044 G   53.4% GT      119 instances  ~94 delivered per patch
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001   0.110 G   61.7% GT      168 instances  ~70 delivered per patch
+#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001   0.044 G   62.7% GT      141 instances  ~31 delivered per patch
+#   exm-mouse-liconn-ExPID82-1/crop-002_sub   0.066 G   59.0% GT      177 instances  ~50 delivered per patch
+#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001   0.044 G   55.7% GT      266 instances  ~41 delivered per patch
 #
 # Considered but excluded by a gate:
 #   em-mouse-MICrONS-minnie65/crop-001 miao delivers a median of 1 instance(s) per patch (gate 5) despite 250 measured in the r

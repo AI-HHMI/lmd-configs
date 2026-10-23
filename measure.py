@@ -4,6 +4,7 @@
     python measure.py --census              # dated snapshot of every store (seconds)
     python measure.py --gt                  # GT regions for volumes labeled recipes name (slow)
     python measure.py --windows             # intensity windows for volumes that lack one (hours)
+    python measure.py --windows --window 1 99   # ... at one percentile pair (its own registry)
 
 None of these produce a config. They produce the inputs under corpus/ that recipes pin, which
 is why running one never changes a config on its own: you adopt a new census by bumping
@@ -21,7 +22,7 @@ from pathlib import Path
 
 from lmd import census as census_mod
 from lmd import gt, windows
-from lmd.corpus import load_census, load_windows
+from lmd.corpus import load_census, load_windows, measured_windows, window_label, windows_registry
 from lmd.recipe import discover
 
 
@@ -41,10 +42,10 @@ def main(argv=None) -> int:
     ap.add_argument("--blocks", type=int, default=150, help="--windows: 128^3 blocks to sample")
     ap.add_argument("--workers", type=int, default=1,
                     help="--windows: volumes to read concurrently (I/O bound)")
-    ap.add_argument("--lo-pct", type=float, default=0.1,
-                    help="--windows: lower percentile for normalize_min")
-    ap.add_argument("--hi-pct", type=float, default=99.9,
-                    help="--windows: upper percentile for normalize_max")
+    ap.add_argument("--window", nargs=2, type=float, action="append", metavar=("LO", "HI"),
+                    help="--windows: a percentile pair to measure, repeatable; a new pair starts "
+                         "its own registry, corpus/windows_p<LO>-<HI>.yaml. Default: every pair "
+                         "that has a registry")
     ap.add_argument("--out", type=Path, default=None,
                     help="--census: snapshot path (default corpus/census-<today>.csv). "
                          "Use when a second snapshot is needed on the same day.")
@@ -72,9 +73,13 @@ def main(argv=None) -> int:
         name = args.corpus or sorted(
             p.stem for p in (Path(__file__).parent / "corpus").glob("census-*.csv"))[-1]
         cen = load_census(name)
+        pairs = [(lo, hi) for lo, hi in args.window] if args.window else measured_windows()
+        bad = [p for p in pairs if not 0 <= p[0] < p[1] <= 100]
+        if bad:
+            ap.error(f"--window takes percentiles LO HI with 0 <= LO < HI <= 100, got {bad}")
         names = args.volume
         if not names:
-            known = load_windows()
+            known = {p: load_windows(windows_registry(p)) for p in pairs}
             # Only volumes that could actually end up in a config. A window is an expensive
             # measurement (an exact integer histogram over hundreds of M voxels), and a
             # multi-channel or non-xyz store is dropped by every builder before the window is
@@ -83,15 +88,18 @@ def main(argv=None) -> int:
             def usable(v):
                 return v.n_channels == 1 and set(v.spatial_axes) == set("xyz")
 
-            cands = [v for v in cen.stores if v.readable and v.name not in known]
+            cands = [v for v in cen.stores
+                     if v.readable and any(v.name not in known[p] for p in pairs)]
             names = [v.name for v in cands if args.all or usable(v)]
             skipped = len(cands) - len(names)
-            print(f"{len(names)} volume(s) in {name} need a window")
+            for p in pairs:
+                need = sum(1 for n in names if n not in known[p])
+                print(f"{need} volume(s) in {name} need a {window_label(p)} window "
+                      f"({windows_registry(p).name})")
             if skipped:
                 print(f"  ({skipped} skipped: multi-channel or non-xyz, so no config can hold "
                       f"them. Use --all to include them anyway.)")
-        windows.derive(names, cen, blocks=args.blocks, workers=args.workers,
-                       lo_pct=args.lo_pct, hi_pct=args.hi_pct)
+        windows.derive(names, cen, blocks=args.blocks, workers=args.workers, pairs=pairs)
 
     return 0
 

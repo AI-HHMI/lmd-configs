@@ -1,0 +1,19 @@
+kind: unlabeled
+title: lmd-v0.0.1 pretraining — single scale (8 nm) — SimMIM / DINOv3 — p1-99 windows
+corpus: census-20261023
+
+ladder_nm: [8]
+patch: 256
+window: [1, 99]                # the only difference from 8nm_p256_swe0.4_min1e8_up8.yaml
+size_weighting_exponent: 0.4
+min_voxels: 1e8
+max_upsample: 8
+
+notes: >
+  Pairs with recipes/labeled/singlescale/instance_seg/v2/8nm_p256.yaml. The eval volumes are included
+  like any other; `python overlap.py` reports what this config shares with an eval config.
+  max_upsample 8 admits native voxels up to 64 nm
+  on every axis at the 8 nm rung: it keeps all the 30-56 nm serial-section and ExM data and drops
+  the four giant-voxel stores (176-357 nm) plus one 8x8x50 nm volume whose ladder override put it
+  at 10.3x. In census-20261015 nothing lies between 6.9x (ExPID96 hippocampus mirrorscope crop-001,
+  55.6 nm z) and that 10.3x, so any cap from 7 to 10 gives the same set.

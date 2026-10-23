@@ -10,11 +10,12 @@
 #   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
 #   input     corpus/gt_regions.json  sha256:409b187ce0b8ed7f
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
-#   input     corpus/windows.yaml  sha256:50a0774929943d14
-#   builder   lmd/build_labeled.py  sha256:cc441dfaf708cc53
+#   input     corpus/windows.yaml  sha256:8bf5e92e88d23e17
+#   builder   lmd/build_labeled.py  sha256:c68f6c3e9e8df2f0
 #   miao      0.4.2
 #
 # 16 volumes, 1.4 G level-0 voxels total, 0 with a ladder override.
+# window: p0.1-99.9 of each volume's stored values -> [0, 1], from corpus/windows.yaml
 #
 # ==========================================================================
 # CROPPED EVAL: every bounding_box below is a centred 512x512x512 crop of the
@@ -46,23 +47,23 @@
 # config carrying them raises on load rather than having them ignored.
 #
 # Contents:
-#   kasthuri15_ac3                 0.026 G   92.4% GT      333 instances  ~81 delivered per patch
+#   kasthuri15_ac3                 0.026 G   92.4% GT      333 instances  ~84 delivered per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. The classic public benchmark.
-#   kasthuri15_ac4                 0.026 G   89.8% GT      400 instances  ~94 delivered per patch
+#   kasthuri15_ac4                 0.026 G   89.8% GT      400 instances  ~91 delivered per patch
 #     mouse cortex, ATUM-ssTEM 6x6x29 nm. Second Kasthuri block.
-#   zebrafish_fish2_quadcube1      0.134 G   58.5% GT    5,363 instances  ~91 delivered per patch
+#   zebrafish_fish2_quadcube1      0.134 G   58.5% GT    5,363 instances  ~97 delivered per patch
 #     zebrafish brain EM, 8x8x7.5 nm, near-isotropic.
-#   zebrafish_fish2_doublecube1    0.134 G   48.9% GT   11,690 instances  ~105 delivered per patch
+#   zebrafish_fish2_doublecube1    0.134 G   48.9% GT   11,690 instances  ~107 delivered per patch
 #     zebrafish brain EM, 8x8x7.5 nm. Densest instance count in the set.
-#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~41 delivered per patch
+#   liconn_mouse_dg                0.044 G   62.7% GT      141 instances  ~36 delivered per patch
 #     mouse dentate gyrus LICONN ExM. The annotation is an offset sub-box: this volume has
 #     0.0% GT foreground in its own central 256^3 block, which is why the measured
 #     bounding_box is not optional.
-#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~36 delivered per patch
+#   liconn_mouse_hippocampus       0.044 G   55.7% GT      266 instances  ~33 delivered per patch
 #     mouse hippocampus CA1 LICONN ExM. Annotation is an offset sub-box, as for DG.
-#   hemibrain_ellipsoid_body       0.134 G   97.1% GT    4,186 instances  ~134 delivered per patch
+#   hemibrain_ellipsoid_body       0.134 G   97.1% GT    4,186 instances  ~91 delivered per patch
 #     Drosophila central brain EM (FlyEM hemibrain v1.2), 8 nm isotropic.
-#   liconn_expid82                 0.134 G   57.5% GT    5,839 instances  ~50 delivered per patch
+#   liconn_expid82                 0.134 G   57.5% GT    5,839 instances  ~52 delivered per patch
 #     mouse LICONN ExM at connectomic scale, dense agglomerated GT. Scored on v1's measured
 #     box, kept as it is: xyz [[1229, 2253], [1642, 2666], [0, 534]], 1024 x 1024 x 534 image
 #     voxels and off-centre, not the centred 1024^3 ([[2969, 3993], [3795, 4819], [21, 1045]])
@@ -71,38 +72,38 @@
 #     reason the density and instance count this config reports for it (57.5%, 5,839) were
 #     measured over a different region; inside the scored box the label is 55.3% dense with
 #     1,257 instances (probe of 2026-09-23).
-#   cremi_sample_a                 0.051 G  100.0% GT   12,424 instances  ~2103 delivered per patch
+#   cremi_sample_a                 0.051 G  100.0% GT   12,424 instances  ~2125 delivered per patch
 #     CREMI sample A. The canonical public benchmark for Drosophila neuron instance
 #     segmentation, 4x4x40 nm ssTEM. The label group was renamed on disk from
 #     public_gt-cell-neuron_ids to proofread-cell-neuron_ids on 2026-09-03 (same data). Only
 #     the three *_train_padded volumes carry GT; CREMI withholds the test annotations, so
 #     A+/B+/C+ have no label groups at all. "padded" means 3072x3072x200 around a smaller
 #     annotated core, which is exactly what the measured bounding_box is for.
-#   cremi_sample_b                 0.051 G  100.0% GT    1,101 instances  ~129 delivered per patch
+#   cremi_sample_b                 0.051 G  100.0% GT    1,101 instances  ~137 delivered per patch
 #     CREMI sample B. Same acquisition as A, different block.
-#   cremi_sample_c                 0.051 G  100.0% GT    1,882 instances  ~226 delivered per patch
+#   cremi_sample_c                 0.051 G  100.0% GT    1,882 instances  ~245 delivered per patch
 #     CREMI sample C. Same acquisition as A, different block.
-#   jiefu_cerebellum               0.134 G   96.9% GT   39,464 instances  ~30 delivered per patch
+#   jiefu_cerebellum               0.134 G   96.9% GT   39,464 instances  ~32 delivered per patch
 #     Mouse cerebellum, 16 nm isotropic — the only isotropic mammalian entry, and a cerebellar
 #     specimen the set otherwise lacks. 311 G voxels whole, so a centred sub-box. Uses the
 #     agglomerated proofread labels, matching liconn_expid82; auto_pred-cell-supervoxel is
 #     model output and excluded.
-#   flyid49_40xw005                0.044 G   53.4% GT      119 instances  ~95 delivered per patch
+#   flyid49_40xw005                0.044 G   53.4% GT      119 instances  ~91 delivered per patch
 #     Drosophila LICONN ExM, 5.1 x 5.1 x 12.5 nm — v2's Drosophila ExM entry, which v1 had
 #     none of. The annotation is an offset sub-box (480 x 480 x 189 image voxels) inside a
 #     2304 x 2304 x 1053 stack, so the measured bounding_box is not optional. `final`
 #     supersedes the dated snapshots (snap_09042026 ... snap_10022026). Fit/test pair with
 #     flyid49_40xw006.
-#   flyid49_40xw006                0.110 G   61.7% GT      168 instances  ~64 delivered per patch
+#   flyid49_40xw006                0.110 G   61.7% GT      168 instances  ~81 delivered per patch
 #     The same fly and gel as flyid49_40xw005, another 40XW field. Offset annotated sub-box of
 #     480 x 480 x 477 image voxels. Fit/test pair with flyid49_40xw005.
-#   cns_mito_crop182               0.134 G   95.3% GT   24,933 instances  ~9 delivered per patch
+#   cns_mito_crop182               0.134 G   95.3% GT   24,933 instances  ~11 delivered per patch
 #     Drosophila male CNS EM (FlyEM, 8 nm isotropic; Berg et al. 2025): one of the 198 boxes
 #     of FlyEM's mitochondria ground truth v6, carrying the male CNS connectome's proofread
 #     neuron segmentation v1.0 cut to the box. The image stops at the box. 2048 x 2048 x 1024
 #     voxels, the largest box. Fit/test pair with cns_mito_crop164, ~340 um away in the same
 #     CNS.
-#   cns_mito_crop164               0.134 G   90.8% GT   24,965 instances  ~437 delivered per patch
+#   cns_mito_crop164               0.134 G   90.8% GT   24,965 instances  ~435 delivered per patch
 #     A second FlyEM male CNS box, 1152 x 1152 x 1792 voxels, the largest after crop-182 that
 #     is not a thin slab (crop-172 is 4 um thick). Fit/test pair with cns_mito_crop182.
 #

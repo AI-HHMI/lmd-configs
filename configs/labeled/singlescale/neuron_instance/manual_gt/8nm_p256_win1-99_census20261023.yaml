@@ -1,0 +1,163 @@
+# neuron instance segmentation — manual_gt labels only — 8 nm — p1-99 windows
+#
+# GENERATED FILE — do not edit by hand. Every setting that decides what is in here
+# lives in the recipe below; there are no command-line options that change content.
+#
+#   rebuild   python build.py recipes/labeled/singlescale/neuron_instance/manual_gt/8nm_p256_win1-99.yaml
+#   verify    python build.py --check          # regenerates, diffs, writes nothing
+#
+#   recipe    recipes/labeled/singlescale/neuron_instance/manual_gt/8nm_p256_win1-99.yaml  sha256:6544ef13d7e1e5db
+#   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
+#   input     corpus/gt_regions.json  sha256:409b187ce0b8ed7f
+#   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
+#   input     corpus/windows_p1-99.yaml  sha256:77e2916f392ba011
+#   builder   lmd/build_labeled.py  sha256:c68f6c3e9e8df2f0
+#   miao      0.4.2
+#
+# 5 volumes, 0.3 G level-0 voxels total, 0 with a ladder override.
+# window: p1-99 of each volume's stored values -> [0, 1], from corpus/windows_p1-99.yaml
+#
+# 11 volume(s) selected by label pattern.
+# Per store, the earliest pattern that matches one of its ground-truth label groups
+# (public_gt / manual_gt / proofread; never auto_pred) decides which label is used:
+#      5  manual_gt-cell-final
+#      0  manual_gt-cell-snap_09182026
+#      1  manual_gt-cell-snap_09142026
+#      5  manual_gt-cell-*
+# Matched but left out: 5 in rejected specimens, 0 quarantined.
+#
+# Size filter (gates.fit_patch): every volume holds a 256^3 patch on the recipe's own ladder; one that cannot
+# is excluded below rather than moved onto a finer ladder.
+#
+# Every entry carries a `bounding_box`: the MEASURED non-zero extent of the label, in
+# image level-0 voxels, xyz order. It is not a crop for speed. Several volumes annotate
+# an offset sub-box, and two have 0.0% GT foreground in their own central block — drop
+# the box and the eval scores unannotated space as background.
+#
+# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared
+# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger
+# physical extent and are context, not targets. nERL is not comparable across extents.
+#
+# There are deliberately NO task / metric / split keys: miao sets extra="forbid", so a
+# config carrying them raises on load rather than having them ignored.
+#
+# Contents:
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001   0.044 G   53.4% GT      119 instances  ~96 delivered per patch
+#   exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001   0.110 G   61.7% GT      168 instances  ~72 delivered per patch
+#   exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001   0.044 G   62.7% GT      141 instances  ~32 delivered per patch
+#   exm-mouse-liconn-ExPID82-1/crop-002_sub   0.066 G   59.0% GT      177 instances  ~47 delivered per patch
+#   exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001   0.044 G   55.7% GT      266 instances  ~39 delivered per patch
+#
+# Considered but excluded by a gate:
+#   em-mouse-MICrONS-minnie65/crop-001 miao delivers a median of 1 instance(s) per patch (gate 5) despite 250 measured in the r
+#     egion — labels are being destroyed in transit, not missing from the store; see
+#     lmd/probe.py
+#   exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central GT only 24.8% dense inside the region (gate 30%)
+#   exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol GT only 23.2% dense inside the region (gate 30%)
+#   exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol GT only 12.9% dense inside the region (gate 30%)
+#   exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol its 481x472x184 box cannot hold a 256^3 patch at 8 nm (fit_patch drops it rather than mo
+#     ving it to a finer ladder): ValueError: Volume
+#     'exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol': bounding_box
+#     [[519, 1000], [1336, 1808], [2040, 2224]] is too small to contain the requested
+#     window(s) at patch_size=[256, 256, 256]. Valid center range collapsed
+#     (min_center=[2348.0, 1644.0, 827.0] > max_center=[1916.0, 1500.0, 692.0]).
+#   exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001 GT only 10.8% dense inside the region (gate 30%)
+#
+# Considered and rejected by hand, recorded so the reason is not re-derived:
+#   FlyLICONN FlyID10 (1 store)
+#     Four annotators' sparse tracings of one volume (BY_production_1, CM_FlyLICONN,
+#     Tiffany_Green, combined), 2-13% dense: not a dense segmentation.
+#   RubinLab lobeTm1 (1 store)
+#     Two annotators' assessments of one volume, 4-5 instances each, made to measure
+#     inter-annotator variability.
+#   Betzig light-microscopy zebrafish time series (3 stores)
+#     They have a time axis (two of them also two channels), which miao cannot load.
+
+# ---------------------------------------------------------------------------
+# Global settings — apply to every volume unless overridden per volume below.
+# ---------------------------------------------------------------------------
+resolutions:
+- - 8.0
+  - 8.0
+  - 8.0
+patch_size:
+- 256
+- 256
+- 256
+output_axes: lcxyz
+samples_per_epoch: 1000
+
+# ---------------------------------------------------------------------------
+# Volumes (5).
+# ---------------------------------------------------------------------------
+volumes:
+- name: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 912
+    - 1392
+  - - 912
+    - 1392
+  - - 430
+    - 619
+  normalize_max: 753
+  normalize_min: 236
+- name: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 912
+    - 1392
+  - - 912
+    - 1392
+  - - 351
+    - 828
+  normalize_max: 756
+  normalize_min: 238
+- name: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 1416
+    - 1892
+  - - 516
+    - 996
+  - - 83
+    - 276
+  normalize_max: 891
+  normalize_min: 338
+- name: exm-mouse-liconn-ExPID82-1/crop-002_sub
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-cell-agglom-JJ-paintera
+  bounding_box:
+  - - 3356
+    - 3942
+  - - 4984
+    - 5292
+  - - 425
+    - 790
+  normalize_max: 251
+  normalize_min: 20
+- name: exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 496
+    - 976
+  - - 496
+    - 976
+  - - 44
+    - 236
+  normalize_max: 669
+  normalize_min: 256

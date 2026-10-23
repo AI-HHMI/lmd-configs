@@ -1,0 +1,27 @@
+kind: labeled
+title: mitochondria — all ground truth — 8 nm — p1-99 windows
+corpus: census-20261023
+
+ladder_nm: [8]
+patch: 256
+window: [1, 99]                # the only difference from 8nm_p256_arraybox.yaml
+box: label_array                # a mito mask annotates its whole array: every zero is background
+
+gates:
+  min_gt_density: 0.0           # a complete mito annotation is mostly background
+  budget_gvox: 1000
+  fit_patch: true               # size filter: drop a volume that cannot hold a 256^3 patch at 8 nm
+  # no min_distinct_labels: most mito labels are binary masks
+
+# Per store, the earliest pattern that matches one of its ground-truth label groups decides.
+labels:
+  - "*-mitochondria-instance"   # urocell: instance, not binary / branched / contacting
+  - "*-mitochondria-lucchi_pp"  # lucchi: Casser et al.'s re-annotation of the same voxels
+  - "*-mitochondria-crop001"    # FlyID25: the single-channel crop, not the 2-channel `combined`
+  - "*-mitochondria-*"          # every other store with one mitochondria label
+
+notes: >
+  Every mitochondria label in the corpus, chosen by label name: a training set, not an eval.
+  The labels mix binary masks (cns-mito-gt-v6, lucchi_pp) with instance ids (MitoVerse,
+  urocell), so a semantic model should binarize them. urocell is CC-BY-NC-SA (non-commercial).
+  size_weighting_exponent is unset, so the 198 cns-mito-gt-v6 crops dominate the draws.
