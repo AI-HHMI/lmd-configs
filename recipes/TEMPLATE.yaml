@@ -178,6 +178,8 @@
 #   quarantine  corpus/quarantine.yaml, glob-matched, reason and date required.
 #   recipe      the size floor (`min_voxels`) and the resolution cap (`max_upsample`): one
 #               recipe's opinion, stated in the recipe, counted or named in the header.
+# A store named in corpus/tissue_boxes.yaml is not excluded but held to its box: sampled, sized
+# against `min_voxels` and weighted inside it, in every recipe that includes it.
 # Volumes a labeled recipe names are kept like any other. `python overlap.py A B` reports
 # what two configs share.
 #

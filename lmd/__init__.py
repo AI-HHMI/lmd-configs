@@ -1,7 +1,7 @@
 """lmd-configs: miao dataset configs for the lmd-v0.0.1 corpus, built from recipes.
 
     recipes/          the only files you author
-    corpus/           measured facts about data/: dated census, windows, GT regions
+    corpus/           measured facts about data/: dated census, windows, tissue boxes, GT regions
     configs/          generated configs: unlabeled/ (images only) and labeled/ (with labels)
 
     python build.py       recipes -> configs

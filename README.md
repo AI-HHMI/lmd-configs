@@ -333,8 +333,9 @@ The test suite checks that every configuration loads under miao, that every conf
 recipe that produces it and sits in the directory that mirrors it, that every recipe is named by
 its settings and filed under its kind and scale, that no labeled recipe names a volume that is
 quarantined or does not exist, that no ground truth in the corpus has been overlooked, that every
-labeled configuration carries a bounding box for each volume, that `overlap.py` reports what two
-configurations share, and that `configs/INDEX.md` is current.
+labeled configuration carries a bounding box for each volume, that every tissue box is well formed
+and lies inside its store, that `overlap.py` reports what two configurations share, and that
+`configs/INDEX.md` is current.
 
 `build.py --check` regenerates every configuration and compares it against what is committed,
 without writing anything. It reports drift, a configuration that no recipe produces, a recipe
@@ -346,6 +347,19 @@ arithmetic, so a change in how miao selects levels changes the correct output.
 
 Keep in mind that the `lmd` dataset is currently not stable. New volumes are added constantly and 
 data paths might change silently. 
+
+Some stores hold far more than tissue: an oval lobe in a rectangular mosaic, a worm in its
+embedding resin, a retina cut by a diagonal edge. A crop drawn from the rest is blank and teaches a
+self-supervised model nothing. Measured on 2026-10-23, about 7.6% of the draws from the single-scale
+baseline were blank, and four stores gave 6.0 of those 7.6 points. The blank space lies inside the
+array's box, around the specimen, so trimming a margin does not remove it. `corpus/tissue_boxes.yaml`
+records a box around the tissue for such a store. Every unlabeled config that includes the store
+samples only inside it: the builder writes the box as the volume's `bounding_box` in the config's own
+axis order, and applies the size floor to the box rather than the store. miao then weights the
+volume by the voxels inside the box, so its share of an epoch falls with its blank space. The
+header of each config names the volumes held to a box. Adding or changing a box changes every
+config that includes the store, so it arrives the way a window does: `build.py --check` reports
+the drift, and the next census bump adopts it under a new file name.
 
 A volume is never rejected for being too coarse unless the recipe says so. The ladder search
 asks whether a volume is large enough to hold the coarsest rung, not whether it is fine enough for

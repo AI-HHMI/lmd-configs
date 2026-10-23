@@ -121,6 +121,8 @@ def main(argv=None) -> int:
             extra = ""
             if stats.get("too_coarse"):
                 extra += f", {stats['too_coarse']} too coarse"
+            if stats.get("boxed"):
+                extra += f", {stats['boxed']} held to a tissue box"
             print(f"wrote {out.relative_to(REPO)}   ({stats['kept']} volumes, "
                   f"{stats.get('overridden', 0)} ladder overrides{extra})", flush=True)
 

@@ -17,6 +17,11 @@ permissive setting a recipe meant before the key existed:
                          blood-vessel EM volume enters an 8 nm config at 32x on every axis --
                          each 256^3 patch made from an 8^3 block of stored voxels.
 
+A store can also be held to the part of it that is tissue. corpus/tissue_boxes.yaml boxes the
+stores whose array is mostly not -- an oval lobe in a rectangular mosaic, a worm in its embedding
+resin -- and such a volume is sampled, held to the size floor, and weighted (by miao) inside its
+box alone. Like a window, the box is a fact about the store, so every recipe gets it.
+
 Nothing here reads a labeled recipe: an unlabeled config may contain volumes a labeled one names.
 `python overlap.py PRETRAIN EVAL` reports what two configs share.
 
@@ -33,7 +38,8 @@ import numpy as np
 import yaml
 
 from . import header as hdr
-from .corpus import Census, Quarantined, load_quarantine, load_windows
+from .corpus import (TISSUE_BOXES, Census, Quarantined, load_quarantine, load_tissue_boxes,
+                     load_windows)
 from .probe import fit_ladder, miao_version, probe
 from .recipe import SELECT_KEYS
 
@@ -89,10 +95,33 @@ def too_coarse(store, finest_rung_xyz, cap) -> str | None:
     return f"{v:g} nm {axis} vs {r:g} nm rung = {f:.1f}x (cap {c:g}x)"
 
 
+def tissue_region(store, box: dict, spatial_order: str) -> tuple[list, int, np.ndarray | None]:
+    """A store's corpus/tissue_boxes.yaml box as miao's `bounding_box`, its voxels and extent.
+
+    The box is written in `spatial_order`, the config's own axis order from its output_axes,
+    because miao reads a bounding_box in that order. The count is in level-0 voxels and the
+    extent in nm (x, y, z), so the size floor and the ladder search judge the box, not the store.
+    A box that leaves the store is refused: the registry is keyed by name, and a store re-exported
+    at a smaller shape under the same name would otherwise be sampled outside its array.
+    """
+    shape = dict(zip(store.spatial_axes or "", store.shape))
+    outside = [f"{a} {list(box[a])} in {shape.get(a)}" for a in "xyz"
+               if a not in shape or box[a][1] > shape[a]]
+    if outside:
+        raise SystemExit(f"corpus/tissue_boxes.yaml: the box of {store.name} leaves the store "
+                         f"({'; '.join(outside)} voxels, per the pinned census). Fix the entry.")
+    sides = np.array([box[a][1] - box[a][0] for a in "xyz"], float)
+    voxel = voxel_xyz(store)
+    extent = None if voxel is None else sides * np.array(voxel)
+    return [list(box[a]) for a in spatial_order], int(np.prod(sides)), extent
+
+
 def build(recipe, census: Census) -> tuple[str, dict]:
     windows = load_windows()
+    boxes = load_tissue_boxes()
     quarantine = load_quarantine()
     globals_ = recipe.globals()
+    spatial_order = "".join(a for a in recipe.output_axes if a in "xyz")
 
     # `resolutions` is the only global the per-volume search varies; the rest stay fixed, and
     # size_weighting_exponent is a sampling knob that must not perturb a construction probe.
@@ -121,6 +150,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     dropped: list[tuple[str, str, str]] = []      # (name, cause, detail)
     overridden: list[tuple[str, float]] = []      # (name, coarsest rung nm)
     unwindowed: list[tuple[str, str]] = []
+    box_share: dict[str, float] = {}              # name -> share of the store its tissue box keeps
 
     for i, store in enumerate(census.stores, 1):
         name = store.name
@@ -158,8 +188,14 @@ def build(recipe, census: Census) -> tuple[str, dict]:
             # field. It is a data-side fix -- drop the length-1 t axis from the OME metadata.
             dropped.append((name, "axes", f"{store.spatial_axes!r}, not xyz"))
             continue
-        if recipe.has_size_floor and store.voxels < recipe.min_voxels:
-            dropped.append((name, "below floor", f"{store.voxels / 1e9:.3f} G voxels"))
+        box = boxes.get(name)
+        if box is not None:
+            bbox, voxels, extent = tissue_region(store, box, spatial_order)
+        else:
+            bbox, voxels, extent = None, store.voxels, store.extent_nm()
+        if recipe.has_size_floor and voxels < recipe.min_voxels:
+            where = " in its tissue box" if box is not None else ""
+            dropped.append((name, "below floor", f"{voxels / 1e9:.3f} G voxels{where}"))
             continue
         if cap is not None:
             # On the recipe's own ladder first: a volume that is too coarse here is too coarse
@@ -170,11 +206,13 @@ def build(recipe, census: Census) -> tuple[str, dict]:
                 continue
 
         vol = store.stub()
+        if bbox is not None:
+            vol["bounding_box"] = bbox
+            box_share[name] = voxels / store.voxels if store.voxels else 1.0
         res = probe(vol, probe_globals)
         if not res.ok:
-            ext = store.extent_nm()
-            seed = (None if ext is None else
-                    float(ext.min()) / recipe.patch / recipe.search_margin)
+            seed = (None if extent is None else
+                    float(extent.min()) / recipe.patch / recipe.search_margin)
             ladder, res = fit_ladder(vol, probe_globals, n_rungs, limit, seed=seed,
                                      margin=recipe.search_margin)
             if ladder is None:
@@ -218,21 +256,23 @@ def build(recipe, census: Census) -> tuple[str, dict]:
             "or set `on_missing_window: drop` in the recipe to build from the windowed subset "
             "for now.")
 
-    text = _emit(recipe, census, kept, dropped, overridden, quarantine)
+    text = _emit(recipe, census, kept, dropped, overridden, quarantine, box_share)
     return text, {"kept": len(kept), "dropped": dropped, "overridden": len(overridden),
                   "windowed": sum(1 for v in kept if "normalize_min" in v),
+                  "boxed": sum(1 for v in kept if "bounding_box" in v),
                   "not_selected": sum(1 for _, c, _ in dropped if c == "not selected"),
                   "too_coarse": sum(1 for _, c, _ in dropped if c == "too coarse")}
 
 
-def _emit(recipe, census, kept, dropped, overridden, quarantine) -> str:
+def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> str:
     by_cause: dict[str, list[tuple[str, str]]] = {}
     for name, cause, detail in dropped:
         by_cause.setdefault(cause, []).append((name, detail))
+    held = [v["name"] for v in kept if "bounding_box" in v]
 
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
                            extra_inputs=[REPO / "corpus" / "windows.yaml",
-                                         REPO / "corpus" / "quarantine.yaml"])
+                                         REPO / "corpus" / "quarantine.yaml", TISSUE_BOXES])
     no_floor = ("every selected volume was considered regardless of size."
                 if recipe.select is not None else "every volume in the census was considered.")
 
@@ -267,7 +307,8 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine) -> str:
     lines += [
         "#",
         f"# {len(kept)} volumes: {len(overridden)} with a per-volume `resolutions` override, "
-        f"{sum(1 for v in kept if 'normalize_min' in v)} with an intensity window.",
+        f"{sum(1 for v in kept if 'normalize_min' in v)} with an intensity window, "
+        f"{len(held)} held to a tissue box.",
         f"# {len(dropped)} of {len(census.stores)} censused stores were dropped.",
         (f"# size floor    none — {no_floor}"
          if not recipe.has_size_floor else
@@ -305,6 +346,13 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine) -> str:
                    else f"paused since {q.since}; ask {q.ask}")
             lines.append(f"#   {q.match}  ({n} volumes, {tag})")
             lines += [f"#     {ln}" for ln in hdr.wrap(q.reason, 88)]
+
+    if held:
+        lines += ["#", f"# {len(held)} volume(s) held to a box by corpus/tissue_boxes.yaml, where "
+                       "the rest of the store is not tissue:",
+                  "# sampled, sized and weighted inside it. Share of the store each box keeps:"]
+        for name in sorted(held, key=lambda n: box_share[n]):
+            lines.append(f"#   {100 * box_share[name]:5.1f}%  {name[:78]}")
 
     if overridden:
         coarse = sorted(r for _, r in overridden)

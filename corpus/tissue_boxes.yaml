@@ -1,0 +1,70 @@
+# Where the tissue is, for stores whose array holds a lot that is not.
+#
+# A volume's sampling region is its whole array, and some arrays are mostly not tissue: an oval lobe in a
+# rectangular mosaic, a worm in its embedding resin, a retina cut by a diagonal edge. A crop drawn from that
+# space is blank -- all zero, dark background, or featureless resin -- and teaches a self-supervised model
+# nothing. Measured 2026-10-23 on SimMIM draws from the single-scale 8 nm baseline (census-20261015): about 7.6%
+# of draws are blank, and the four stores below give 6.0 of those 7.6 points. Their blank space lies inside the
+# array's box, around irregular specimens, so no margin trim removes it; a box around the tissue does.
+#
+# Every unlabeled config that includes one of these stores samples it only inside its box. The builder writes
+# the box as the volume's miao `bounding_box`, in the config's own axis order, and applies the recipe's size
+# floor to it; miao then weights the volume by the voxels inside the box, so its share of an epoch falls with
+# its blank space. The header of each config names the volumes held to a box.
+#
+# An entry is `<parent>/<crop>` as the census spells it, with:
+#   x, y, z   [lo, hi) in level-0 voxels of the store, NAMED by axis: configs do not share an axis order
+#             (lcxyz here, lczyx in mia-evals), and a bare list is transposed silently when it is copied
+#   since     when the box was set
+#   how       how it was found and checked
+# A box must lie inside its store; the builder refuses one that does not. One too small for a patch is
+# handled like any small volume: a finer ladder, or dropped as "no feasible ladder".
+#
+# This is a fact about the data, like corpus/windows.yaml: every recipe that includes the store gets the box.
+# A recipe's choice of data belongs in its `select:` block, and a store no recipe should use in
+# corpus/quarantine.yaml. Adding or changing a box changes the configs that include the store, so it arrives
+# the way a window does: `build.py --check` shows the drift, and the next census bump adopts it.
+#
+# Evidence for the entries below (scripts, checks, neuroglancer links):
+#   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/probes/blank_crops/  (final_boxes.yaml)
+
+exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
+  x: [19200, 53376]
+  y: [4032, 32832]
+  z: [2464, 6240]
+  since: 2026-10-23
+  how: >
+    Tissue is brighter than the dark background around the lobe: the largest box whose crop-sized windows
+    (at s6) all reach the window-mean threshold that leaves no blank crop (std < 0.02 as trained) among 1500
+    calibration crops inside it. 1 of 500 fresh crops inside is blank. Checked in neuroglancer.
+
+exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central:
+  x: [5952, 17280]
+  y: [2304, 29760]
+  z: [832, 6272]
+  since: 2026-10-23
+  how: >
+    As for the lobe; here the blank is mostly the zero padding outside the tiled mosaic. 1 of 500 fresh crops
+    inside is blank. Checked in neuroglancer.
+
+em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_align_v2:
+  x: [8576, 19840]
+  y: [3456, 6144]
+  z: [2560, 6336]
+  since: 2026-10-23
+  how: >
+    The largest box inside the worm. The resin around it is streaked with FIB-SEM curtaining, which gives resin
+    crops a high std, so the worm is found by how much the image changes along y (the streaks run along y;
+    tissue varies in every direction), at s5. 0 of 500 fresh crops inside are blank; the zeros inside are
+    saturated dark specks (at most 0.16% of a crop), not padding. Checked in neuroglancer, which rejected a
+    first, std-based box that sat in the resin.
+
+exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x:
+  x: [0, 3456]
+  y: [0, 7936]
+  z: [0, 1096]
+  since: 2026-10-23
+  how: >
+    As for the FlyID49 lobe (at s3), but bounded only by clearly blank crops (std < 0.01): the dark background
+    past the retina's diagonal edge is at std 0.001-0.004, and one borderline crop (0.018) inside the tissue is
+    dim tissue. 0 of 500 fresh crops inside are blank. Checked in neuroglancer.

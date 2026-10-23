@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The corpus side of a build: the pinned census, the quarantine, the windows.
+"""The corpus side of a build: the pinned census, the quarantine, the windows, the tissue boxes.
 
 Everything here is *measured or declared*, never inferred at build time. That is what lets a
 recipe pin `corpus: census-20260901` and get the same config back tomorrow. The one thing that
@@ -82,6 +82,7 @@ def require_data() -> Path:
 
 QUARANTINE = REPO / "corpus" / "quarantine.yaml"
 WINDOWS = REPO / "corpus" / "windows.yaml"
+TISSUE_BOXES = REPO / "corpus" / "tissue_boxes.yaml"
 
 CENSUS_COLUMNS = ["parent", "crop", "zarr_version", "n_levels", "axes", "spatial_axes",
                   "image_key", "dtype", "shape", "voxel_nm", "voxels", "n_channels", "labels",
@@ -266,3 +267,40 @@ def load_windows(path: Path = WINDOWS) -> dict:
     has no entry here rather than ship one silently mis-scaled.
     """
     return yaml.safe_load(path.read_text()) if path.is_file() else {}
+
+
+def load_tissue_boxes(path: Path = TISSUE_BOXES) -> dict[str, dict[str, tuple[int, int]]]:
+    """Per-volume sampling boxes, keyed by volume name: {"x": (lo, hi), "y": ..., "z": ...}.
+
+    Where the tissue is in a store whose array holds a lot that is not; the file's header says
+    why and how. The axes are NAMED rather than listed, because configs do not share an axis
+    order (lcxyz here, lczyx in mia-evals) and a bare list copied between them is transposed
+    without a symptom. `since` and `how` are required for the reason a quarantine entry's
+    `reason` is: a box nobody can account for is one nobody dares widen. Only the form is checked
+    here. Whether a box fits its store is the builder's check, because only the builder has it.
+    """
+    if not path.is_file():
+        return {}
+    raw = yaml.safe_load(path.read_text()) or {}
+    out = {}
+    for name, entry in raw.items():
+        if not isinstance(entry, dict):
+            raise SystemExit(f"{path}: {name}: expected a mapping with x, y, z, since and how, "
+                             f"got {entry!r}")
+        known = {"x", "y", "z", "since", "how"}
+        problems = [f"unknown key {k!r}" for k in sorted(set(entry) - known)]
+        problems += [f"`{k}` is required" for k in ("since", "how") if not entry.get(k)]
+        box = {}
+        for axis in "xyz":
+            v = entry.get(axis)
+            if (isinstance(v, list) and len(v) == 2
+                    and all(isinstance(b, int) and not isinstance(b, bool) for b in v)
+                    and 0 <= v[0] < v[1]):
+                box[axis] = (v[0], v[1])
+            else:
+                problems.append(f"{axis} must be [lo, hi], integers with 0 <= lo < hi, "
+                                f"got {v!r}")
+        if problems:
+            raise SystemExit(f"{path}: {name}: " + "; ".join(problems))
+        out[name] = box
+    return out
