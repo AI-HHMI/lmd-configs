@@ -10,7 +10,7 @@
 #   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
 #   input     corpus/windows.yaml  sha256:50a0774929943d14
 #   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
-#   input     corpus/tissue_boxes.yaml  sha256:10879c7d4bc7b34f
+#   input     corpus/tissue_boxes.yaml  sha256:a5f9ebbde3369dbd
 #   builder   lmd/build_unlabeled.py  sha256:1b5735f127713e46
 #   miao      0.4.2
 #

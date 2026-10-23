@@ -30,7 +30,13 @@
 # corpus/quarantine.yaml. Adding or changing a box changes the configs that include the store, so it arrives
 # the way a window does: `build.py --check` shows the drift, and the next census bump adopts it.
 #
-# Evidence for the entries below (scripts, checks, neuroglancer links):
+# Views: one page with a neuroglancer link per entry -- the whole store, its box in magenta, intensities windowed as
+# in training -- for judging a box by eye (Janelia network, no login):
+#   https://fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/probes/lmd_census/tissue_boxes/views.html
+# made from this file by /nrs/scicompsoft/orhane/probes/lmd_census/tissue_boxes/views.py; rerun its run.sh after
+# changing an entry.
+#
+# Evidence for the entries below (scripts, checks):
 #   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/probes/blank_crops/  (final_boxes.yaml; the boxes
 #   with a background cap: tolerant_boxes.json)
 
