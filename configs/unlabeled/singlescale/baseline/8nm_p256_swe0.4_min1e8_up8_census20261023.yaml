@@ -10,12 +10,12 @@
 #   corpus    corpus/census-20261023.csv  sha256:96257e16a6d37b23  (1081 stores)
 #   input     corpus/windows.yaml  sha256:50a0774929943d14
 #   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
-#   input     corpus/tissue_boxes.yaml  sha256:b387e13e73270faf
+#   input     corpus/tissue_boxes.yaml  sha256:10879c7d4bc7b34f
 #   builder   lmd/build_unlabeled.py  sha256:1b5735f127713e46
 #   miao      0.4.2
 #
-# 245 volumes: 5 with a per-volume `resolutions` override, 245 with an intensity window, 4 held to a tissue box.
-# 836 of 1081 censused stores were dropped.
+# 243 volumes: 5 with a per-volume `resolutions` override, 243 with an intensity window, 10 held to a tissue box.
+# 838 of 1081 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 5 volume(s) dropped as "too coarse", named below.
 #
@@ -48,10 +48,16 @@
 #     match this glob and is picked up automatically on the next census bump. Nothing is
 #     permanently lost.
 #
-# 4 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
+# 10 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
 #     5.4%  em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_ali
+#    11.4%  em-celegans-funceworm-jrc-20250908/crop-001
 #    13.0%  exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe
+#    17.2%  em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2
+#    23.1%  em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3
+#    23.2%  em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
+#    24.2%  em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1
+#    24.9%  em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1
 #    25.2%  exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central
 #    48.6%  exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x
 #
@@ -59,7 +65,7 @@
 # and were given a finer ladder (median coarsest rung 6.4 nm). Named below.
 #
 # Dropped, by cause:
-#   below floor           353
+#   below floor           355
 #   quarantined           347
 #   multi-channel         130
 #   too coarse              5
@@ -442,7 +448,7 @@ output_axes: lcxyz
 samples_per_epoch: 1000
 
 # ---------------------------------------------------------------------------
-# Volumes (245). Per-volume keys override the globals above.
+# Volumes (243). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
 - name: em-celegans-funceworm-jrc-20250414/crop-001
@@ -455,6 +461,13 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-20250908/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
+  bounding_box:
+  - - 1055
+    - 7547
+  - - 1435
+    - 4148
+  - - 1275
+    - 3827
   normalize_max: 185
   normalize_min: 3
 - name: em-celegans-funceworm-jrc-3fold-2/crop-001
@@ -1218,42 +1231,65 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1.zarr
   image_key: raw
   zarr_version: zarr3
+  bounding_box:
+  - - 188
+    - 576
+  - - 95
+    - 543
+  - - 127
+    - 961
   normalize_max: 248
   normalize_min: 44
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2.zarr
   image_key: raw
   zarr_version: zarr3
+  bounding_box:
+  - - 191
+    - 670
+  - - 159
+    - 478
+  - - 0
+    - 835
   normalize_max: 248
   normalize_min: 44
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 248
-  normalize_min: 44
-- name: em-mouse-MitoVerse-muller21-pancreas/crop-004_highglucose_cell4
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-004_highglucose_cell4.zarr
-  image_key: raw
-  zarr_version: zarr3
+  bounding_box:
+  - - 155
+    - 673
+  - - 96
+    - 576
+  - - 159
+    - 703
   normalize_max: 248
   normalize_min: 44
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1.zarr
   image_key: raw
   zarr_version: zarr3
+  bounding_box:
+  - - 223
+    - 673
+  - - 63
+    - 542
+  - - 159
+    - 670
   normalize_max: 242
   normalize_min: 109
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 233
-  normalize_min: 1
-- name: em-mouse-MitoVerse-muller21-pancreas/crop-007_lowglucose_cell3
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-007_lowglucose_cell3.zarr
-  image_key: raw
-  zarr_version: zarr3
+  bounding_box:
+  - - 283
+    - 862
+  - - 159
+    - 478
+  - - 127
+    - 705
   normalize_max: 233
   normalize_min: 1
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-006_pinky_stitched_vol19-vol34

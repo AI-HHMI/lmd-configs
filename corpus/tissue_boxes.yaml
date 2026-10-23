@@ -20,13 +20,19 @@
 # A box must lie inside its store; the builder refuses one that does not. One too small for a patch is
 # handled like any small volume: a finer ladder, or dropped as "no feasible ladder".
 #
+# A box is either all tissue or, where no box inside an irregular specimen holds much of it (a single cell,
+# a curved worm: the largest all-tissue box keeps 11-36% of their tissue), the box holding the most tissue
+# with at most a stated share of background, which its `how` gives. Crops drawn from such a box see far less
+# background than it holds, because miao keeps each crop whole inside the box, away from its corners.
+#
 # This is a fact about the data, like corpus/windows.yaml: every recipe that includes the store gets the box.
 # A recipe's choice of data belongs in its `select:` block, and a store no recipe should use in
 # corpus/quarantine.yaml. Adding or changing a box changes the configs that include the store, so it arrives
 # the way a window does: `build.py --check` shows the drift, and the next census bump adopts it.
 #
 # Evidence for the entries below (scripts, checks, neuroglancer links):
-#   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/probes/blank_crops/  (final_boxes.yaml)
+#   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/probes/blank_crops/  (final_boxes.yaml; the boxes
+#   with a background cap: tolerant_boxes.json)
 
 exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
   x: [19200, 53376]
@@ -68,3 +74,84 @@ exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x:
     As for the FlyID49 lobe (at s3), but bounded only by clearly blank crops (std < 0.01): the dark background
     past the retina's diagonal edge is at std 0.001-0.004, and one borderline crop (0.018) inside the tissue is
     dim tissue. 0 of 500 fresh crops inside are blank. Checked in neuroglancer.
+
+em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1:
+  x: [188, 576]
+  y: [95, 543]
+  z: [127, 961]
+  since: 2026-10-23
+  how: >
+    A single cell with zero outside it. The box holding the most tissue with at most 5% of it outside the cell
+    keeps 58% of the cell's tissue; the largest all-tissue box keeps 27%. Of 300 fresh crops inside, none is
+    blank; on average 0.4% of a crop is background, and 2 have more than 10%. Checked in neuroglancer.
+
+em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2:
+  x: [191, 670]
+  y: [159, 478]
+  z: [0, 835]
+  since: 2026-10-23
+  how: >
+    A single cell with zero outside it. The box holding the most tissue with at most 5% of it outside the cell
+    keeps 62% of the cell's tissue; the largest all-tissue box keeps 36%. Of 300 fresh crops inside, none is
+    blank; on average 0.4% of a crop is background, and 3 have more than 10%. Checked in neuroglancer.
+
+em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3:
+  x: [155, 673]
+  y: [96, 576]
+  z: [159, 703]
+  since: 2026-10-23
+  how: >
+    A single cell with zero outside it. The box holding the most tissue with at most 5% of it outside the cell
+    keeps 61% of the cell's tissue; the largest all-tissue box keeps 31%. Of 300 fresh crops inside, none is
+    blank; on average 0.4% of a crop is background, and 4 have more than 10%. Checked in neuroglancer.
+
+em-mouse-MitoVerse-muller21-pancreas/crop-004_highglucose_cell4:
+  x: [251, 926]
+  y: [190, 445]
+  z: [319, 862]
+  since: 2026-10-23
+  how: >
+    A single cell with zero outside it. The box holding the most tissue with at most 5% of it outside the cell
+    keeps 48% of the cell's tissue; the largest all-tissue box keeps 20%. Of 300 fresh crops inside, none is
+    blank; on average 0.5% of a crop is background, and 3 have more than 10%. Checked in neuroglancer.
+
+em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1:
+  x: [223, 673]
+  y: [63, 542]
+  z: [159, 670]
+  since: 2026-10-23
+  how: >
+    A single cell with zero outside it. The box holding the most tissue with at most 5% of it outside the cell
+    keeps 56% of the cell's tissue; the largest all-tissue box keeps 27%. Of 300 fresh crops inside, none is
+    blank; on average 0.3% of a crop is background, and 1 have more than 10%. Checked in neuroglancer.
+
+em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2:
+  x: [283, 862]
+  y: [159, 478]
+  z: [127, 705]
+  since: 2026-10-23
+  how: >
+    A single cell with zero outside it. The box holding the most tissue with at most 5% of it outside the cell
+    keeps 43% of the cell's tissue; the largest all-tissue box keeps 21%. Of 300 fresh crops inside, none is
+    blank; on average 0.9% of a crop is background, and 8 have more than 10%. Checked in neuroglancer.
+
+em-mouse-MitoVerse-muller21-pancreas/crop-007_lowglucose_cell3:
+  x: [288, 676]
+  y: [223, 605]
+  z: [128, 800]
+  since: 2026-10-23
+  how: >
+    A single cell with zero outside it. The box holding the most tissue with at most 5% of it outside the cell
+    keeps 44% of the cell's tissue; the largest all-tissue box keeps 21%. Of 300 fresh crops inside, none is
+    blank; on average 0.5% of a crop is background, and 2 have more than 10%. Checked in neuroglancer.
+
+em-celegans-funceworm-jrc-20250908/crop-001:
+  x: [1055, 7547]
+  y: [1435, 4148]
+  z: [1275, 3827]
+  since: 2026-10-23
+  how: >
+    The worm, by brightness: its resin is clean and bright, and its dark granules are stored as 0, so a no-zero
+    rule puts the box in the resin. The box holding the most tissue with at most 5% background keeps 26% of the
+    worm's tissue; the largest all-tissue box keeps 11%. Of 300 fresh crops inside, none is blank; on average
+    1.7% of a crop is background, and 13 have more than 10%. Checked in neuroglancer.
