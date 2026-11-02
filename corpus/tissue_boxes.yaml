@@ -39,6 +39,7 @@
 # Evidence for the entries below (scripts, checks):
 #   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/probes/blank_crops/  (final_boxes.yaml; the boxes
 #   with a background cap: tolerant_boxes.json, big4_boxes.json)
+#   /nrs/scicompsoft/orhane/probes/lmd_census/census_20261101/axolotl_boxes/  (the 4 axolotl nucleus crops, 2026-11-01)
 
 exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
   x: [19200, 53376]
@@ -161,3 +162,44 @@ em-celegans-funceworm-jrc-20250908/crop-001:
     rule puts the box in the resin. The box holding the most tissue with at most 5% background keeps 26% of the
     worm's tissue; the largest all-tissue box keeps 11%. Of 300 fresh crops inside, none is blank; on average
     1.7% of a crop is background, and 13 have more than 10%. Checked in neuroglancer.
+
+em-salamander-jrc-axolotl-heart/crop-002_nucleus005:
+  x: [224, 4260]
+  y: [720, 4889]
+  z: [0, 10244]
+  since: 2026-11-01
+  how: >
+    New in census-20261101: cut from the same FIB-SEM volume as crop-001, but reaching past the imaged region, so
+    3.4% of it is zero (at s4), all in slanted margins at the border. The largest all-tissue box (1 um cells at
+    s4, then voxel by voxel) keeps 84% of the tissue. Of 300 fresh crops inside, none is blank and none touches
+    the margin; from the whole crop, 2 of 300 are blank and 8 are more than 10% zero. Checked in neuroglancer.
+
+em-salamander-jrc-axolotl-heart/crop-003_nucleus006:
+  x: [0, 3120]
+  y: [0, 4560]
+  z: [0, 5085]
+  since: 2026-11-01
+  how: >
+    As for crop-002_nucleus005: 6.7% zero, all at the border. The largest all-tissue box keeps 90% of the tissue.
+    Of 300 fresh crops inside, none is blank and none touches the margin; from the whole crop, 10 of 300 are
+    blank and 21 are more than 10% zero. Checked in neuroglancer.
+
+em-salamander-jrc-axolotl-liver/crop-002_nucleus003:
+  x: [0, 3092]
+  y: [240, 4724]
+  z: [0, 9860]
+  since: 2026-11-01
+  how: >
+    As for the heart nucleus crops: 2.8% zero, all at the border. The largest all-tissue box keeps 98% of the
+    tissue. Of 300 fresh crops inside, none is blank and none touches the margin; from the whole crop, none of
+    300 is blank and 6 are more than 10% zero. Checked in neuroglancer.
+
+em-salamander-jrc-axolotl-liver/crop-003_nucleus004:
+  x: [0, 2304]
+  y: [0, 3436]
+  z: [0, 4492]
+  since: 2026-11-01
+  how: >
+    As for the heart nucleus crops: 2.2% zero, all at the border. The largest all-tissue box keeps 96% of the
+    tissue. Of 300 fresh crops inside, none is blank and none touches the margin; from the whole crop, none of
+    300 is blank and 5 are more than 10% zero. Checked in neuroglancer.

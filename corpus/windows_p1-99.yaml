@@ -1172,9 +1172,21 @@ em-salamander-jrc-amphiuma-liver/crop-001:
 em-salamander-jrc-axolotl-heart/crop-001:
   normalize_max: 177
   normalize_min: 57
+em-salamander-jrc-axolotl-heart/crop-002_nucleus005:
+  normalize_max: 168
+  normalize_min: 28
+em-salamander-jrc-axolotl-heart/crop-003_nucleus006:
+  normalize_max: 181
+  normalize_min: 70
 em-salamander-jrc-axolotl-liver/crop-001:
   normalize_max: 186
   normalize_min: 45
+em-salamander-jrc-axolotl-liver/crop-002_nucleus003:
+  normalize_max: 181
+  normalize_min: 57
+em-salamander-jrc-axolotl-liver/crop-003_nucleus004:
+  normalize_max: 175
+  normalize_min: 40
 em-zebrafinch-FFN-j0126-areaX/crop-001_z255-383_y1407-1663_x1535-1791:
   normalize_max: 232
   normalize_min: 39

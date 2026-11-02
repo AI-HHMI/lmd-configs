@@ -87,7 +87,7 @@ def test_derive_fills_each_registry_and_only_compares_the_rest(tmp_path, monkeyp
                 "b/1": {(0.1, 99.9): (5, 90), (1.0, 99.0): (8, 80)}}
     reads = []
 
-    def fake_measure(vol, n_blocks, seed, pairs):
+    def fake_measure(vol, n_blocks, seed, pairs, box=None):
         reads.append(vol["name"])
         return {p: measured[vol["name"]][p] for p in pairs}, "uint8", False
 
@@ -109,7 +109,7 @@ def test_derive_fills_each_registry_and_only_compares_the_rest(tmp_path, monkeyp
     default.write_text("# the default's header\n\na/1:\n  normalize_max: 200\n  normalize_min: 10\n"
                        "b/1:\n  normalize_max: 91\n  normalize_min: 5\n")
     derived, disagree = lw.derive(["a/1", "b/1"], Census(), pairs=[(0.1, 99.9), (1, 99)],
-                                  registries={(0.1, 99.9): default, (1.0, 99.0): other})
+                                  registries={(0.1, 99.9): default, (1.0, 99.0): other}, boxes={})
     assert sorted(reads) == ["a/1", "b/1"]
     assert derived[(0.1, 99.9)] == {}
     assert yaml.safe_load(default.read_text())["b/1"] == {"normalize_min": 5, "normalize_max": 91}
@@ -118,3 +118,48 @@ def test_derive_fills_each_registry_and_only_compares_the_rest(tmp_path, monkeyp
     assert yaml.safe_load(other.read_text()) == {"a/1": {"normalize_min": 20, "normalize_max": 180},
                                                  "b/1": {"normalize_min": 8, "normalize_max": 80}}
     assert other.read_text().startswith("# Per-volume intensity windows at p1-99")
+
+
+def test_blocks_stay_inside_a_tissue_box():
+    """With a tissue box (named axes, here on a zyx store) every block lies inside it, cut at a face
+    the box is narrower than a block at; without one the lattice is the whole array, as before."""
+    from types import SimpleNamespace
+    store, meta = SimpleNamespace(shape=(1000, 900, 800)), SimpleNamespace(axis_names=["z", "y", "x"])
+    box = {"x": (100, 700), "y": (250, 300), "z": (0, 1000)}
+    blocks = lw.block_slices(store, meta, 150, 7, box=box)
+    assert blocks
+    for z, y, x in blocks:
+        for s, axis in ((z, "z"), (y, "y"), (x, "x")):
+            assert box[axis][0] <= s.start < s.stop <= box[axis][1]
+        assert (y.start, y.stop) == (250, 300)
+    whole = lw.block_slices(store, meta, 150, 7)
+    assert all(s.start % lw.BLOCK == 0 for b in whole for s in b)
+    assert any(b[2].start < 100 for b in whole) and any(b[1].start > 300 for b in whole)
+
+
+def test_derive_measures_a_boxed_store_inside_its_box(tmp_path, monkeypatch):
+    """`derive` hands each store its own tissue box, and none to a store without one."""
+    seen = {}
+
+    def fake_measure(vol, n_blocks, seed, pairs, box=None):
+        seen[vol["name"]] = box
+        return {p: (1, 2) for p in pairs}, "uint8", False
+
+    class Store:
+        def __init__(self, name):
+            self.name = name
+
+        def stub(self):
+            return {"name": self.name}
+
+    class Census:
+        name = "census-test"
+
+        def by_name(self):
+            return {n: Store(n) for n in ("boxed/1", "plain/1")}
+
+    monkeypatch.setattr(lw, "measure", fake_measure)
+    box = {"x": (0, 10), "y": (0, 20), "z": (5, 30)}
+    lw.derive(["boxed/1", "plain/1"], Census(), registries={(0.1, 99.9): tmp_path / "windows.yaml"},
+              boxes={"boxed/1": box})
+    assert seen == {"boxed/1": box, "plain/1": None}

@@ -27,7 +27,8 @@ stdout for the user to shell-redirect into the registry, which is one stray `>` 
 truncating 43 measured windows that cost hours of I/O each.
 
 Method: exact integer bincount over `--blocks` seeded, chunk-aligned 128^3 level-0 blocks, then
-normalize_min = p_lo, normalize_max = p_hi (p0.1 and p99.9 for the default pair). Re-measured on
+normalize_min = p_lo, normalize_max = p_hi (p0.1 and p99.9 for the default pair). The blocks of a
+store with a tissue box (corpus/tissue_boxes.yaml) are drawn inside the box, since 2026-11-01. Re-measured on
 2026-10-23, every committed window reproduces exactly except the first 24 (2026-08-13), which an
 earlier script took from 98-252 blocks per volume; their widths differ by up to 13%.
 
@@ -63,7 +64,7 @@ import numpy as np
 import tensorstore as ts
 import yaml
 
-from .corpus import DEFAULT_WINDOW, window_label, windows_registry
+from .corpus import DEFAULT_WINDOW, load_tissue_boxes, window_label, windows_registry
 
 REPO = Path(__file__).resolve().parents[1]
 BLOCK = 128
@@ -86,21 +87,31 @@ def level0_store(vol: dict):
     return store, meta
 
 
-def block_slices(store, meta, n_blocks: int, seed: int) -> list[tuple]:
+def block_slices(store, meta, n_blocks: int, seed: int, box: dict | None = None) -> list[tuple]:
     """A seeded lattice of chunk-aligned 128^3 level-0 blocks, as index tuples over every axis.
 
     Spatial axes only are tiled; a channel axis (if any) is read in full. Shared by the integer
-    and float paths so that the two sample exactly the same voxels for the same seed.
+    and float paths so that the two sample exactly the same voxels for the same seed. With `box`
+    (a tissue box, {"x": (lo, hi), ...} in level-0 voxels) only lattice blocks inside it are drawn,
+    cut at its faces on an axis where it is narrower than a block; without one the lattice covers
+    the whole array, exactly as before boxes existed.
     """
     from miao.axes import spatial_indices
 
     sp = spatial_indices("".join(meta.axis_names))
     shape = [store.shape[i] for i in sp]
+    bounds = [(0, s) for s in shape] if box is None else [box[meta.axis_names[i]] for i in sp]
 
     rng = np.random.RandomState(seed)
-    starts = [
-        np.arange(0, max(1, s - BLOCK + 1), BLOCK) for s in shape
-    ]
+    if box is None:
+        starts = [
+            np.arange(0, max(1, s - BLOCK + 1), BLOCK) for s in shape
+        ]
+    else:
+        starts = []
+        for lo, hi in bounds:
+            inside = np.arange(-(-lo // BLOCK) * BLOCK, hi - BLOCK + 1, BLOCK)
+            starts.append(inside if inside.size else np.array([lo]))
     grid = np.array(np.meshgrid(*starts, indexing="ij")).reshape(len(shape), -1).T
     if len(grid) > n_blocks:
         grid = grid[rng.choice(len(grid), n_blocks, replace=False)]
@@ -112,7 +123,7 @@ def block_slices(store, meta, n_blocks: int, seed: int) -> list[tuple]:
         for i in range(len(store.shape)):
             if i in sp:
                 lo = int(origin[j])
-                sl.append(slice(lo, min(lo + BLOCK, store.shape[i])))
+                sl.append(slice(lo, min(lo + BLOCK, store.shape[i], bounds[j][1])))
                 j += 1
             else:
                 sl.append(slice(None))
@@ -120,8 +131,9 @@ def block_slices(store, meta, n_blocks: int, seed: int) -> list[tuple]:
     return out
 
 
-def histogram(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, int, str]:
-    """Exact integer bincount over a seeded lattice of level-0 blocks."""
+def histogram(vol: dict, n_blocks: int, seed: int, box: dict | None = None
+              ) -> tuple[np.ndarray, int, str]:
+    """Exact integer bincount over a seeded lattice of level-0 blocks (inside `box`, if given)."""
     store, meta = level0_store(vol)
     dtype = str(meta.scales[0].dtype)
     if not np.issubdtype(np.dtype(dtype), np.integer):
@@ -131,13 +143,14 @@ def histogram(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, int, str
     offset = -info.min  # shift so int16 indexes from 0
     counts = np.zeros(info.max - info.min + 1, dtype=np.int64)
 
-    for sl in block_slices(store, meta, n_blocks, seed):
+    for sl in block_slices(store, meta, n_blocks, seed, box):
         blk = np.asarray(store[sl].read().result()).ravel()
         counts += np.bincount(blk.astype(np.int64) + offset, minlength=counts.size)
     return counts, offset, dtype
 
 
-def float_samples(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, str]:
+def float_samples(vol: dict, n_blocks: int, seed: int, box: dict | None = None
+                  ) -> tuple[np.ndarray, str]:
     """Every finite value of the same seeded lattice of level-0 blocks, for a float volume.
 
     150 blocks of 128^3 float32 is 1.26 GB in memory, which is what it costs to make the
@@ -149,7 +162,7 @@ def float_samples(vol: dict, n_blocks: int, seed: int) -> tuple[np.ndarray, str]
     if np.issubdtype(np.dtype(dtype), np.integer):
         raise SystemExit(f"{vol['name']}: dtype {dtype} is integer; use histogram")
     parts = [np.asarray(store[sl].read().result()).ravel()
-             for sl in block_slices(store, meta, n_blocks, seed)]
+             for sl in block_slices(store, meta, n_blocks, seed, box)]
     vals = np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
     return vals[np.isfinite(vals)], dtype
 
@@ -226,17 +239,18 @@ def float_window(vals: np.ndarray, lo_pct: float = DEFAULT_LO_PCT,
     return lo, hi
 
 
-def measure(vol: dict, n_blocks: int, seed: int, pairs=(DEFAULT_WINDOW,)
+def measure(vol: dict, n_blocks: int, seed: int, pairs=(DEFAULT_WINDOW,), box: dict | None = None
             ) -> tuple[dict, str, bool]:
     """({pair: (normalize_min, normalize_max)}, dtype, fill-spike stripped) for one volume, by
-    dtype: one read of its blocks, cut at every percentile pair asked for."""
+    dtype: one read of its blocks (inside its tissue box, if given), cut at every percentile pair
+    asked for."""
     _, meta = level0_store(vol)
     dtype = str(meta.scales[0].dtype)
     if np.issubdtype(np.dtype(dtype), np.integer):
-        counts, offset, dtype = histogram(vol, n_blocks, seed)
+        counts, offset, dtype = histogram(vol, n_blocks, seed, box)
         stripped = strip_fill_spike(counts, offset)
         return {p: window(counts, offset, *p) for p in pairs}, dtype, stripped
-    vals, dtype = float_samples(vol, n_blocks, seed)
+    vals, dtype = float_samples(vol, n_blocks, seed, box)
     vals, stripped = strip_zero_spike(vals)
     if vals.size == 0:
         raise SystemExit(f"{vol['name']}: no finite non-fill values in the sampled blocks")
@@ -254,9 +268,15 @@ def _new_header(pct: tuple[float, float]) -> str:
 
 
 def derive(names, census, *, blocks: int = 150, seed: int = 20260813, workers: int = 1,
-           pairs=(DEFAULT_WINDOW,), registries: dict | None = None) -> tuple[dict, dict]:
+           pairs=(DEFAULT_WINDOW,), registries: dict | None = None, boxes: dict | None = None
+           ) -> tuple[dict, dict]:
     """Derive each named volume's window at every percentile pair, merging each pair into its own
     registry (`lmd.corpus.windows_registry`; `registries` replaces that mapping, for tests).
+
+    A store with a tissue box (corpus/tissue_boxes.yaml; `boxes` replaces it, for tests) is measured
+    inside its box, since 2026-11-01: every config samples it there, so what lies outside -- zero
+    margins, resin -- must not set its window. The 12 boxed stores whose windows predate this keep
+    whole-store windows; re-measuring one now reports a disagreement, as for any changed method.
 
     One read of a volume serves every pair. A volume already in a pair's registry is never
     re-entered there: a window is an expensive measurement (an exact integer histogram over
@@ -277,6 +297,7 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813, workers: i
         headers[p] = ("\n".join(ln for ln in text.splitlines() if ln.startswith("#"))
                       or _new_header(p))
     by_name = census.by_name()
+    boxes = load_tissue_boxes() if boxes is None else boxes
 
     todo = [n for n in names if any(n not in known[p] for p in pairs)]
     derived: dict = {p: {} for p in pairs}
@@ -307,11 +328,12 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813, workers: i
             print(f"  skip  {name}: not in census {census.name}", file=sys.stderr)
             return
         try:
-            wins, dtype, stripped = measure(store.stub(), blocks, seed, pairs)
+            wins, dtype, stripped = measure(store.stub(), blocks, seed, pairs, box=boxes.get(name))
         except (SystemExit, Exception) as e:  # noqa: BLE001
             print(f"  skip  {name}: {e}", file=sys.stderr)
             return
         note = "  (fill-value spike at 0 excluded)" if stripped else ""
+        note += "  (inside its tissue box)" if name in boxes else ""
         with lock:
             for p, (lo, hi) in wins.items():
                 entry = {"normalize_min": lo, "normalize_max": hi}

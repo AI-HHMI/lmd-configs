@@ -1,0 +1,17 @@
+kind: unlabeled
+title: lmd-v0.0.1 pretraining — lmd_ssl_v3 default — all data, single scale (8 nm) — p1-99 windows
+corpus: census-20261101
+
+ladder_nm: [8]
+patch: 256
+window: [1, 99]
+size_weighting_exponent: 0.4
+min_voxels: 1e8
+max_upsample: 8
+
+notes: >
+  lmd_ssl_v3's default unlabeled config: all EM and ExM data at 8 nm in 256^3 patches. It is the
+  archived census-20261023 baseline (archived/recipes/unlabeled/singlescale/baseline/) moved to
+  census-20261101, with p1-99 windows. max_upsample 8 admits native voxels up to 64 nm on every axis
+  at the 8 nm rung: it keeps all the 30-56 nm serial-section and ExM data and drops the four
+  giant-voxel stores (176-357 nm) plus one 8x8x50 nm volume whose ladder override put it at 10.3x.
