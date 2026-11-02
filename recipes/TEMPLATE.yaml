@@ -237,7 +237,9 @@
 #                      box can be dense and well formed while miao still returns one instance
 #                      per patch, because it resamples labels through float32 and 64-bit
 #                      segment ids collapse. The dtype stays int64 and looks fine.
-#     patch_probes:    OPTIONAL, default 4. Patches drawn per volume to measure the above.
+#     patch_probes:    OPTIONAL, default 16. Patches drawn per volume to measure the above, the
+#                      median taken. Seeded by the volume entry, so every build draws the same ones
+#                      (4 unseeded draws until 2026-11-01 let label-poor volumes fail at random).
 #     min_region_gvox: OPTIONAL, default 0 (no constraint). Smallest annotated region worth
 #                      scoring, in level-0 image voxels. A gate, not a selection rule: entries
 #                      are still named by hand, this only rejects one too small to be

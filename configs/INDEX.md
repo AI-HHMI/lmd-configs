@@ -6,4 +6,9 @@ One row per committed config. The filename already spells the settings (`<ladder
 
 | config | kind | ladder nm | patch | swe | floor | cap | selection / crop | census | volumes | recipe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `configs/lmd_ssl_v3/labeled/8nm_p256_crop512_win1-99_census20261101.yaml` | labeled | 8 | 256 |  |  |  | crop 512 | census-20261101 | 20 | `recipes/lmd_ssl_v3/labeled/8nm_p256_crop512_win1-99.yaml` |
+| `configs/lmd_ssl_v3/labeled/8nm_p256_win1-99_census20261101.yaml` | labeled | 8 | 256 |  |  |  | whole regions | census-20261101 | 20 | `recipes/lmd_ssl_v3/labeled/8nm_p256_win1-99.yaml` |
 | `configs/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99_census20261101.yaml` | unlabeled | 8 | 256 | 0.4 | 1e8 | 8 | whole census | census-20261101 | 247 | `recipes/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99.yaml` |
+| `configs/lmd_ssl_v3/unlabeled/8nm_p512_swe0.4_min1e8_up8_win1-99_census20261101.yaml` | unlabeled | 8 | 512 | 0.4 | 1e8 | 8 | whole census | census-20261101 | 247 | `recipes/lmd_ssl_v3/unlabeled/8nm_p512_swe0.4_min1e8_up8_win1-99.yaml` |
+| `configs/lmd_ssl_v3/unlabeled/sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99_census20261101.yaml` | unlabeled | 8 | 256 | 0.4 | 1e8 | 8 | modality em | census-20261101 | 178 | `recipes/lmd_ssl_v3/unlabeled/sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99.yaml` |
+| `configs/lmd_ssl_v3/unlabeled/sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99_census20261101.yaml` | unlabeled | 8 | 256 | 0.4 | 1e8 | 8 | modality exm | census-20261101 | 69 | `recipes/lmd_ssl_v3/unlabeled/sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99.yaml` |

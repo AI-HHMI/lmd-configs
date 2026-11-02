@@ -1,0 +1,72 @@
+"""lmd.probe.probe on a fake miao dataset: no store is opened.
+
+Until 2026-11-01 the probe drew its patches unseeded and turned any exception into a skip, so a
+labeled build could drop a volume at random (a label-poor volume failing the delivered-id gate by
+luck) and say nothing about why.
+"""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from lmd import probe as lp
+
+VOL = {"name": "v/1", "path": "/x/v/1.zarr", "label_key": "labels/l", "bounding_box": [[0, 10]] * 3}
+
+
+class FakeDataset:
+    """Draws like miao: each patch's label count comes from numpy's global RNG."""
+
+    raise_on_draw: Exception | None = None
+
+    def __init__(self, cfg):
+        self._volumes = [SimpleNamespace(image_dtype="uint8", min_center=np.zeros(3),
+                                         max_center=np.full(3, 10.0))]
+
+    def __getitem__(self, i):
+        if self.raise_on_draw is not None:
+            raise self.raise_on_draw
+        return {"label": np.arange(np.random.randint(1, 60))}
+
+
+@pytest.fixture
+def fake_miao(monkeypatch):
+    monkeypatch.setattr("miao.config.MiaoConfig", lambda **kw: kw)
+    monkeypatch.setattr("miao.dataset.VolumeDataset", FakeDataset)
+    FakeDataset.raise_on_draw = None
+    return FakeDataset
+
+
+def test_draws_are_seeded_by_the_volume_and_leave_numpy_alone(fake_miao):
+    before = np.random.get_state()[1].copy()
+    a = lp.probe(VOL, {}, patch_probes=16)
+    b = lp.probe(VOL, {}, patch_probes=16)
+    assert a.ok and a.delivered == b.delivered
+    assert np.array_equal(np.random.get_state()[1], before)
+    assert lp.probe_seed(VOL) != lp.probe_seed(dict(VOL, name="v/2"))
+
+
+def test_an_error_while_drawing_stops_the_build(fake_miao):
+    fake_miao.raise_on_draw = OSError("read failed")
+    with pytest.raises(RuntimeError, match="probe of 'v/1': drawing patch 1 of 16 failed: OSError"):
+        lp.probe(VOL, {}, patch_probes=16)
+
+
+def test_only_a_value_error_at_construction_reads_as_does_not_fit(monkeypatch):
+    monkeypatch.setattr("miao.config.MiaoConfig", lambda **kw: kw)
+
+    def refuse(cfg):
+        raise ValueError("Valid center range collapsed")
+
+    monkeypatch.setattr("miao.dataset.VolumeDataset", refuse)
+    res = lp.probe(VOL, {})
+    assert not res.ok and "collapsed" in res.error
+
+    def broken(cfg):
+        raise OSError("store unreachable")
+
+    monkeypatch.setattr("miao.dataset.VolumeDataset", broken)
+    with pytest.raises(OSError):
+        lp.probe(VOL, {})

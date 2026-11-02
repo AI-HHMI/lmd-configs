@@ -111,6 +111,19 @@ class ProbeResult:
     error: str = ""
 
 
+def probe_seed(vol: dict) -> int:
+    """The seed a probe draws its patches with: a stable function of the volume entry.
+
+    So the delivered-id gate, and the delivered figure a header reports, come out the same in
+    every build, like everything else a build decides. Until 2026-11-01 the draws were unseeded,
+    and a volume with a share of label-poor patches failed the gate at random: the median of 4
+    draws fell under 5 in ~1% of builds for cns_mito_crop182 in the lmd_ssl_v3 crop512 set and
+    ~3% for one cns-mito crop in neuron_instance/all, which dropped a volume from two builds.
+    """
+    key = repr(tuple(vol.get(k) for k in ("name", "path", "label_key", "bounding_box", "resolutions")))
+    return int.from_bytes(hashlib.sha256(key.encode()).digest()[:4], "little")
+
+
 def probe(vol: dict, globals_: dict, *, patch_probes: int = 0) -> ProbeResult:
     """Construct one volume alone and, optionally, draw real patches from it.
 
@@ -123,6 +136,12 @@ def probe(vol: dict, globals_: dict, *, patch_probes: int = 0) -> ProbeResult:
     fine, but ids above float32's exact-integer range (2**24) collapse onto each other.
     MICrONS minnie65 returns ONE instance per patch where the store holds 50-120. Checking the
     dtype cannot catch that; only counting delivered instances can.
+
+    The patches are drawn under `probe_seed(vol)`, with numpy's global state restored after. Only
+    a ValueError -- how miao refuses a window that does not fit, and how pydantic refuses a config
+    -- reads as "does not fit". Anything else, at construction or while drawing, stops the build:
+    a read error or a bug must not pass for a gate decision (until 2026-11-01 every exception did,
+    and the volume vanished from the config without a word).
     """
     from miao.config import MiaoConfig
     from miao.dataset import VolumeDataset
@@ -130,7 +149,7 @@ def probe(vol: dict, globals_: dict, *, patch_probes: int = 0) -> ProbeResult:
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             ds = VolumeDataset(MiaoConfig(volumes=[vol], **globals_))
-    except Exception as e:  # noqa: BLE001 -- any failure means "does not fit"
+    except ValueError as e:
         return ProbeResult(ok=False, error=f"{type(e).__name__}: {e}")
 
     vi = ds._volumes[0]
@@ -144,10 +163,16 @@ def probe(vol: dict, globals_: dict, *, patch_probes: int = 0) -> ProbeResult:
         return ProbeResult(ok=True, dtype=dtype, span=span)
 
     counts = []
+    state = np.random.get_state()
+    np.random.seed(probe_seed(vol))          # miao draws its patch centres from numpy's global RNG
     try:
         for i in range(patch_probes):
-            with contextlib.redirect_stdout(io.StringIO()):
-                sample = ds[i]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    sample = ds[i]
+            except Exception as e:
+                raise RuntimeError(f"probe of {vol.get('name')!r}: drawing patch {i + 1} of "
+                                   f"{patch_probes} failed: {type(e).__name__}: {e}") from e
             lab = sample.get("label")
             if lab is None:
                 return ProbeResult(ok=False, dtype=dtype, span=span,
@@ -155,9 +180,8 @@ def probe(vol: dict, globals_: dict, *, patch_probes: int = 0) -> ProbeResult:
             arr = lab.numpy() if hasattr(lab, "numpy") else np.asarray(lab)
             uniq = np.unique(arr)
             counts.append(int(len(uniq) - (1 if 0 in uniq else 0)))
-    except Exception as e:  # noqa: BLE001
-        return ProbeResult(ok=False, dtype=dtype, span=span,
-                           error=f"sampling failed: {type(e).__name__}: {e}")
+    finally:
+        np.random.set_state(state)
 
     return ProbeResult(ok=True, dtype=dtype, span=span, delivered=int(np.median(counts)))
 

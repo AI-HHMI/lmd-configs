@@ -180,7 +180,7 @@ class Gates:
     min_gt_density: float
     budget_gvox: float
     min_distinct_labels: int | None = None   # distinct non-zero label values per patch
-    patch_probes: int = 4        # patches drawn per volume for the delivered-id gate
+    patch_probes: int = 16       # patches per volume for the delivered-id gate (4 until 2026-11-01)
     min_region_gvox: float = 0.0  # smallest annotated region worth scoring
     # Size filter per axis: a volume whose box cannot hold one patch at the recipe's own ladder is
     # dropped, rather than moved onto a finer ladder (upsampled) as it is by default. Judged by
