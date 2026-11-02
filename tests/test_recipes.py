@@ -335,30 +335,34 @@ def test_discover_refuses_a_misnamed_recipe(tmp_path):
     assert discover([right])[0].derived_name == "8nm_p256_swe0.4_min1e8_up8"
 
 
-def test_recipe_directory_agrees_with_kind(tmp_path):
-    d = tmp_path / "recipes" / "labeled"
-    d.mkdir(parents=True)
-    f = d / "8nm_p256_swe0.4_nofloor_upany.yaml"
+def test_recipe_directory_is_experiment_then_kind(tmp_path, monkeypatch):
+    """Recipes live under recipes/<experiment>/<kind>/ (since 2026-11-01): discover() refuses one whose
+    second directory is not its kind, and its config mirrors that directory under configs/."""
+    import lmd.recipe as lr
+
+    root = tmp_path / "recipes"
+    monkeypatch.setattr(lr, "RECIPE_ROOT", str(root))    # absolute, so tmp_path's tree is recipes/
+    name = "8nm_p256_swe0.4_nofloor_upany.yaml"
+    for where in ("exp/labeled", "unlabeled/singlescale", "exp"):
+        f = root / where / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(UNLABELED)
+        with pytest.raises(RecipeError, match="recipes/<experiment>/<kind>"):
+            discover([f])
+    f = root / "exp" / "unlabeled" / name
+    f.parent.mkdir(parents=True)
     f.write_text(UNLABELED)
-    # outside the repo tree the directory is not checked (rel_dir falls back to the kind) ...
-    assert discover([f])[0].kind == "unlabeled"
-    # ... inside it, the top-level directory must be the kind and the second the scale class:
-    # exercised on the real tree, where discover() has already enforced both
+    r = discover([f])[0]
+    assert r.rel_dir.parts == ("exp", "unlabeled")
+    assert r.out_path.parent == lr.REPO / lr.OUTPUT_ROOT / "exp" / "unlabeled"
+    # outside the tree the directory is not checked, and the output goes to the scratch lane
+    outside = tmp_path / "elsewhere" / name
+    outside.parent.mkdir()
+    outside.write_text(UNLABELED)
+    assert discover([outside])[0].rel_dir.parts == ("scratch", "unlabeled")
+    # the real tree, which discover() has already held to the rule
     for r in RECIPES:
-        assert r.rel_dir.parts[0] == r.kind, f"{r.path} is filed under the wrong kind"
-        assert r.rel_dir.parts[1] == r.scale_class, f"{r.path} is filed under the wrong scale class"
-        assert r.scale_class == ("singlescale" if len(r.ladder_nm) == 1 else "multiscale")
-
-
-def test_single_and_multi_scale_never_share_a_directory():
-    """A single-scale and a multi-scale model have incompatible input contracts, so their recipes
-    and configs are kept apart at the second directory level, for both kinds."""
-    dirs = {}
-    for r in RECIPES:
-        dirs.setdefault(r.path.parent, set()).add(r.scale_class)
-    mixed = {str(d): sorted(v) for d, v in dirs.items() if len(v) > 1}
-    assert not mixed, f"directories holding both scale classes: {mixed}"
-    assert {r.scale_class for r in RECIPES} <= {"singlescale", "multiscale"}
+        assert r.rel_dir.parts[1] == r.kind, f"{r.path} is filed under the wrong kind"
 
 
 # --- labeled recipes: labels:, box:, size_weighting_exponent ------------------------------------

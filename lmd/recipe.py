@@ -25,9 +25,9 @@ Two rules give the recipe its whole value, and both are load-bearing:
    filename disagrees with its contents, printing the name it must have. A name that is computed
    cannot lie, which is the objection there was to informative names. The config is the recipe's
    name plus the census tag, in a `configs/` tree that mirrors `recipes/` directory for directory;
-   the directories are FAMILIES -- `unlabeled/singlescale/baseline/`,
-   `labeled/singlescale/instance_seg/v1/`, one per purpose, sweep or experiment -- and the family
-   is the human-chosen part of the path.
+   the top directory is the experiment the configs are made for and the next one their kind --
+   `lmd_ssl_v3/unlabeled/`, `lmd_ssl_v3/labeled/` -- and the experiment is the human-chosen part
+   of the path.
 
 Validation is deliberately noisy. An unknown key, a missing one, or a ladder that is not an
 octave series fails here -- before any store is opened -- naming the file, the field and the
@@ -55,17 +55,16 @@ REPO = Path(__file__).resolve().parents[1]
 KINDS = ("unlabeled", "labeled")
 
 # Generated configs live under one root, mirroring recipes/ at any depth:
-# recipes/labeled/singlescale/instance_seg/v1/x.yaml -> configs/labeled/singlescale/instance_seg/v1/x_<corpus>.yaml. One
+# recipes/lmd_ssl_v3/labeled/x.yaml -> configs/lmd_ssl_v3/labeled/x_<corpus>.yaml. One
 # directory holding every build artifact makes "this is generated" structural rather than
 # something a reader has to know, and keeps the repo root to directories that each do one job.
 OUTPUT_ROOT = "configs"
 RECIPE_ROOT = "recipes"
-# The top-level directory under recipes/ says the kind (and must agree with `kind:`), except
-# the gitignored scratch lane, which may hold either. The second says the scale class -- a
-# single-scale and a multi-scale model have incompatible input contracts and are never trained
-# or scored by the same loader, so their recipes and configs never share a directory.
-TOP_DIRS = ("unlabeled", "labeled", "scratch")
-SCALE_DIRS = ("singlescale", "multiscale")
+# Since 2026-11-01 the top-level directory under recipes/ is the experiment the configs are made
+# for, and the second says the kind (and must agree with `kind:`), so everything one experiment
+# uses sits in one place. The gitignored scratch lane, recipes/scratch/, may hold either kind at
+# any depth. The layout before (recipes/<kind>/<scale class>/<family>/) is kept under archived/.
+SCRATCH_DIR = "scratch"
 # Files whose name starts with "_" are not recipes. Reserved for family-level shared settings
 # (`_defaults.yaml`) and sweep definitions, which will be expanded into recipes when the first
 # sweep is needed; skipping them now means adding them later breaks nothing.
@@ -83,7 +82,7 @@ COMMON_OPTIONAL = {
     # is meant to be, and it appears in the name as `glob-<tag>`. Anywhere else a tag is refused:
     # a selection by modality / species / source tokens is named `sel-<tokens>` from the tokens
     # themselves, so the name cannot disagree with the selection, and a labeled set is identified
-    # by its family directory (task and version). Lowercase letters, digits and hyphens;
+    # by the experiment directory it lives in. Lowercase letters, digits and hyphens;
     # underscores are the separator between the parts of a derived name.
     "tag": "",
     "output_axes": "lcxyz",
@@ -323,32 +322,31 @@ class Recipe:
 
     @property
     def scale_class(self) -> str:
-        """`singlescale` for a one-rung ladder, `multiscale` otherwise: the second directory level."""
+        """`singlescale` for a one-rung ladder, `multiscale` otherwise."""
         return "singlescale" if len(self.ladder_nm) == 1 else "multiscale"
 
     @property
     def rel_dir(self) -> Path:
-        """The recipe's directory relative to recipes/: `unlabeled/singlescale/baseline`,
-        `labeled/multiscale/instance_seg/v1`, `scratch`. Mirrored under configs/."""
+        """The recipe's directory relative to recipes/: `lmd_ssl_v3/unlabeled`,
+        `lmd_ssl_v3/labeled`, `scratch`. Mirrored under configs/."""
         try:
             return self.path.resolve().parent.relative_to((REPO / RECIPE_ROOT).resolve())
         except ValueError:
             # A recipe outside the repo's recipes/ tree (tests, ad-hoc paths): file its output
-            # by kind and scale class, so it still lands under configs/<kind>/<scale>/.
-            return Path(self.kind) / self.scale_class
+            # under the gitignored scratch lane, configs/scratch/<kind>/.
+            return Path(SCRATCH_DIR) / self.kind
 
     @property
     def family(self) -> str:
-        """The directories between the scale class and the file: the human-chosen grouping."""
+        """The directories below the kind, if any: an optional grouping inside an experiment."""
         parts = self.rel_dir.parts
         return "/".join(parts[2:]) if len(parts) > 2 else ""
 
     @property
     def name(self) -> str:
-        """Scale class, family and filename stem, e.g. `singlescale/baseline/8nm_p256_swe0.4_min1e8_up8`,
-        `multiscale/instance_seg/v1/8-16-32nm_p256_crop512`. Unique across the repo (paths are)."""
-        parts = self.rel_dir.parts[1:]
-        return "/".join([*parts, self.path.stem])
+        """The recipe's path under recipes/ without `.yaml`, e.g.
+        `lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99`. Unique across the repo (paths are)."""
+        return "/".join([*self.rel_dir.parts, self.path.stem])
 
     @property
     def derived_name(self) -> str:
@@ -367,8 +365,8 @@ class Recipe:
         disagree with it; `glob-<tag>` is the only human-written part, required when a recipe
         selects by include / exclude patterns, which nothing could name automatically.
 
-        The family directory carries the rest of the meaning (which experiment, which task and
-        version) -- for a labeled recipe that includes which volumes it lists or which label
+        The directory carries the rest of the meaning (which experiment the config is made for)
+        -- for a labeled recipe that includes which volumes it lists or which label
         patterns it selects by, which are too long for a name -- and the census tag is appended
         to the config filename by `out_path`.
         """
@@ -813,8 +811,8 @@ def load(path: Path | str) -> Recipe:
                     f"`glob-<tag>` part of the filename; underscores separate the parts), "
                     f"got {tag!r}")
     if tag and kind == "labeled":
-        _fail(path, "tag is not a labeled-recipe key. A labeled set is identified by its family "
-                    "directory (task and version, e.g. recipes/labeled/singlescale/instance_seg/v1/); "
+        _fail(path, "tag is not a labeled-recipe key. A labeled set is identified by the "
+                    "experiment directory it lives in (e.g. recipes/lmd_ssl_v3/labeled/); "
                     "a different set is a new version, not a differently named file.")
 
     kw: dict = dict(
@@ -845,7 +843,7 @@ def load(path: Path | str) -> Recipe:
             _fail(path, f"tag {tag!r} is not allowed here: a tag only names a glob selection. "
                         "A selection by modality/species/source is named sel-<tokens> from the "
                         "tokens themselves, and a recipe without select: has no free-text name "
-                        "part -- the family directory is where a human names things.")
+                        "part -- the experiment directory is where a human names things.")
         kw.update(size_weighting_exponent=swe, min_voxels=int(mv), select=select,
                   max_upsample=_check_max_upsample(path, raw.get("max_upsample")))
     else:
@@ -876,7 +874,7 @@ def load(path: Path | str) -> Recipe:
 def discover(paths: list[Path] | None = None, *, include_scratch: bool = False) -> list[Recipe]:
     """Every committed recipe, or just the ones named -- each held to its derived filename.
 
-    Recipes live at any depth under recipes/<kind>/<scale class>/<family...>/. `recipes/TEMPLATE.yaml` is not a
+    Recipes live at any depth under recipes/<experiment>/<kind>/. `recipes/TEMPLATE.yaml` is not a
     recipe and sits at the top level, so only files at least one directory down are considered.
     Files starting with "_" are reserved (family defaults, sweeps) and skipped. `recipes/scratch/`
     is gitignored and skipped unless asked for explicitly by path; its recipes are held to the
@@ -888,23 +886,16 @@ def discover(paths: list[Path] | None = None, *, include_scratch: bool = False) 
         found = sorted(p for p in (REPO / RECIPE_ROOT).glob("*/**/*.yaml")
                        if not p.name.startswith(NON_RECIPE_PREFIX))
         if not include_scratch:
-            found = [p for p in found if p.relative_to(REPO / RECIPE_ROOT).parts[0] != "scratch"]
+            found = [p for p in found if p.relative_to(REPO / RECIPE_ROOT).parts[0] != SCRATCH_DIR]
     recipes = [load(p) for p in found]
     for r in recipes:
-        top = r.rel_dir.parts[0] if r.rel_dir.parts else ""
-        if top not in TOP_DIRS:
-            raise RecipeError(f"{r.path}: recipes live under recipes/<kind>/..., where <kind> is "
-                              f"one of {list(TOP_DIRS)}; this one is under {top!r}")
-        if top != "scratch" and top != r.kind:
-            raise RecipeError(f"{r.path}: is under recipes/{top}/ but declares kind: {r.kind}")
-        if top != "scratch":
-            scale = r.rel_dir.parts[1] if len(r.rel_dir.parts) > 1 else ""
-            if scale != r.scale_class:
-                raise RecipeError(
-                    f"{r.path}: a recipe lives under recipes/<kind>/<scale class>/..., and its "
-                    f"ladder {r.ladder_nm} makes it {r.scale_class!r}; this one is under "
-                    f"{scale!r}. Move it (git mv) to recipes/{r.kind}/{r.scale_class}/"
-                    f"{'/'.join(r.rel_dir.parts[2:])}".rstrip("/") + "/")
+        parts = r.rel_dir.parts
+        if parts[:1] != (SCRATCH_DIR,) and (len(parts) < 2 or parts[1] != r.kind):
+            raise RecipeError(
+                f"{r.path}: recipes live under recipes/<experiment>/<kind>/..., where <kind> is "
+                f"`unlabeled` or `labeled` and agrees with the recipe's `kind:`; this one declares "
+                f"kind: {r.kind} and is under recipes/{'/'.join(parts)}/. Move it (git mv) to "
+                f"recipes/{parts[0] if parts else '<experiment>'}/{r.kind}/")
         problem = r.name_problem()
         if problem:
             raise RecipeError(problem)

@@ -3,10 +3,10 @@
 # GENERATED FILE — do not edit by hand. Every setting that decides what is in here
 # lives in the recipe below; there are no command-line options that change content.
 #
-#   rebuild   python build.py recipes/unlabeled/singlescale/lmd_ssl_v3/8nm_p256_swe0.4_min1e8_up8_win1-99.yaml
+#   rebuild   python build.py recipes/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/unlabeled/singlescale/lmd_ssl_v3/8nm_p256_swe0.4_min1e8_up8_win1-99.yaml  sha256:23a2b57285e1827e
+#   recipe    recipes/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99.yaml  sha256:23a2b57285e1827e
 #   corpus    corpus/census-20261101.csv  sha256:5875701230c19bb4  (1085 stores)
 #   input     corpus/windows_p1-99.yaml  sha256:8abd85217ee7db4e
 #   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7

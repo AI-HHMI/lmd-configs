@@ -2,7 +2,7 @@
 """Build every config from its recipe.
 
     python build.py                       # every committed recipe
-    python build.py recipes/unlabeled/singlescale/baseline/8nm_p256_swe0.4_min1e8_up8.yaml
+    python build.py recipes/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99.yaml
     python build.py --check               # regenerate, diff, write nothing, non-zero on drift
 
 There are deliberately NO options that change what ends up in a config -- not the patch, not
