@@ -11,8 +11,12 @@
 #   input     corpus/windows_p1-99.yaml  sha256:8abd85217ee7db4e
 #   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
 #   input     corpus/tissue_boxes.yaml  sha256:9173e6843d9f3baa
-#   builder   lmd/build_unlabeled.py  sha256:ee5de817899eff7b
-#   miao      0.4.2+fork.1
+#   builder   lmd/build_unlabeled.py  sha256:d9b7ca57bb970b1e
+#   miao      0.4.2+fork.2
+#
+# NOTE: 1094 stores are under data/ now; this census pinned 1085. The config is
+# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
+# (python measure.py --census) and bump `corpus:` in the recipe.
 #
 # 178 volumes: 5 with a per-volume `resolutions` override, 178 with an intensity window, 11 held to a tissue box.
 # 907 of 1085 censused stores were dropped.

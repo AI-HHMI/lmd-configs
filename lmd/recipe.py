@@ -75,7 +75,12 @@ DEFAULT_MARGIN = 1.25
 # miao globals that do not change which volumes are selected or what ladder they get; they are
 # here so that a recipe is a complete description of its output, and absent from the output
 # filename because they change nothing about the distribution a model sees.
-COMMON_REQUIRED = ("kind", "title", "corpus", "ladder_nm", "patch")
+COMMON_REQUIRED = ("kind", "title", "corpus", "patch")
+# Every recipe sets exactly one of these. `ladder_nm` fixes the voxel sizes every patch is read
+# at; `resolution_range_nm: [lo, hi]` draws one isotropic voxel size per patch, log-uniform in
+# [lo, hi] (miao's `resolution_sampling`), and each volume's range is clipped to what it can
+# supply -- see `lmd.probe.fit_range` and `lmd.build_unlabeled.fine_end`.
+RESOLUTION_KEYS = ("ladder_nm", "resolution_range_nm")
 COMMON_OPTIONAL = {
     # The one human-written part of a name, and only where nothing could be derived: a selection
     # by include / exclude globs must be named by a tag, because nothing says what "*-liconn-*"
@@ -123,7 +128,8 @@ UNLABELED_OPTIONAL: dict = {
     # A number applies the same cap on x, y and z; a three-list [x, y, z] sets each. None (the
     # default) is no cap, which is what every recipe meant before this key existed. Judged
     # against the ladder a volume actually receives, so a small volume whose ladder was shifted
-    # finer is judged on the finer rung. See `lmd.build_unlabeled.too_coarse`.
+    # finer is judged on the finer rung. See `lmd.build_unlabeled.too_coarse`. With a resolution
+    # range it raises each volume's fine end instead (`lmd.build_unlabeled.fine_end`).
     "max_upsample": None,
 }
 
@@ -144,8 +150,12 @@ LABELED_REQUIRED = ("gates",)
 # and needed 1.70 TB resident for a single 7 G voxel volume. Cropping keeps every modality in the
 # set, which is what a fast eval has to preserve if its rankings are to mean anything, and gives
 # up absolute comparability, which it does not need.
+#
+# `max_upsample` is the unlabeled resolution cap, and here only with `resolution_range_nm`, where
+# it raises the fine end of a volume's range. A labeled ladder does not apply it.
 LABELED_OPTIONAL: dict = {"volumes": [], "labels": [], "box": "nonzero", "rejected": [],
-                          "crop_regions_to": None, "size_weighting_exponent": None}
+                          "crop_regions_to": None, "size_weighting_exponent": None,
+                          "max_upsample": None}
 BOX_MODES = ("nonzero", "label_array")
 
 # Label groups a `labels:` pattern may select. Ground truth follows `<provenance>-<class>-<name>`;
@@ -288,7 +298,7 @@ class Recipe:
     kind: str
     title: str
     corpus: str
-    ladder_nm: list[float]
+    ladder_nm: list[float]            # [] when the recipe samples from resolution_range_nm
     patch: int
     output_axes: str
     samples_per_epoch: int
@@ -308,6 +318,7 @@ class Recipe:
     rejected: list[dict] = field(default_factory=list)
     tag: str = ""
     window: tuple[float, float] = DEFAULT_WINDOW   # percentiles mapped to 0 and 1
+    resolution_range_nm: tuple[float, float] | None = None   # (lo, hi); None == a fixed ladder
 
     # -- derived ------------------------------------------------------------
 
@@ -316,13 +327,20 @@ class Recipe:
         return bool(self.min_voxels)
 
     @property
+    def samples_resolution(self) -> bool:
+        """True when every patch is read at a voxel size drawn from `resolution_range_nm`."""
+        return self.resolution_range_nm is not None
+
+    @property
     def windows_path(self) -> Path:
         """The registry this recipe's windows come from (see `lmd.corpus.windows_registry`)."""
         return windows_registry(self.window)
 
     @property
     def scale_class(self) -> str:
-        """`singlescale` for a one-rung ladder, `multiscale` otherwise."""
+        """`singlescale` for a one-rung ladder, `multiscale` for more, `sampled` for a range."""
+        if self.samples_resolution:
+            return "sampled"
         return "singlescale" if len(self.ladder_nm) == 1 else "multiscale"
 
     @property
@@ -359,8 +377,10 @@ class Recipe:
 
             unlabeled    [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
                          _<up8|up4x4x8|upany>[_provisional][_margin<m>][_win<lo>-<hi>]
-            labeled      <ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox][_win<lo>-<hi>]
+            labeled      <ladder>nm_p<patch>[_swe<exp>][_up<cap>][_crop<edge>][_arraybox]
+                         [_win<lo>-<hi>]
 
+        `<ladder>nm` is `8nm` or `8-16-32nm` for a ladder and `4to16nm` for a resolution range.
         `sel-<tokens>` is derived from a modality / species / source selection and so cannot
         disagree with it; `glob-<tag>` is the only human-written part, required when a recipe
         selects by include / exclude patterns, which nothing could name automatically.
@@ -377,17 +397,16 @@ class Recipe:
                 parts.append("sel-" + "-".join(toks))          # derived: cannot disagree
             if self.select.include or self.select.exclude:
                 parts.append(f"glob-{self.tag}")               # human-named: the tag is required
-        parts.append("-".join(f"{r:g}" for r in self.ladder_nm) + "nm")
+        if self.samples_resolution:
+            lo, hi = self.resolution_range_nm
+            parts.append(f"{lo:g}to{hi:g}nm")
+        else:
+            parts.append("-".join(f"{r:g}" for r in self.ladder_nm) + "nm")
         parts.append(f"p{self.patch}")
         if self.kind == "unlabeled":
             parts.append(f"swe{self.size_weighting_exponent:g}")
             parts.append(f"min{_short_number(self.min_voxels)}" if self.min_voxels else "nofloor")
-            if self.max_upsample is None:
-                parts.append("upany")
-            elif len(set(self.max_upsample)) == 1:
-                parts.append(f"up{self.max_upsample[0]:g}")
-            else:
-                parts.append("up" + "x".join(f"{c:g}" for c in self.max_upsample))
+            parts.append("up" + _cap_label(self.max_upsample) if self.max_upsample else "upany")
             if self.on_missing_window == "drop":
                 parts.append("provisional")
             if abs(self.search_margin - DEFAULT_MARGIN) > 1e-9:
@@ -395,6 +414,8 @@ class Recipe:
         else:
             if self.size_weighting_exponent is not None:
                 parts.append(f"swe{self.size_weighting_exponent:g}")
+            if self.max_upsample:
+                parts.append("up" + _cap_label(self.max_upsample))
             if self.crop_regions_to:
                 edge = self.crop_regions_to
                 parts.append("crop" + (str(edge[0]) if len(set(edge)) == 1
@@ -449,7 +470,10 @@ class Recipe:
         g: dict = {}
         if self.size_weighting_exponent is not None:     # always, for an unlabeled recipe
             g["size_weighting_exponent"] = self.size_weighting_exponent
-        g["resolutions"] = self.resolutions()
+        if self.samples_resolution:
+            g["resolution_sampling"] = sampling_spec(*self.resolution_range_nm)
+        else:
+            g["resolutions"] = self.resolutions()
         g["patch_size"] = [self.patch] * 3
         g["output_axes"] = self.output_axes
         g["samples_per_epoch"] = self.samples_per_epoch
@@ -535,6 +559,18 @@ def _short_number(v: float) -> str:
     return f"{v:.3g}".replace("e+0", "e").replace("e+", "e").replace("e-0", "e-")
 
 
+def _cap_label(cap: tuple[float, float, float]) -> str:
+    """(8, 8, 8) -> "8", (4, 4, 8) -> "4x4x8": a max_upsample as it appears in a name."""
+    return f"{cap[0]:g}" if len(set(cap)) == 1 else "x".join(f"{c:g}" for c in cap)
+
+
+def sampling_spec(lo: float, hi: float) -> dict:
+    """miao's `resolution_sampling` for one isotropic voxel size per patch, log-uniform in
+    [lo, hi] nm: the global of a range recipe, and the override of a volume whose range is
+    clipped."""
+    return {"strategy": "log_uniform", "ranges": [[[float(lo)], [float(hi)]]], "n_scales": 1}
+
+
 # --- validation ------------------------------------------------------------
 
 
@@ -575,6 +611,18 @@ def _check_ladder(path: Path, ladder) -> list[float]:
     return vals
 
 
+def _check_range(path: Path, raw) -> tuple[float, float]:
+    """Two voxel sizes in nm, [lo, hi], 0 < lo < hi."""
+    ok = (isinstance(raw, list) and len(raw) == 2
+          and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in raw)
+          and 0 < raw[0] < raw[1])
+    if not ok:
+        _fail(path, f"resolution_range_nm must be two voxel sizes in nm, [lo, hi] with "
+                    f"0 < lo < hi, e.g. [4, 16]; got {raw!r}. For one fixed voxel size use "
+                    "ladder_nm: [8] instead.")
+    return float(raw[0]), float(raw[1])
+
+
 def _check_gates(path: Path, raw) -> Gates:
     if not isinstance(raw, dict):
         _fail(path, f"gates must be a mapping, got {type(raw).__name__}")
@@ -597,7 +645,7 @@ def _check_gates(path: Path, raw) -> Gates:
         if mi < 1:
             _fail(path, f"gates.min_distinct_labels must be >= 1 if set, got {mi!r}. "
                         "Omit it entirely for a semantic-segmentation set.")
-    probes = int(raw.get("patch_probes", 4))
+    probes = int(raw.get("patch_probes", Gates.patch_probes))
     if probes < 1:
         _fail(path, f"gates.patch_probes must be >= 1, got {probes!r}")
     floor = float(raw.get("min_region_gvox", 0.0))
@@ -702,8 +750,9 @@ def _check_max_upsample(path: Path, raw) -> tuple[float, float, float] | None:
     if not ok:
         _fail(path, f"max_upsample must be a positive number (the same cap on every axis) or "
                     f"three positive numbers [x, y, z], got {raw!r}. It is the largest factor "
-                    "by which a volume's native voxel may exceed the finest rung on that axis: "
-                    "8 admits 64 nm voxels under an 8 nm rung. Omit it for no cap.")
+                    "by which a volume's native voxel may exceed the finest rung (or the fine "
+                    "end of a resolution range) on that axis: 8 admits 64 nm voxels under an "
+                    "8 nm rung. Omit it for no cap.")
     return tuple(float(v) for v in vals)
 
 
@@ -780,10 +829,19 @@ def load(path: Path | str) -> Recipe:
 
     per_kind_req = UNLABELED_REQUIRED if kind == "unlabeled" else LABELED_REQUIRED
     per_kind_opt = UNLABELED_OPTIONAL if kind == "unlabeled" else LABELED_OPTIONAL
-    allowed = set(COMMON_REQUIRED) | set(COMMON_OPTIONAL) | set(per_kind_req) | set(per_kind_opt)
+    allowed = (set(COMMON_REQUIRED) | set(RESOLUTION_KEYS) | set(COMMON_OPTIONAL)
+               | set(per_kind_req) | set(per_kind_opt))
     _check_keys(path, raw, allowed, COMMON_REQUIRED + per_kind_req)
 
-    ladder = _check_ladder(path, raw["ladder_nm"])
+    given = [k for k in RESOLUTION_KEYS if k in raw]
+    if len(given) != 1:
+        _fail(path, f"set exactly one of {list(RESOLUTION_KEYS)}, got {given or 'neither'}: "
+                    "ladder_nm fixes the voxel sizes every patch is read at, resolution_range_nm "
+                    "draws one per patch")
+    if "ladder_nm" in raw:
+        ladder, res_range = _check_ladder(path, raw["ladder_nm"]), None
+    else:
+        ladder, res_range = [], _check_range(path, raw["resolution_range_nm"])
 
     patch = raw["patch"]
     if not isinstance(patch, int) or patch <= 0:
@@ -817,7 +875,7 @@ def load(path: Path | str) -> Recipe:
 
     kw: dict = dict(
         path=path, kind=kind, title=str(raw["title"]), corpus=corpus, tag=tag,
-        ladder_nm=ladder, patch=patch,
+        ladder_nm=ladder, resolution_range_nm=res_range, patch=patch,
         output_axes=str(raw.get("output_axes", COMMON_OPTIONAL["output_axes"])),
         samples_per_epoch=int(raw.get("samples_per_epoch", COMMON_OPTIONAL["samples_per_epoch"])),
         cache_bytes=(int(raw["cache_bytes"]) if raw.get("cache_bytes") is not None else None),
@@ -863,9 +921,24 @@ def load(path: Path | str) -> Recipe:
                         "volume to its label's measured non-zero extent; \"label_array\" to the "
                         "whole label array, for labels whose zeros are annotated background.")
         swe = raw.get("size_weighting_exponent")
-        kw.update(gates=_check_gates(path, raw["gates"]), volumes=volumes, labels=labels, box=box,
+        gates = _check_gates(path, raw["gates"])
+        cap = _check_max_upsample(path, raw.get("max_upsample"))
+        # What a range replaces in a labeled build. Each would need its own meaning for a range,
+        # and none is asked for yet, so the combination is refused rather than half-applied.
+        if res_range is None and cap is not None:
+            _fail(path, "max_upsample in a labeled recipe needs resolution_range_nm, where it "
+                        "raises the fine end of each volume's range; a labeled ladder does not "
+                        "apply it")
+        if res_range is not None and gates.fit_patch:
+            _fail(path, "gates.fit_patch drops a volume whose box cannot hold a patch at the "
+                        "recipe's ladder; with resolution_range_nm a volume's range is clipped "
+                        "to its box instead, so the two do not combine")
+        if res_range is not None and crop is not None:
+            _fail(path, "crop_regions_to is not implemented for resolution_range_nm: its crop "
+                        "floor is sized from a fixed coarsest rung")
+        kw.update(gates=gates, volumes=volumes, labels=labels, box=box,
                   rejected=_check_rejected(path, raw.get("rejected", [])),
-                  crop_regions_to=crop,
+                  crop_regions_to=crop, max_upsample=cap,
                   size_weighting_exponent=None if swe is None else _check_swe(path, swe))
 
     return Recipe(**kw)

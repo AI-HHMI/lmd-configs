@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from lmd.corpus import DEFAULT_WINDOW, WINDOWS, load_census, load_quarantine, window_label
-from lmd.recipe import RecipeError, Selection, discover, load, select_by_labels
+from lmd.recipe import Gates, RecipeError, Selection, discover, load, select_by_labels
 
 RECIPES = discover()
 
@@ -476,6 +476,13 @@ def test_a_listed_name_that_clashes_with_a_selected_store_is_a_problem(tmp_path)
                        "label: manual_gt-cell-final}\n"
                      + "labels: ['*-cell-seg']\n"))
     assert "em-fish/crop-001" in select_by_labels(r, CENSUS).problems[0]
+
+
+def test_patch_probes_defaults_to_the_gates_default(tmp_path):
+    """A recipe that omits patch_probes gets Gates' default. The loader once kept its own default
+    of 4 after Gates moved to 16, so every v3 labeled config was gated on 4 patches."""
+    r = load(_recipe(tmp_path, LABELED + "labels: ['*-cell-*']\n"))
+    assert r.gates.patch_probes == Gates.patch_probes == 16
 
 
 def test_fit_patch_is_a_strict_boolean_gate(tmp_path):

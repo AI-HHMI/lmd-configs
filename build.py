@@ -123,8 +123,10 @@ def main(argv=None) -> int:
                 extra += f", {stats['too_coarse']} too coarse"
             if stats.get("boxed"):
                 extra += f", {stats['boxed']} held to a tissue box"
+            fitted = (f"{stats.get('clipped', 0)} clipped ranges" if r.samples_resolution
+                      else f"{stats.get('overridden', 0)} ladder overrides")
             print(f"wrote {out.relative_to(REPO)}   ({stats['kept']} volumes, "
-                  f"{stats.get('overridden', 0)} ladder overrides{extra})", flush=True)
+                  f"{fitted}{extra})", flush=True)
 
     for p in orphans(all_recipes):
         print(f"ORPHAN   {p.relative_to(REPO)}   no recipe produces this file")

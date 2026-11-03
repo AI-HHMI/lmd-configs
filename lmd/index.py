@@ -14,12 +14,12 @@ from pathlib import Path
 
 import yaml
 
-from .recipe import OUTPUT_ROOT, _short_number
+from .recipe import OUTPUT_ROOT, _cap_label, _short_number
 
 REPO = Path(__file__).resolve().parents[1]
 INDEX = REPO / OUTPUT_ROOT / "INDEX.md"
 
-COLUMNS = ("config", "kind", "ladder nm", "patch", "swe", "floor", "cap", "selection / crop",
+COLUMNS = ("config", "kind", "resolution nm", "patch", "swe", "floor", "cap", "selection / crop",
            "census", "volumes", "recipe")
 
 
@@ -56,17 +56,18 @@ def row(r) -> dict:
         n = str(len(yaml.safe_load(out.read_text()).get("volumes", [])))
     unlabeled = r.kind == "unlabeled"
     cap = ""
-    if unlabeled:
-        if r.max_upsample is None:
-            cap = "none"
-        elif len(set(r.max_upsample)) == 1:
-            cap = f"{r.max_upsample[0]:g}"
-        else:
-            cap = "x".join(f"{c:g}" for c in r.max_upsample)
+    if r.max_upsample is not None:
+        cap = _cap_label(r.max_upsample)
+    elif unlabeled:
+        cap = "none"
+    if r.samples_resolution:
+        res = "{:g}-{:g} sampled".format(*r.resolution_range_nm)
+    else:
+        res = "/".join(f"{x:g}" for x in r.ladder_nm)
     return {
         "config": _rel(out),
         "kind": r.kind,
-        "ladder nm": "/".join(f"{x:g}" for x in r.ladder_nm),
+        "resolution nm": res,
         "patch": str(r.patch),
         "swe": f"{r.size_weighting_exponent:g}" if r.size_weighting_exponent is not None else "",
         "floor": (_short_number(r.min_voxels) if r.min_voxels else "none") if unlabeled else "",
@@ -87,7 +88,9 @@ def render(recipes) -> str:
         "",
         "One row per committed config. The filename already spells the settings "
         "(`<ladder>nm_p<patch>_swe<exp>_min<floor>_up<cap>` for unlabeled, "
-        "`<ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox]` for labeled, plus the census tag); the directory is the "
+        "`<ladder>nm_p<patch>[_swe<exp>][_up<cap>][_crop<edge>][_arraybox]` for labeled, where "
+        "`<ladder>` is `8` or `8-16-32`, or `4to16` for a range sampled per patch, plus the "
+        "census tag); the directory is the "
         "family. `python describe.py <config>` reports what one contains; the header of each "
         "config records what it was built from and why every rejected volume was rejected.",
         "",

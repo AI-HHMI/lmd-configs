@@ -70,3 +70,46 @@ def test_only_a_value_error_at_construction_reads_as_does_not_fit(monkeypatch):
     monkeypatch.setattr("miao.dataset.VolumeDataset", broken)
     with pytest.raises(OSError):
         lp.probe(VOL, {})
+
+
+# --- fit_range: the coarse end of a volume's resolution range ---------------------------------
+
+
+def _fits_up_to(monkeypatch, limit_nm):
+    """A probe that constructs whenever the voxel size is at most `limit_nm`; records each try."""
+    tried = []
+
+    def fake_probe(vol, globals_, *, patch_probes=0):
+        r = vol["resolutions"][0][0]
+        tried.append(r)
+        return lp.ProbeResult(ok=r <= limit_nm, error="" if r <= limit_nm else f"no fit at {r}")
+
+    monkeypatch.setattr(lp, "probe", fake_probe)
+    return tried
+
+
+def test_fit_range_backs_off_from_the_coarse_end(monkeypatch):
+    tried = _fits_up_to(monkeypatch, 10.0)
+    coarse, res = lp.fit_range(VOL, {}, 4.0, 16.0)
+    assert res.ok and coarse == 8.192
+    assert tried == [16.0, 12.8, 10.24, 8.192]
+
+
+def test_fit_range_starts_at_a_finer_seed(monkeypatch):
+    tried = _fits_up_to(monkeypatch, 10.0)
+    assert lp.fit_range(VOL, {}, 4.0, 16.0, seed=7.0)[0] == 7.0
+    assert tried == [7.0]
+
+
+def test_fit_range_always_tries_the_fine_end(monkeypatch):
+    """The 1.25x steps go 5.24 -> 4.19 and would jump over a box that fits at exactly 5 nm."""
+    tried = _fits_up_to(monkeypatch, 5.0)
+    assert lp.fit_range(VOL, {}, 5.0, 16.0)[0] == 5.0
+    assert tried[-2:] == [5.24288, 5.0]
+
+
+def test_fit_range_gives_up_below_the_fine_end(monkeypatch):
+    tried = _fits_up_to(monkeypatch, 3.0)
+    coarse, res = lp.fit_range(VOL, {}, 4.0, 16.0)
+    assert coarse is None and not res.ok
+    assert min(tried) == 4.0 and tried.count(4.0) == 1

@@ -64,13 +64,23 @@
 #                Bumping this is how you adopt newly ingested volumes; it produces a NEW
 #                output file rather than overwriting the old one.
 #
-#   ladder_nm:   REQUIRED. The scale ladder in nm, as an octave series, finest first.
+#   ladder_nm:   REQUIRED, unless resolution_range_nm is given (set exactly one). The scale
+#                ladder in nm, as an octave series, finest first.
 #                  [8]           single scale     — SimMIM / DINOv3
 #                  [8, 16, 32]   three rungs      — MAE / MUViT
 #                Each rung must be exactly twice the previous; the per-volume search only ever
 #                produces octave ladders, so a non-octave request would be silently rewritten.
 #                A model's ladder is part of its input contract: a multi-scale model cannot be
 #                run by a single-scale loader, and an eval must match the pretraining variant.
+#
+#   resolution_range_nm: instead of ladder_nm. [lo, hi], 0 < lo < hi: every patch is read at
+#                one isotropic voxel size drawn log-uniformly from the range (miao's
+#                `resolution_sampling`), a random-resized-crop for volumes. The name says
+#                `4to16nm`. A volume that cannot supply the whole range has it clipped and
+#                written per volume: the fine end rises to native voxel / max_upsample, the
+#                coarse end falls to the coarsest voxel size at which the volume (a labeled
+#                one: its box) holds the patch. A volume left with no range is dropped by name.
+#                For training: a labeled config built this way cannot be scored reproducibly.
 #
 #   patch:       REQUIRED. Cubic output patch, in voxels. The single most consequential setting
 #                for which volumes survive: the coarsest rung needs patch x rung nm of extent on
@@ -152,7 +162,10 @@
 #                             8x8x50 nm volume whose override put it at 10x; 4 would also drop
 #                             the 33-50 nm serial-section data (FANC, BANC, H01, CREMI,
 #                             MICrONS-class), 13.5% of an epoch. Dropped volumes are named in
-#                             the header as "too coarse".
+#                             the header as "too coarse". With resolution_range_nm the cap
+#                             raises each volume's fine end instead, and a volume is "too
+#                             coarse" only if it breaks the cap even at the coarse end. A
+#                             labeled recipe may set it only with resolution_range_nm.
 #
 #   select:                   OPTIONAL. Draw from PART of the census instead of all of it. A
 #                             mapping with one or more of these keys; every key given must be

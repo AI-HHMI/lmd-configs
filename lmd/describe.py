@@ -251,6 +251,14 @@ class Vol:
     read_voxels: float = 0.0           # stored voxels read per delivered sample, all rungs
     levels_used: list[int] = field(default_factory=list)
     exists: bool = True
+    # (lo, hi) nm when each patch draws its voxel size from a range; `ladder` is then [lo],
+    # the finest draw, on which miao measures size and upsampling is worst
+    sampled: tuple[float, float] | None = None
+
+    @property
+    def coarsest(self) -> list[float]:
+        """The largest voxel size a patch is read at: the window that has to fit."""
+        return [self.sampled[1]] * 3 if self.sampled else self.ladder[-1]
 
     @property
     def region_voxels(self) -> float:
@@ -288,10 +296,23 @@ def n_levels_of(v: "Vol") -> int:
 
 
 def select_level(v: "Vol", target: list[float]) -> int:
-    """miao's rule: the coarsest level still <= target on every axis, else the finest."""
-    ok = [l for l in range(n_levels_of(v))
-          if all(a <= b + 1e-9 for a, b in zip(level_voxel(v, l), target))]
-    return max(ok, key=lambda l: math.prod(level_voxel(v, l))) if ok else 0
+    """miao's rule (fork.2 on): the coarsest level no coarser than the target on any axis, where
+    an axis already coarser at the finest level is held to that level instead of the target."""
+    levels = range(n_levels_of(v))
+    finest = level_voxel(v, min(levels, key=lambda l: math.prod(level_voxel(v, l))))
+    bound = [max(t, f) for t, f in zip(target, finest)]
+    ok = [l for l in levels if all(a <= b + 1e-9 for a, b in zip(level_voxel(v, l), bound))]
+    return max(ok, key=lambda l: math.prod(level_voxel(v, l)))
+
+
+def read_window(v: "Vol", target: list[float]) -> float:
+    """Stored voxels one patch at `target` nm reads, on the level miao picks for it."""
+    lv = level_voxel(v, select_level(v, target))
+    return float(np.prod([math.ceil(p * t / s) for p, t, s in zip(v.patch_xyz, target, lv)]))
+
+
+# Quantiles averaged for the expected read of a patch whose voxel size is drawn from a range.
+SAMPLED_QUANTILES = 16
 
 
 def derive(v: Vol) -> None:
@@ -322,6 +343,12 @@ def derive(v: Vol) -> None:
         rels.append([s / v0 for s, v0 in zip(lv, v.voxel_xyz)])
         shapes.append([math.floor(s / rel) for s, rel in zip(v.shape_xyz, rels[-1])])
     v.read_voxels = float(sum(np.prod(w) for w in windows))
+    if v.sampled:
+        # The expected read over the log-uniform draw, not the finest draw's alone: across a 4x
+        # range one patch reads anything from a 128^3 to a 256^3 block of one level.
+        a, b = (math.log(x) for x in v.sampled)
+        qs = [math.exp(a + (k + 0.5) / SAMPLED_QUANTILES * (b - a)) for k in range(SAMPLED_QUANTILES)]
+        v.read_voxels = float(np.mean([read_window(v, [q] * 3) for q in qs]))
 
     # Valid centre range in the level-0 frame, following miao's _center_bounds: every rung's
     # read extent has to stay inside the volume, and inside the bounding box when one is set.
@@ -348,15 +375,28 @@ def derive(v: Vol) -> None:
     v.size = max(reach, 0.0)
 
 
+def sampled_range(spec: dict) -> tuple[float, float]:
+    """(lo, hi) nm of a `resolution_sampling` -- one isotropic range drawn once per patch, the
+    only form lmd emits (see `lmd.recipe.sampling_spec`)."""
+    rng = spec["ranges"]
+    if len(rng) != 1 or len(rng[0][0]) != 1 or spec.get("n_scales", 1) != 1:
+        raise SystemExit(f"describe reads a resolution_sampling with one isotropic range and one "
+                         f"scale, got {spec}")
+    return float(rng[0][0][0]), float(rng[0][1][0])
+
+
 def build(cfg: dict, check_paths: bool) -> list[Vol]:
     g_res = cfg.get("resolutions") or [[8.0, 8.0, 8.0]]
+    g_samp = cfg.get("resolution_sampling")
     g_patch = cfg["patch_size"]
     out_sp = spatial_order(cfg.get("output_axes", "lcxyz"))
     vols = []
     for vc in cfg["volumes"]:
         parent, crop = store_key(vc["path"])
         mod, sp, src = taxonomy(parent)
-        res = vc.get("resolutions") or g_res
+        samp = vc.get("resolution_sampling") or (g_samp if "resolutions" not in vc else None)
+        sampled = sampled_range(samp) if samp else None
+        res = [[sampled[0]] * 3] if sampled else (vc.get("resolutions") or g_res)
         patch = vc.get("patch_size") or g_patch
         v = Vol(
             name=vc["name"],
@@ -367,7 +407,8 @@ def build(cfg: dict, check_paths: bool) -> list[Vol]:
             species=sp,
             source=src,
             ladder=[to_xyz(r, out_sp) for r in res],
-            ladder_overridden="resolutions" in vc,
+            ladder_overridden="resolutions" in vc or "resolution_sampling" in vc,
+            sampled=sampled,
             patch_xyz=to_xyz(patch, out_sp),
             window=(vc["normalize_min"], vc["normalize_max"]) if "normalize_min" in vc else None,
             label_key=vc.get("label_key"),
@@ -582,17 +623,29 @@ def breakdown(vols: list[Vol], key, title: str, top: int | None = None) -> list[
     return out
 
 
+def n_scales(cfg: dict) -> int:
+    """Scales stacked per sample: one per rung, or the one voxel size a sampled patch draws."""
+    return len(cfg["resolutions"]) if cfg.get("resolutions") else 1
+
+
 def sec_config(path: Path, cfg: dict, vols: list[Vol], exact: bool) -> list[str]:
     res = cfg.get("resolutions") or []
     kind = "labeled (a label per volume)" if any(v.label_key for v in vols) else "unlabeled (images only)"
-    ladder = " / ".join("×".join(f"{x:g}" for x in r) for r in res) if res else "sampled per patch"
+    if cfg.get("resolution_sampling"):
+        lo, hi = sampled_range(cfg["resolution_sampling"])
+        n_clip = sum(1 for v in vols if v.sampled and v.sampled != (lo, hi))
+        variant = "sampled (one voxel size drawn per patch)"
+        ladder = f"log-uniform in [{lo:g}, {hi:g}]; {n_clip} volume(s) read a clipped range"
+    else:
+        variant = "single-scale" if len(res) == 1 else f"multi-scale ({len(res)} rungs)"
+        ladder = " / ".join("×".join(f"{x:g}" for x in r) for r in res)
     o = [
         "=" * W,
         f"{path.name}",
         "=" * W,
         f"  sha256                   {sha16(path)}  ({path})",
         f"  kind                     {kind}",
-        f"  variant                  {'single-scale' if len(res) == 1 else f'multi-scale ({len(res)} rungs)'}",
+        f"  variant                  {variant}",
         f"  ladder (nm)              {ladder}",
         f"  patch_size               {cfg['patch_size']}",   
         f"  output_axes              {cfg.get('output_axes')}",
@@ -602,9 +655,9 @@ def sec_config(path: Path, cfg: dict, vols: list[Vol], exact: bool) -> list[str]
     ]
     if "cache_bytes" in cfg:
         o.append(f"  cache_bytes              {h_bytes(cfg['cache_bytes'])}")
-    per_sample = len(res) * float(np.prod(cfg["patch_size"])) * 4
+    per_sample = n_scales(cfg) * float(np.prod(cfg["patch_size"])) * 4
     o.append(
-        f"  sample tensor            ({len(res)}, 1, {', '.join(str(p) for p in cfg['patch_size'])}) float32"
+        f"  sample tensor            ({n_scales(cfg)}, 1, {', '.join(str(p) for p in cfg['patch_size'])}) float32"
         f" = {h_bytes(per_sample)} per sample"
         + (", plus an int64 label of the same shape" if kind.startswith("instance") else "")
     )
@@ -717,9 +770,13 @@ def sec_resolution(vols: list[Vol], cfg: dict) -> list[str]:
     if len(c) > 12:
         o.append(f"    ({len(c) - 12} more distinct voxel sizes)")
     o.append("")
-    finest = (cfg.get("resolutions") or [[8, 8, 8]])[0]
-    o.append(f"  resampling to the finest rung ({'×'.join(f'{x:g}' for x in finest)} nm),"
-             " classified by the most-upsampled axis")
+    if cfg.get("resolution_sampling"):
+        o.append("  resampling to each volume's fine end (its finest draw), classified by the "
+                 "most-upsampled axis")
+    else:
+        finest = (cfg.get("resolutions") or [[8, 8, 8]])[0]
+        o.append(f"  resampling to the finest rung ({'×'.join(f'{x:g}' for x in finest)} nm),"
+                 " classified by the most-upsampled axis")
     up = [v for v in known if v.scale_factor < 0.999]
     down = [v for v in known if v.scale_factor > 1.001]
     same = len(known) - len(up) - len(down)
@@ -732,6 +789,46 @@ def sec_resolution(vols: list[Vol], cfg: dict) -> list[str]:
         for v in sorted(up, key=lambda v: v.scale_factor)[:5]:
             o.append(f"      {short(v.name, 46):<46} {1 / v.scale_factor:>6.1f}× up   native"
                      f" {vox_key(v)} nm")
+    o.append("")
+    return o
+
+
+def band_share(rng: tuple[float, float], a: float, b: float, closed: bool = False) -> float:
+    """Fraction of a log-uniform draw over `rng` that lands in [a, b) -- [a, b] when `closed`."""
+    lo, hi = rng
+    if hi <= lo:                                   # a degenerate range is one voxel size
+        return 1.0 if a <= lo < b or (closed and lo == b) else 0.0
+    return max(0.0, math.log(min(hi, b)) - math.log(max(lo, a))) / math.log(hi / lo)
+
+
+def sec_sampled(vols: list[Vol], cfg: dict, top: int) -> list[str]:
+    """What voxel sizes an epoch is read at, when each patch draws its own."""
+    if not cfg.get("resolution_sampling"):
+        return []
+    lo, hi = sampled_range(cfg["resolution_sampling"])
+    sv = [v for v in vols if v.sampled]
+    o = [rule(f"RESOLUTION SAMPLING — one voxel size per patch, log-uniform in [{lo:g}, {hi:g}] nm")]
+    for label, test in (("whole range", lambda r: r == (lo, hi)),
+                        ("fine end raised (cap)", lambda r: r[0] > lo and r[1] == hi),
+                        ("coarse end lowered (size)", lambda r: r[0] == lo and r[1] < hi),
+                        ("both ends clipped", lambda r: r[0] > lo and r[1] < hi)):
+        g = [v for v in sv if test(v.sampled)]
+        o.append(f"  {label:<28}{len(g):>5} vols  {100 * sum(v.prob for v in g):>6.1f}% of an epoch")
+    o.append("")
+    o.append("  patches drawn per voxel-size band (each volume log-uniform over its own range)")
+    edges = [lo * (hi / lo) ** (k / 4) for k in range(5)]
+    for k, (a, b) in enumerate(zip(edges, edges[1:])):
+        share = sum(v.prob * band_share(v.sampled, a, b, closed=k == 3) for v in sv)
+        o.append(f"    {a:6.3g} - {b:<6.3g} nm   {100 * share:>6.1f}%   {bar(share)}")
+    clipped = sorted((v for v in sv if v.sampled != (lo, hi)),
+                     key=lambda v: (v.sampled[1] / v.sampled[0], v.name))
+    if clipped:
+        o.append("")
+        o.append(f"  narrowest clipped ranges (top {min(top, len(clipped))} of {len(clipped)}; "
+                 "the config header names every one)")
+        for v in clipped[:top]:
+            o.append(f"    {short(v.name, 46):<46}{v.sampled[0]:>8.4g} - {v.sampled[1]:<8.4g}nm"
+                     f"{100 * v.prob:>7.2f}% of an epoch")
     o.append("")
     return o
 
@@ -756,7 +853,7 @@ def sec_sampling(vols: list[Vol], cfg: dict, top: int) -> list[str]:
              + (f"; {dead} volume(s) of unknown size are weighted 0 here and would in fact"
                 " abort the run -- see INTEGRITY" if dead else ""))
     read = sum(v.prob * v.read_voxels * v.itemsize for v in vols)
-    deliver = len(cfg.get("resolutions") or [[8]]) * float(np.prod(cfg["patch_size"])) * 4
+    deliver = n_scales(cfg) * float(np.prod(cfg["patch_size"])) * 4
     o.append(f"  expected read per sample {h_bytes(read)} of stored voxels"
              f"  -> {h_bytes(read * n_ep)} per epoch")
     o.append(f"                           {read / deliver:.2f}× the delivered float32 tensor"
@@ -784,9 +881,14 @@ def sec_storage(vols: list[Vol], cfg: dict, top: int) -> list[str]:
     ):
         items = "   ".join(f"{k}: {n}" for k, n in c.most_common())
         o.append(f"  {label:<16} {items}")
-    ov = [v for v in vols if v.ladder_overridden]
-    o.append(f"  {'ladder override':<16} {len(ov)} of {len(vols)} volumes carry a per-volume"
-             " `resolutions` (too small to hold the default ladder)")
+    ov = [v for v in vols if v.ladder_overridden and not v.sampled]
+    clipped = [v for v in vols if v.ladder_overridden and v.sampled]
+    if clipped:
+        o.append(f"  {'clipped range':<16} {len(clipped)} of {len(vols)} volumes carry a per-volume"
+                 " `resolution_sampling` (see RESOLUTION SAMPLING)")
+    else:
+        o.append(f"  {'ladder override':<16} {len(ov)} of {len(vols)} volumes carry a per-volume"
+                 " `resolutions` (too small to hold the default ladder)")
     if ov:
         coarse = sorted(max(v.ladder[-1]) for v in ov)
         o.append(f"      coarsest rung    min {coarse[0]:g} nm   median {statistics.median(coarse):g} nm"
@@ -886,7 +988,7 @@ def sec_labeled(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
         dims = [hi - lo for lo, hi in bb]
         frac = float(np.prod(dims)) / max(v.voxels, 1)
         phys = [d * s for d, s in zip(dims, v.voxel_xyz)]
-        win = [p * r / s for p, r, s in zip(v.patch_xyz, v.ladder[-1], v.voxel_xyz)]
+        win = [p * r / s for p, r, s in zip(v.patch_xyz, v.coarsest, v.voxel_xyz)]
         fits = all(w <= d + 1e-6 for w, d in zip(win, dims))
         extent = " × ".join(h_nm(p) for p in phys)
         o.append(f"    {short(v.name, 28):<28}{100 * frac:>12.1f}%   {extent:>32}"
@@ -922,7 +1024,7 @@ def sec_integrity(vols: list[Vol], check_paths: bool) -> list[str]:
             problems.append(f"  MULTI-CHANNEL   {v.name}  (C={v.n_channels}; breaks default_collate when mixed)")
         if is_config and v.measured and v.shape_xyz and v.ladder and v.patch_xyz:
             span = [(hi - lo) for lo, hi in (v.bbox_xyz or [[0, s] for s in v.shape_xyz])]
-            win = [p * r / s for p, r, s in zip(v.patch_xyz, v.ladder[-1], v.voxel_xyz)]
+            win = [p * r / s for p, r, s in zip(v.patch_xyz, v.coarsest, v.voxel_xyz)]
             if any(w > d + 1e-6 for w, d in zip(win, span)):
                 problems.append(f"  WINDOW > EXTENT {v.name}  (coarsest rung needs "
                                 f"{'×'.join(f'{w:.0f}' for w in win)} level-0 voxels, has "
@@ -945,6 +1047,7 @@ def as_json(path: Path, cfg: dict, vols: list[Vol]) -> dict:
                 "source": v.source, "voxels": v.voxels, "shape_xyz": v.shape_xyz,
                 "voxel_nm_xyz": v.voxel_xyz, "dtype": v.dtype, "n_levels": v.n_levels,
                 "ladder_nm_xyz": v.ladder, "ladder_overridden": v.ladder_overridden,
+                "sampled_range_nm": v.sampled,
                 "normalize_window": v.window, "label_key": v.label_key, "bbox_xyz": v.bbox_xyz,
                 "reachable_voxels": v.size, "epoch_probability": v.prob,
                 "read_voxels_per_sample": v.read_voxels, "levels_read": v.levels_used,
@@ -1004,6 +1107,7 @@ def describe(path: Path, args, regions, subboxes) -> dict:
     lines += breakdown(vols, lambda v: v.source, "SOURCE / LAB / PROJECT", top=args.top)
     lines += breakdown(vols, lambda v: v.parent, "DATASET (store parent)", top=args.top)
     lines += sec_resolution(vols, cfg)
+    lines += sec_sampled(vols, cfg, args.top)
     lines += sec_sampling(vols, cfg, args.top)
     lines += sec_storage(vols, cfg, args.top)
     if any(v.label_key for v in vols):

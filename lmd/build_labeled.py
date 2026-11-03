@@ -39,10 +39,11 @@ import numpy as np
 import yaml
 
 from . import header as hdr
+from .build_unlabeled import fine_end, too_coarse, voxel_xyz
 from .corpus import Census, load_quarantine, load_windows, window_label
 from .gt import key as gt_key, label_array_box
-from .probe import fit_ladder, miao_version, probe
-from .recipe import select_by_labels
+from .probe import fit_ladder, fit_range, miao_version, probe
+from .recipe import sampling_spec, select_by_labels
 
 REPO = Path(__file__).resolve().parents[1]
 BUILDER = Path(__file__).resolve()
@@ -114,8 +115,13 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     # size_weighting_exponent is a sampling knob that must not perturb a construction probe.
     probe_globals = {k: v for k, v in globals_.items() if k != "size_weighting_exponent"}
     gates = recipe.gates
-    n_rungs = len(recipe.ladder_nm)
-    limit = float(max(recipe.ladder_nm))
+    cap = recipe.max_upsample
+    sampling = recipe.samples_resolution
+    if sampling:
+        r_lo, r_hi = recipe.resolution_range_nm     # lo / hi name box corners below
+    else:
+        n_rungs = len(recipe.ladder_nm)
+        limit = float(max(recipe.ladder_nm))
 
     # Listed volumes first, in recipe order, then the ones the label patterns select, in census
     # order. A recipe whose patterns cannot be resolved against its census does not build.
@@ -140,6 +146,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     kept: list[dict] = []
     skipped: list[tuple[str, str]] = []
     overridden: list[tuple[str, list[float]]] = []
+    clipped: dict[str, tuple[float, float]] = {}    # name -> (fine end, coarse end) nm
     notes: dict[str, tuple] = {}
     total_g = 0.0
 
@@ -195,22 +202,45 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         # leaves 2048 nm, under the 2560 nm a 256 patch needs at 8 nm, and the search rescues it
         # onto a 6.4 nm ladder. A cropped eval exists to reproduce the ranking of the full one,
         # so it must not resample volumes the full one does not.
-        res = probe(vol, probe_globals)
-        if not res.ok and gates.fit_patch:
-            dims = "x".join(str(hi - lo) for lo, hi in bbox)
-            skipped.append((ev.name, f"its {dims} box cannot hold a {recipe.patch}^3 patch at "
-                                     f"{'/'.join(f'{r:g}' for r in recipe.ladder_nm)} nm (fit_patch "
-                                     f"drops it rather than moving it to a finer ladder): "
-                                     f"{res.error}"))
-            continue
-        if not res.ok:
-            ladder, res = fit_ladder(vol, probe_globals, n_rungs, limit,
-                                     margin=recipe.search_margin)
-            if ladder is None:
-                skipped.append((ev.name, res.error))
+        if sampling:
+            # As in an unlabeled build: the fine end rises to native voxel / max_upsample, the
+            # coarse end falls to the coarsest voxel size at which the box holds the patch.
+            detail = too_coarse(store, [r_hi] * 3, cap) if cap is not None else None
+            if detail:
+                skipped.append((ev.name, f"too coarse: {detail}, even at the range's coarse end"))
                 continue
-            vol["resolutions"] = ladder
-            overridden.append((ev.name, [r[0] for r in ladder]))
+            fine, coarse = fine_end(store, r_lo, r_hi, cap), r_hi
+            res = probe(vol, probe_globals)
+            if not res.ok:
+                vox = voxel_xyz(store)
+                seed = (None if vox is None else min((b - a) * v for (a, b), v in zip(bbox, vox))
+                        / recipe.patch / recipe.search_margin)
+                coarse, res = fit_range(vol, probe_globals, fine, r_hi, seed=seed,
+                                        margin=recipe.search_margin)
+                if coarse is None:
+                    skipped.append((ev.name, f"its box holds no {recipe.patch}^3 patch at "
+                                             f"{fine:g} nm: {res.error}"))
+                    continue
+            if (fine, coarse) != (r_lo, r_hi):
+                vol["resolution_sampling"] = sampling_spec(fine, coarse)
+                clipped[ev.name] = (fine, coarse)
+        else:
+            res = probe(vol, probe_globals)
+            if not res.ok and gates.fit_patch:
+                dims = "x".join(str(hi - lo) for lo, hi in bbox)
+                skipped.append((ev.name, f"its {dims} box cannot hold a {recipe.patch}^3 patch at "
+                                         f"{'/'.join(f'{r:g}' for r in recipe.ladder_nm)} nm "
+                                         f"(fit_patch drops it rather than moving it to a finer "
+                                         f"ladder): {res.error}"))
+                continue
+            if not res.ok:
+                ladder, res = fit_ladder(vol, probe_globals, n_rungs, limit,
+                                         margin=recipe.search_margin)
+                if ladder is None:
+                    skipped.append((ev.name, res.error))
+                    continue
+                vol["resolutions"] = ladder
+                overridden.append((ev.name, [r[0] for r in ladder]))
 
         if recipe.crop_regions_to is not None:
             settled = vol.get("resolutions") or recipe.resolutions()
@@ -223,6 +253,10 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         # Patches are drawn once, on the settled ladder: this is the expensive read, and the
         # delivered-id count is only meaningful for the ladder actually emitted.
         res = probe(vol, probe_globals, patch_probes=gates.patch_probes)
+        if not res.ok and ev.name in clipped:
+            fine, coarse = clipped[ev.name]
+            raise RuntimeError(f"{ev.name} holds a patch at {coarse:g} nm, but its clipped range "
+                               f"[{fine:g}, {coarse:g}] fails: {res.error}")
         if not res.ok:
             skipped.append((ev.name, res.error))
             continue
@@ -243,20 +277,38 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         kept.append(vol)
         total_g += gvox
 
-    text = _emit(recipe, census, kept, skipped, overridden, notes, total_g, sel)
+    clipped = {v["name"]: clipped[v["name"]] for v in kept if v["name"] in clipped}
+    text = _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel)
     return text, {"kept": len(kept), "skipped": skipped, "gvox": total_g,
-                  "overridden": len(overridden)}
+                  "overridden": len(overridden), "clipped": len(clipped)}
 
 
-def _emit(recipe, census, kept, skipped, overridden, notes, total_g, sel) -> str:
+def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel) -> str:
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
                            extra_inputs=[REGIONS, SUBBOXES, recipe.windows_path])
+    fitted = (f"{len(clipped)} with a clipped resolution range" if recipe.samples_resolution
+              else f"{len(overridden)} with a ladder override")
     lines += [
         "#",
-        f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, "
-        f"{len(overridden)} with a ladder override.",
+        f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, {fitted}.",
         f"# window: {window_label(recipe.window)} of each volume's stored values -> [0, 1], "
         f"from {recipe.windows_path.relative_to(REPO)}",]
+    if recipe.samples_resolution:
+        r_lo, r_hi = recipe.resolution_range_nm
+        cap = ("none" if recipe.max_upsample is None else
+               "x".join(f"{c:g}" for c in recipe.max_upsample) + " (x, y, z)")
+        lines += [
+            f"# resolution: one isotropic voxel size per patch, log-uniform in [{r_lo:g}, {r_hi:g}] "
+            "nm (`resolution_sampling`).",
+            f"# resolution cap: max_upsample {cap}.",
+            "# A volume that cannot supply the whole range has it clipped and written per volume: "
+            "the fine",
+            "# end rises to native voxel / max_upsample, the coarse end falls to the coarsest voxel "
+            "size at",
+            f"# which its box holds a {recipe.patch}^3 patch. The delivered-id gate draws its "
+            "patches at seeded",
+            "# random voxel sizes in each volume's own range.",
+        ]
     if recipe.labels:
         by_pattern = {p: sum(1 for v in sel.volumes if v.pattern == p) for p in recipe.labels}
         lines += [
@@ -321,15 +373,25 @@ def _emit(recipe, census, kept, skipped, overridden, notes, total_g, sel) -> str
             "# the box and the eval scores unannotated space as background.",
             "#",
         ]
+    if recipe.samples_resolution:
+        lines += [
+            "# Training only: each patch is read at a random voxel size, so this config cannot be",
+            "# scored reproducibly. Evaluate on a fixed-ladder config.",
+            "#",
+        ]
+    else:
+        lines += [
+            "# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared",
+            "# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger",
+            "# physical extent and are context, not targets. nERL is not comparable across extents.",
+            "#",
+        ]
     lines += [
-        "# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared",
-        "# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger",
-        "# physical extent and are context, not targets. nERL is not comparable across extents.",
-        "#",
         "# There are deliberately NO task / metric / split keys: miao sets extra=\"forbid\", so a",
         "# config carrying them raises on load rather than having them ignored.",
         "#",
-        "# Contents:",
+        f"# Contents (delivered = median distinct label ids over {recipe.gates.patch_probes} "
+        "seeded patches):",
     ]
     for v in kept:
         note, dens, inst, gv, deliv = notes[v["name"]]
@@ -341,6 +403,9 @@ def _emit(recipe, census, kept, skipped, overridden, notes, total_g, sel) -> str
             lad = [r[0] for r in v["resolutions"]]
             lines.append(f"#     ladder shifted to {lad} nm — its bounding box cannot hold the "
                          f"default coarsest rung")
+        if v["name"] in clipped:
+            fine, coarse = clipped[v["name"]]
+            lines.append(f"#     range clipped to [{fine:g}, {coarse:g}] nm")
     if skipped:
         lines += ["#", "# Considered but excluded by a gate:"]
         for n, why in skipped:

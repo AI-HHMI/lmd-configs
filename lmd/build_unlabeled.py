@@ -17,6 +17,12 @@ permissive setting a recipe meant before the key existed:
                          blood-vessel EM volume enters an 8 nm config at 32x on every axis --
                          each 256^3 patch made from an 8^3 block of stored voxels.
 
+A recipe with `resolution_range_nm: [lo, hi]` instead of a ladder reads each patch at one voxel
+size drawn from the range. A volume that cannot supply the whole range gets it clipped: the fine
+end rises to native voxel / max_upsample (`fine_end`), and the coarse end falls to the coarsest
+voxel size at which it holds a patch (`lmd.probe.fit_range`). The clipped range is written as
+the volume's own `resolution_sampling`, and a volume left with no range is dropped by name.
+
 A store can also be held to the part of it that is tissue. corpus/tissue_boxes.yaml boxes the
 stores whose array is mostly not -- an oval lobe in a rectangular mosaic, a worm in its embedding
 resin -- and such a volume is sampled, held to the size floor, and weighted (by miao) inside its
@@ -32,6 +38,7 @@ header is usually the fastest answer to "why isn't volume X in here?".
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -40,8 +47,8 @@ import yaml
 from . import header as hdr
 from .corpus import (TISSUE_BOXES, Census, Quarantined, load_quarantine, load_tissue_boxes,
                      load_windows, window_label)
-from .probe import fit_ladder, miao_version, probe
-from .recipe import SELECT_KEYS
+from .probe import fit_ladder, fit_range, miao_version, probe
+from .recipe import SELECT_KEYS, sampling_spec
 
 REPO = Path(__file__).resolve().parents[1]
 BUILDER = Path(__file__).resolve()
@@ -49,7 +56,7 @@ BUILDER = Path(__file__).resolve()
 # Causes listed volume-by-volume in the header. The rest are counted: nobody needs 400 lines
 # telling them their crop is under a size floor that the recipe states plainly.
 NAMED_CAUSES = ("quarantined", "unreadable", "axes", "too coarse", "no feasible ladder",
-                "no intensity window")
+                "no feasible range", "no intensity window")
 
 
 def voxel_xyz(store) -> list[float] | None:
@@ -95,6 +102,20 @@ def too_coarse(store, finest_rung_xyz, cap) -> str | None:
     return f"{v:g} nm {axis} vs {r:g} nm rung = {f:.1f}x (cap {c:g}x)"
 
 
+def fine_end(store, lo: float, hi: float, cap) -> float:
+    """Fine end of a volume's resolution range: the recipe's `lo`, raised until no axis is
+    upsampled past the cap (native voxel / voxel size <= cap on every axis).
+
+    Rounded up at 1e-6 nm, so a written range never breaks the cap by a rounding error. The
+    volume has passed `too_coarse` at `hi`, so the result never exceeds `hi`.
+    """
+    vox = voxel_xyz(store)
+    if cap is None or vox is None:
+        return float(lo)
+    need = max(v / c for v, c in zip(vox, cap))
+    return min(float(hi), max(float(lo), math.ceil(round(need * 1e6, 3)) / 1e6))
+
+
 def tissue_region(store, box: dict, spatial_order: str) -> tuple[list, int, np.ndarray | None]:
     """A store's corpus/tissue_boxes.yaml box as miao's `bounding_box`, its voxels and extent.
 
@@ -123,13 +144,20 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     globals_ = recipe.globals()
     spatial_order = "".join(a for a in recipe.output_axes if a in "xyz")
 
-    # `resolutions` is the only global the per-volume search varies; the rest stay fixed, and
-    # size_weighting_exponent is a sampling knob that must not perturb a construction probe.
+    # `resolutions` (a range's `resolution_sampling`) is the only global the per-volume search
+    # varies; the rest stay fixed, and size_weighting_exponent is a sampling knob that must not
+    # perturb a construction probe.
     probe_globals = {k: v for k, v in globals_.items() if k != "size_weighting_exponent"}
-    n_rungs = len(recipe.ladder_nm)
-    limit = float(max(recipe.ladder_nm))
     cap = recipe.max_upsample
-    default_finest = recipe.resolutions()[0]
+    sampling = recipe.samples_resolution
+    if sampling:
+        lo, hi = recipe.resolution_range_nm
+        # A volume that breaks the cap at the coarse end breaks it everywhere in the range.
+        judged_first = [hi] * 3
+    else:
+        n_rungs = len(recipe.ladder_nm)
+        limit = float(max(recipe.ladder_nm))
+        judged_first = recipe.resolutions()[0]
 
     # A recipe pins its census, so a select: value that matches nothing there can never match
     # anything for this recipe. Refuse now, before a single store is opened, rather than write
@@ -149,6 +177,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     kept: list[dict] = []
     dropped: list[tuple[str, str, str]] = []      # (name, cause, detail)
     overridden: list[tuple[str, float]] = []      # (name, coarsest rung nm)
+    clipped: list[tuple[str, float, float]] = []  # (name, fine end nm, coarse end nm)
     unwindowed: list[tuple[str, str]] = []
     box_share: dict[str, float] = {}              # name -> share of the store its tissue box keeps
 
@@ -200,9 +229,10 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         if cap is not None:
             # On the recipe's own ladder first: a volume that is too coarse here is too coarse
             # on every ladder the search could give it, so there is nothing to open.
-            detail = too_coarse(store, default_finest, cap)
+            detail = too_coarse(store, judged_first, cap)
             if detail:
-                dropped.append((name, "too coarse", detail))
+                dropped.append((name, "too coarse",
+                                f"{detail}, even at the range's coarse end" if sampling else detail))
                 continue
 
         vol = store.stub()
@@ -210,9 +240,26 @@ def build(recipe, census: Census) -> tuple[str, dict]:
             vol["bounding_box"] = bbox
             box_share[name] = voxels / store.voxels if store.voxels else 1.0
         res = probe(vol, probe_globals)
-        if not res.ok:
-            seed = (None if extent is None else
-                    float(extent.min()) / recipe.patch / recipe.search_margin)
+        seed = (None if extent is None else
+                float(extent.min()) / recipe.patch / recipe.search_margin)
+        if sampling:
+            fine, coarse = fine_end(store, lo, hi, cap), hi
+            if not res.ok:
+                coarse, res = fit_range(vol, probe_globals, fine, hi, seed=seed,
+                                        margin=recipe.search_margin)
+                if coarse is None:
+                    dropped.append((name, "no feasible range",
+                                    f"holds no {recipe.patch}^3 patch at {fine:g} nm: {res.error}"))
+                    continue
+            if (fine, coarse) != (lo, hi):
+                vol["resolution_sampling"] = sampling_spec(fine, coarse)
+                res = probe(vol, probe_globals)
+                if not res.ok:
+                    raise RuntimeError(f"{name} holds a patch at {coarse:g} nm, but its clipped "
+                                       f"range [{fine:g}, {coarse:g}] does not construct: "
+                                       f"{res.error}")
+                clipped.append((name, fine, coarse))
+        elif not res.ok:
             ladder, res = fit_ladder(vol, probe_globals, n_rungs, limit, seed=seed,
                                      margin=recipe.search_margin)
             if ladder is None:
@@ -239,6 +286,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         names = {n for n, _ in unwindowed}
         kept = [v for v in kept if v["name"] not in names]
         overridden = [(n, r) for n, r in overridden if n not in names]
+        clipped = [c for c in clipped if c[0] not in names]
         for n, d in unwindowed:
             dropped.append((n, "no intensity window", f"{d}, on_missing_window: drop"))
     elif unwindowed:
@@ -257,15 +305,16 @@ def build(recipe, census: Census) -> tuple[str, dict]:
             "or set `on_missing_window: drop` in the recipe to build from the windowed subset "
             "for now.")
 
-    text = _emit(recipe, census, kept, dropped, overridden, quarantine, box_share)
+    text = _emit(recipe, census, kept, dropped, overridden, clipped, quarantine, box_share)
     return text, {"kept": len(kept), "dropped": dropped, "overridden": len(overridden),
+                  "clipped": len(clipped),
                   "windowed": sum(1 for v in kept if "normalize_min" in v),
                   "boxed": sum(1 for v in kept if "bounding_box" in v),
                   "not_selected": sum(1 for _, c, _ in dropped if c == "not selected"),
                   "too_coarse": sum(1 for _, c, _ in dropped if c == "too coarse")}
 
 
-def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> str:
+def _emit(recipe, census, kept, dropped, overridden, clipped, quarantine, box_share) -> str:
     by_cause: dict[str, list[tuple[str, str]]] = {}
     for name, cause, detail in dropped:
         by_cause.setdefault(cause, []).append((name, detail))
@@ -297,17 +346,33 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> s
             "# " + "=" * 74,
         ]
     n_coarse = len(by_cause.get("too coarse", []))
+    finest = "fine end of its range" if recipe.samples_resolution else "finest rung"
     if recipe.max_upsample is None:
         cap_line = ("# resolution cap none — a volume may be upsampled without limit to reach "
-                    "the finest rung.")
+                    f"the {finest}.")
     else:
         cap_str = "x".join(f"{c:g}" for c in recipe.max_upsample)
-        cap_line = (f"# resolution cap max_upsample {cap_str} (x, y, z): native voxel / finest "
-                    f"rung may not exceed this; {n_coarse} volume(s) dropped as \"too coarse\", "
+        cap_line = (f"# resolution cap max_upsample {cap_str} (x, y, z): native voxel / {finest} "
+                    f"may not exceed this; {n_coarse} volume(s) dropped as \"too coarse\", "
                     "named below.")
+    if recipe.samples_resolution:
+        lo, hi = recipe.resolution_range_nm
+        resolution_lines = [
+            f"# resolution    one isotropic voxel size per patch, log-uniform in [{lo:g}, {hi:g}] nm"
+            " (`resolution_sampling`).",
+            "#               A volume that cannot supply the whole range has it clipped and "
+            "written per volume:",
+            "#               the fine end rises to native voxel / max_upsample, the coarse end "
+            "falls to the coarsest",
+            f"#               voxel size at which it holds a {recipe.patch}^3 patch.",
+        ]
+        override = f"{len(clipped)} with a clipped range (per-volume `resolution_sampling`)"
+    else:
+        resolution_lines = []
+        override = f"{len(overridden)} with a per-volume `resolutions` override"
     lines += [
         "#",
-        f"# {len(kept)} volumes: {len(overridden)} with a per-volume `resolutions` override, "
+        f"# {len(kept)} volumes: {override}, "
         f"{sum(1 for v in kept if 'normalize_min' in v)} with an intensity window, "
         f"{len(held)} held to a tissue box.",
         f"# {len(dropped)} of {len(census.stores)} censused stores were dropped.",
@@ -315,6 +380,7 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> s
          if not recipe.has_size_floor else
          f"# size floor    {recipe.min_voxels:,} level-0 spatial voxels "
          f"({recipe.min_voxels / 1e9:g} G)"),
+        *resolution_lines,
         cap_line,
         f"# window        {window_label(recipe.window)} of each volume's stored values -> [0, 1], "
         f"from {recipe.windows_path.relative_to(REPO)}",
@@ -366,6 +432,20 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> s
             f"at {max(recipe.ladder_nm):g} nm",
             f"# and were given a finer ladder (median coarsest rung {med:g} nm). Named below.",
         ]
+    if clipped:
+        lo, hi = recipe.resolution_range_nm
+        at_fine = sum(1 for _, f, c in clipped if f > lo and c == hi)
+        at_coarse = sum(1 for _, f, c in clipped if f == lo and c < hi)
+        lines += [
+            "#",
+            f"# {len(clipped)} volume(s) cannot supply the whole [{lo:g}, {hi:g}] nm range and "
+            "read a clipped one:",
+            f"#   {at_fine} at the fine end only (native voxel / max_upsample is coarser than "
+            f"{lo:g} nm),",
+            f"#   {at_coarse} at the coarse end only (too small to hold a {recipe.patch}^3 patch "
+            f"at {hi:g} nm),",
+            f"#   {len(clipped) - at_fine - at_coarse} at both. Named below.",
+        ]
 
     lines += ["#", "# Dropped, by cause:"]
     for cause in sorted(by_cause, key=lambda c: -len(by_cause[c])):
@@ -381,6 +461,10 @@ def _emit(recipe, census, kept, dropped, overridden, quarantine, box_share) -> s
         lines += ["#", "# Ladder overrides (coarsest rung, nm):"]
         for name, r in sorted(overridden, key=lambda x: x[1]):
             lines.append(f"#   {r:9.4g}  {name[:78]}")
+    if clipped:
+        lines += ["#", "# Clipped ranges (nm, fine end to coarse end):"]
+        for name, f, c in sorted(clipped, key=lambda x: (x[2] / x[1], x[0])):
+            lines.append(f"#   {f:7.4g} - {c:<7.4g}  {name[:76]}")
 
     body = (
         "\n".join(lines) + "\n\n"

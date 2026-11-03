@@ -57,8 +57,11 @@ def test_config_paths_exist(cfg):
 def test_labeled_configs_carry_bounding_boxes(cfg):
     """Two eval volumes have 0.0% GT in their own central block. Without the measured box an
     eval scores unannotated space as background and returns a plausible, meaningless number."""
-    if cfg.relative_to(REPO / "configs").parts[0] != "labeled":
-        pytest.skip("unlabeled config")
+    # By the recipe's kind, not the path: since 2026-11-01 configs/ starts with the experiment,
+    # and a test of parts[0] == "labeled" skipped every config.
+    recipe = next((r for r in RECIPES if r.out_path.resolve() == cfg.resolve()), None)
+    if recipe is None or recipe.kind != "labeled":
+        pytest.skip("not a labeled config")
     vols = yaml.safe_load(cfg.read_text()).get("volumes", [])
     assert vols, "labeled config has no volumes"
     missing = [v["name"] for v in vols if "bounding_box" not in v]

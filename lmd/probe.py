@@ -224,3 +224,28 @@ def fit_ladder(vol: dict, globals_: dict, n_rungs: int, limit: float, *,
             return cand, last
         r /= margin
     return None, last
+
+
+def fit_range(vol: dict, globals_: dict, lo: float, hi: float, *,
+              seed: float | None = None, margin: float = DEFAULT_MARGIN
+              ) -> tuple[float | None, ProbeResult]:
+    """Coarse end of a volume's resolution range: the coarsest voxel size in [lo, hi] at which
+    it holds a patch, or (None, last failure) when even `lo` does not.
+
+    The back-off of a one-rung `fit_ladder` -- start at `hi`, or at `seed` when that is finer,
+    and divide by `margin` -- except that it stops at `lo`, which is always tried: a volume that
+    holds the patch at the fine end keeps a range, however narrow, where the steps alone could
+    jump past it. miao constructs a sampled volume on its coarsest draw, so a fixed-resolution
+    probe at the coarse end answers for every draw in the range.
+    """
+    r = hi if seed is None else min(hi, seed)
+    last = ProbeResult(ok=False, error="no resolution attempted")
+    for _ in range(MAX_BACKOFF):
+        cand = max(lo, round(r, 6))
+        last = probe(dict(vol, resolutions=[[cand] * 3]), globals_)
+        if last.ok:
+            return cand, last
+        if cand <= lo:
+            break
+        r /= margin
+    return None, last

@@ -374,6 +374,16 @@ the four giant-voxel stores; the multi-scale recipe uses 16 provisionally, becau
 overrides create upsampling of their own that has not been ruled on (`NOTES.md`, 2026-09-20).
 `python describe.py CONFIG` reports how far every volume is resampled.
 
+A recipe can also draw the voxel size per patch instead of fixing it: `resolution_range_nm: [4, 16]`
+in place of `ladder_nm` reads every patch at one isotropic voxel size drawn log-uniformly from the
+range (miao's `resolution_sampling`), and the name says `4to16nm`. A volume that cannot supply the
+whole range has it clipped and written into its own entry: the fine end rises to native voxel /
+`max_upsample`, and the coarse end falls to the coarsest voxel size at which the volume, or a
+labeled volume's box, holds the patch. A volume left with no range is dropped by name. The header
+lists every clipped range, and `python describe.py CONFIG` reports what share of an epoch's
+patches falls in each band of voxel sizes. A labeled recipe may set `max_upsample` only together
+with a range, and such a config is for training: it cannot be scored reproducibly.
+
 Unstitched volumes are permanently excluded and should stay that way. They are individual
 acquisition tiles rather than assembled volumes, and measurement of their recorded positions shows
 that the 105 tiles of one acquisition overlap each other by a median of 87 percent, so 14.8
