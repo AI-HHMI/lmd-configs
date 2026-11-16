@@ -64,10 +64,13 @@ recipes and configs together. (Until 2026-11-01 recipes were filed as
 The name is not chosen: it is derived from the settings that decide what the config contains,
 in a fixed order, and `build.py` refuses a recipe whose filename disagrees with its contents and
 prints the name it must have. An unlabeled recipe is
-`[sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exponent>_<min1e8|nofloor>_<up8|upany>`,
+`[ext_][sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exponent>_<min1e8|nofloor>_<up8|upany>`,
+with `ext_` in front when it also takes the volumes outside `../data` (`external: true`), and
 with `_provisional` and `_margin<m>` appended only when those settings are not the default; 
 a labeled recipe is `<ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox]`, and the volumes it 
-lists or the label patterns it selects by are in its directory, not its name. So
+lists or the label patterns it selects by are in its directory, not its name. Either kind ends
+with `_win<lo>-<hi>` when its intensity window is not the default pair and `_noclip` when the
+window is not clipped (`normalize_clip: false`). So
 `8nm_p256_swe0.4_min1e8_up8` is an 8 nm ladder, 256-voxel patch, sampling exponent 0.4, a
 1e8-voxel floor and an upsampling cap of 8, and a directory of hundreds of such files reads as a
 table. A name that is computed cannot contradict the recipe, which is what makes informative
@@ -90,8 +93,8 @@ confounded to that extent. `overlap.py` (below) reports exactly what two configu
 `describe.py` takes either a config or a census file and describes its contents:
 
 ```bash
-python describe.py configs/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99_census20261101.yaml   # one config
-python describe.py corpus/census-20261101.csv                                                       # the whole corpus
+python describe.py configs/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml   # one config
+python describe.py corpus/census-20261116.csv                                                              # the whole corpus
 ```
 
 Given a config, it reports the size distribution, the species and modality mix, how far each volume is resampled, 
@@ -107,8 +110,8 @@ To see what a pretraining configuration and an evaluation configuration share, g
 both:
 
 ```bash
-python overlap.py configs/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99_census20261101.yaml \
-                  configs/lmd_ssl_v3/labeled/<labeled config>_census20261101.yaml
+python overlap.py configs/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml \
+                  configs/lmd_ssl_v3/labeled/<labeled config>_census20261116.yaml
 ```
 
 It lists every evaluation volume whose store the pretraining configuration also reads, with the box
@@ -148,11 +151,11 @@ You can add or change a config by copying an existing recipe into the experiment
 editing the settings you want to change, renaming it as the build tells you, and rebuilding:
 ```bash
 cd recipes/lmd_ssl_v3/unlabeled
-cp 8nm_p256_swe0.4_min1e8_up8_win1-99.yaml new.yaml
-# edit the copy: patch: 384 -- then build; it refuses and names the file 8nm_p384_swe0.4_min1e8_up8_win1-99.yaml
-mv new.yaml 8nm_p384_swe0.4_min1e8_up8_win1-99.yaml && cd -
+cp 8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml new.yaml
+# edit the copy: patch: 384 -- then build; it refuses and names the file 8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml
+mv new.yaml 8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml && cd -
 bsub -P miaai -n 8 -o build.log \
-    'jobs/build.sh recipes/lmd_ssl_v3/unlabeled/8nm_p384_swe0.4_min1e8_up8_win1-99.yaml'
+    'jobs/build.sh recipes/lmd_ssl_v3/unlabeled/8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml'
 ```
 `jobs/build.sh` passes its arguments through to `build.py`, so naming a recipe builds only that
 one. Given no arguments, it builds every recipe under `recipes/`, which is the right default for a
@@ -243,6 +246,45 @@ with a reason and an owner, and is excluded from every configuration; a store th
 not want is excluded in that recipe, and every other recipe keeps it. Labeled recipes have no
 `select:`: they list their volumes, select them by label name, or both.
 
+## Volumes outside `../data`
+
+LMD holds crops. The volumes they were cut from, and others nobody cropped, stay in the folders of
+the labs and project teams that own them, as N5 groups, Neuroglancer precomputed volumes and zarr
+groups. `corpus/external.yaml` lists the ones we may train on, and an unlabeled recipe takes them
+with one key:
+
+```yaml
+external: true          # also the volumes of corpus/external.yaml; the name gets `ext_` in front
+```
+
+An entry of the file gives a volume's `path`, its `format` (`zarr2`, `zarr3`, `n5` or
+`precomputed`) and, where LMD holds crops of it, the stores it `covers`:
+
+```yaml
+em-zebrafish-fish2/full:
+  path: /nrs/fishemf/raw-grayscale-8nm/em_sofima_240112_raw
+  format: precomputed
+  covers: ["em-zebrafish-fish2/crop-*"]
+```
+
+The name follows LMD's scheme, with `full` as the crop of a whole volume, so `select:` and
+`describe.py` read its modality, species and source like a store's. `measure.py --census` adds one
+row per entry to the dated census, with the volume's `path` and `format`, and a recipe pins the
+census: a new or moved entry reaches a config only through a new census. Taking an entry out
+works at the next build. Windows and tissue boxes are keyed by the same names, and an external
+volume passes the same gates as a store.
+
+Two things differ from a store. A store of `../data` that is a crop of an external volume the
+config holds is left out, as "covered", so its tissue is not drawn twice; the header lists how
+many stores each volume covers. And a volume whose tissue no single box covers has several boxes
+in `corpus/tissue_boxes.yaml` (`boxes:`); the config then holds one entry per box,
+`<name>_box<k>`, each with a miao `weight` that makes the boxes together count as one volume of
+their total size.
+
+A recipe without the key reads a census as if it held no external volume, so its config does not
+change when volumes are added to the file. Reading N5 and precomputed volumes needs a miao that
+has the `format` option (our fork from 0.4.2+fork.4 on).
+
 ## Selecting labeled volumes by label name
 
 A labeled recipe can select its volumes by label-group name instead of listing them, which is
@@ -318,6 +360,15 @@ percentiles of a volume's stored values to 0 and 1: p0.1 and p99.9 by default, f
 registry, `corpus/windows_p1-99.yaml`, and adds `_win1-99` to its name; one measuring run fills
 every registry, reading each volume once. Every recipe has a p1 / p99 variant beside it, identical
 apart from the window (a test holds them together), so the two windows can be compared. 
+Padding is left out of the percentiles: a spike of fill at 0, and in an 8-bit volume also at 255,
+is recognised by its empty neighbouring values and removed first. (Since 2026-11-16 an 8-bit spike
+is judged against its 4 nearest values; before, zero padding beside tissue that fills the 8-bit
+range was kept, and such a window started at 0. Windows measured earlier were not re-measured.)
+By default the window clips: values outside it are set to its ends, so every image lies in [0, 1].
+A recipe with `normalize_clip: false` leaves the window a plain linear map, so values outside it
+fall outside [0, 1]; the build then writes miao's `normalize_clip: false` on every volume and adds
+`_noclip` to the name. Such a config needs a miao that has the option (our fork from 0.4.2+fork.3
+on), in the build and in every job that loads it. The lmd_ssl_v3 configs are built this way.
 If some of the new volumes should not be used at all, for example because they are still being ingested, 
 add an entry to `corpus/quarantine.yaml` giving a glob pattern, a reason, a date, and either a person who
 can lift the exclusion or a note that it is permanent.
@@ -362,7 +413,9 @@ axis order, and applies the size floor to the box rather than the store. miao th
 volume by the voxels inside the box, so its share of an epoch falls with its blank space. The
 header of each config names the volumes held to a box. Adding or changing a box changes every
 config that includes the store, so it arrives the way a window does: `build.py --check` reports
-the drift, and the next census bump adopts it under a new file name.
+the drift, and the next census bump adopts it under a new file name. A volume whose tissue no
+single box covers may have several boxes that do not intersect (`boxes:` in the registry); see
+"Volumes outside `../data`" for how a config holds them.
 
 A volume is never rejected for being too coarse unless the recipe says so. The ladder search
 asks whether a volume is large enough to hold the coarsest rung, not whether it is fine enough for

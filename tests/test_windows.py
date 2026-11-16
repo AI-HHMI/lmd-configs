@@ -161,5 +161,73 @@ def test_derive_measures_a_boxed_store_inside_its_box(tmp_path, monkeypatch):
     monkeypatch.setattr(lw, "measure", fake_measure)
     box = {"x": (0, 10), "y": (0, 20), "z": (5, 30)}
     lw.derive(["boxed/1", "plain/1"], Census(), registries={(0.1, 99.9): tmp_path / "windows.yaml"},
-              boxes={"boxed/1": box})
-    assert seen == {"boxed/1": box, "plain/1": None}
+              boxes={"boxed/1": [box]})
+    assert seen == {"boxed/1": [box], "plain/1": None}
+
+
+def test_blocks_of_several_boxes_are_pooled():
+    """A volume held to several tissue boxes is sampled in all of them, each by its size: their
+    lattice blocks are pooled before the draw. One box draws the same blocks alone or as a list."""
+    from types import SimpleNamespace
+    store, meta = SimpleNamespace(shape=(4000, 4000, 4000)), SimpleNamespace(axis_names=["x", "y", "z"])
+    big = {"x": (0, 2048), "y": (0, 2048), "z": (0, 2048)}                    # 4096 lattice blocks
+    small = {"x": (2560, 3584), "y": (2560, 3584), "z": (2560, 3584)}         # 512
+
+    def inside(block, box):
+        return all(box[a][0] <= s.start < s.stop <= box[a][1] for s, a in zip(block, "xyz"))
+
+    blocks = lw.block_slices(store, meta, 180, 7, box=[big, small])
+    n_big, n_small = sum(inside(b, big) for b in blocks), sum(inside(b, small) for b in blocks)
+    assert n_big + n_small == len(blocks) == 180
+    assert 0 < n_small and 4 * n_small < n_big
+    assert lw.block_slices(store, meta, 50, 7, box=[big]) == lw.block_slices(store, meta, 50, 7, box=big)
+
+
+def test_uint8_zero_fill_beside_tissue_that_fills_the_range_is_stripped():
+    """Tissue spread over 20..230 plus 4% zero padding: 100 neighbours of 0 are the tissue itself, so
+    the padding is judged against its 4 nearest values (empty here), and the window is the
+    tissue's. Until 2026-11-16 it was kept, and such a window started at 0."""
+    tissue = np.random.default_rng(4).integers(20, 231, 96_000)
+    counts, offset = _counts(np.concatenate([tissue, np.zeros(4_000, int)]), np.uint8)
+    assert strip_fill_spike(counts, offset) and counts[0] == 0
+    lo, hi = window(counts, offset, 1, 99)
+    assert 20 <= lo <= 24 and 226 <= hi <= 230
+
+
+def test_uint8_white_fill_is_stripped_too():
+    """Padding at the resin's brightness: 5% of the sample at 255, nothing at 251..254."""
+    tissue = np.random.default_rng(5).integers(140, 211, 95_000)
+    counts, offset = _counts(np.concatenate([tissue, np.full(5_000, 255)]), np.uint8)
+    assert strip_fill_spike(counts, offset) and counts[255] == 0
+    lo, hi = window(counts, offset, 1, 99)
+    assert 140 <= lo <= 142 and 208 <= hi <= 210
+
+
+def test_uint8_data_that_reaches_its_ends_keeps_them():
+    """An equalised volume uses every value about equally, and a detector saturates: 0 and 255
+    then hold a few times what their neighbours do, which is data. (Measured 2026-11-16: at most
+    7 times, against 25 and up for fill.)"""
+    flat = np.random.default_rng(6).integers(0, 256, 200_000)
+    edges = np.concatenate([flat, np.zeros(3_000, int), np.full(3_000, 255)])     # ~5x a neighbour
+    counts, offset = _counts(edges, np.uint8)
+    before = counts.copy()
+    assert not strip_fill_spike(counts, offset)
+    assert (counts == before).all()
+
+
+def test_blocks_are_read_in_order_whatever_the_batch():
+    """`read_blocks` fetches several blocks at once and still yields them in the order asked for,
+    so a histogram and a float sample see the same voxels as before."""
+    class Future:
+        def __init__(self, value):
+            self.value = value
+
+        def result(self):
+            return self.value
+
+    class Store:
+        def __getitem__(self, sl):
+            return type("Lazy", (), {"read": lambda self_: Future(np.array([sl]))})()
+
+    got = [int(b[0]) for b in lw.read_blocks(Store(), list(range(37)), batch=8)]
+    assert got == list(range(37))

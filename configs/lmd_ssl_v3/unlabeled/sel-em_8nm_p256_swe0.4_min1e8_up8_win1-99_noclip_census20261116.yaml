@@ -1,35 +1,31 @@
-# lmd-v0.0.1 pretraining — lmd_ssl_v3 EM only — single scale (8 nm) — p1-99 windows
+# lmd-v0.0.1 pretraining — lmd_ssl_v3 EM only — single scale (8 nm) — p1-99 windows, unclipped
 #
 # GENERATED FILE — do not edit by hand. Every setting that decides what is in here
 # lives in the recipe below; there are no command-line options that change content.
 #
-#   rebuild   python build.py recipes/lmd_ssl_v3/unlabeled/sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99.yaml
+#   rebuild   python build.py recipes/lmd_ssl_v3/unlabeled/sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/lmd_ssl_v3/unlabeled/sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99.yaml  sha256:e3e18a96d54a213b
-#   corpus    corpus/census-20261101.csv  sha256:5875701230c19bb4  (1085 stores)
-#   input     corpus/windows_p1-99.yaml  sha256:8abd85217ee7db4e
-#   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
-#   input     corpus/tissue_boxes.yaml  sha256:9173e6843d9f3baa
-#   builder   lmd/build_unlabeled.py  sha256:d9b7ca57bb970b1e
-#   miao      0.4.2+fork.2
+#   recipe    recipes/lmd_ssl_v3/unlabeled/sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:2d18bc3bb1002f42
+#   corpus    corpus/census-20261116.csv  sha256:3225b47a9b32a4b1  (1187 stores)
+#   input     corpus/windows_p1-99.yaml  sha256:376d2437ec1896ea
+#   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
+#   input     corpus/tissue_boxes.yaml  sha256:918262bb26b896da
+#   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
+#   miao      0.4.2+fork.4
 #
-# NOTE: 1094 stores are under data/ now; this census pinned 1085. The config is
-# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
-# (python measure.py --census) and bump `corpus:` in the recipe.
-#
-# 178 volumes: 5 with a per-volume `resolutions` override, 178 with an intensity window, 11 held to a tissue box.
-# 907 of 1085 censused stores were dropped.
+# 265 volumes: 7 with a per-volume `resolutions` override, 265 with an intensity window, 17 held to a tissue box.
+# 922 of 1187 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 3 volume(s) dropped as "too coarse", named below.
-# window        p1-99 of each volume's stored values -> [0, 1], from corpus/windows_p1-99.yaml
+# window        p1-99 of each volume's stored values -> 0 and 1, NOT clipped (`normalize_clip: false` on every volume): values outside the window fall outside [0, 1]; from corpus/windows_p1-99.yaml
 #
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
 #
 # selection    this recipe draws from PART of the census:
 #   modality     em
-#              500 of 1085 censused stores match; the other 585 are dropped as "not selected".
+#              591 of 1187 censused stores match; the other 596 are dropped as "not selected".
 #              modality / species / source are the first three tokens of the parent name.
 #              A selection is this recipe's choice of data, not a judgement about the data:
 #              a store no recipe should use belongs in corpus/quarantine.yaml.
@@ -59,8 +55,36 @@
 #     FlyID49 shows the pipeline emits a stitched product. A stitched FlyID22/41/45 will not
 #     match this glob and is picked up automatically on the next census bump. Nothing is
 #     permanently lost.
+#   */crop-*_deconvolved  (0 volumes, PERMANENT — never lifted)
+#     A deconvolved copy of a volume the corpus already holds. The two stores of
+#     census-20261116 that match (PPS-261015-002 and rubinlab lobeTm1, each
+#     `crop-002_deconvolved`) have the shape of their `crop-001_fullvol` and show the same
+#     tissue: at the coarsest pyramid level the two arrays correlate 0.95 and 0.81 voxel for
+#     voxel, against 0.28 and 0.15 after a shift of 8 voxels. A config holding both would
+#     sample that tissue twice. The originals stay, because they carry the cell labels. This
+#     is a choice between two renderings of one specimen, made for lmd_ssl_v3. A deconvolved
+#     store with no original beside it needs its own decision: this pattern would drop it too.
+#   em-celegans-CellMap-jrc-dauer-larva/crop-*  (4 volumes, paused since 2026-11-16; ask Emin Orhan)
+#     A worm in embedding resin, imaged as tiled 70 nm sections. 28-44% of each of the four
+#     crops is zero around the tile mosaic, and much of the rest is resin, not worm. A box
+#     found from the zeros lands partly or wholly in the resin (seen on the pictures of
+#     2026-11-16), so these crops need boxes from a texture-based tissue mask. Only a recipe
+#     with a resolution range reaches them at all: 70 nm sections are too coarse for an 8 nm
+#     ladder under max_upsample 8. Unboxed, 5 to 34 of 300 crops per store are blank and 138
+#     to 239 are more than 10% zero. Paused until they have such boxes. The whole volume they
+#     were cut from has them: it is em-celegans-CellMap-jrc-dauer-larva/full in
+#     corpus/external.yaml, which this pattern leaves alone, and a config that holds it leaves
+#     these crops out as covered.
+#   em-cuttlefish-reiser-*/full  (0 volumes, paused since 2026-11-16; ask Emin Orhan)
+#     The two cuttlefish volumes of corpus/external.yaml are stored in 1024^3 gzip blocks, so
+#     every read decompresses about 1 GB for each block it touches. Measured on 2026-11-16
+#     through miao, 100 training crops (256^3 at 8 nm) from each: 10.5 and 10.2 s per crop
+#     (median), against 0.3 s on average for the other external volumes. At 3.8% of the draws
+#     of the default config with external volumes they added 0.4 s to its mean sample. Paused
+#     until a copy in smaller blocks exists, or until a training run shows the loader can
+#     carry them.
 #
-# 11 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
+# 17 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
 #    11.4%  em-celegans-funceworm-jrc-20250908/crop-001
 #    16.9%  em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_ali
@@ -69,20 +93,31 @@
 #    23.2%  em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
 #    24.2%  em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1
 #    24.9%  em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1
+#    56.0%  em-greenmonkey-CellMap-jrc-ccl81-covid-1/crop-001
+#    71.3%  em-mouse-CellMap-jrc-mus-granule-neurons-2/crop-001
+#    77.3%  em-mouse-CellMap-jrc-ctl-id8-2/crop-001
+#    79.7%  em-mouse-CellMap-jrc-mus-sc-zp104a/crop-001
 #    80.8%  em-salamander-jrc-axolotl-heart/crop-002_nucleus005
 #    84.3%  em-salamander-jrc-axolotl-heart/crop-003_nucleus006
+#    86.3%  em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-002
+#    92.3%  em-mouse-CellMap-jrc-ctl-id8-5/crop-001
 #    93.7%  em-salamander-jrc-axolotl-liver/crop-003_nucleus004
 #    94.9%  em-salamander-jrc-axolotl-liver/crop-002_nucleus003
 #
-# 5 volume(s) are too small to hold a 256-voxel patch at 8 nm
-# and were given a finer ladder (median coarsest rung 6.4 nm). Named below.
+# 7 volume(s) are too small to hold a 256-voxel patch at 8 nm
+# and were given a finer ladder (median coarsest rung 5.05 nm). Named below.
 #
 # Dropped, by cause:
-#   not selected          585
+#   not selected          596
 #   below floor           319
+#   quarantined             4
 #   too coarse              3
 #
 # Counted-only causes are mechanical and stated in the recipe. These are named:
+#   quarantined          em-celegans-CellMap-jrc-dauer-larva/crop-001                   em-celegans-CellMap-jrc-dauer-larva/crop-* since 2026-11-16
+#   quarantined          em-celegans-CellMap-jrc-dauer-larva/crop-002                   em-celegans-CellMap-jrc-dauer-larva/crop-* since 2026-11-16
+#   quarantined          em-celegans-CellMap-jrc-dauer-larva/crop-003                   em-celegans-CellMap-jrc-dauer-larva/crop-* since 2026-11-16
+#   quarantined          em-celegans-CellMap-jrc-dauer-larva/crop-004                   em-celegans-CellMap-jrc-dauer-larva/crop-* since 2026-11-16
 #   too coarse           em-human-PyTC-bvem-temporallobe/crop-001_temporallobe          264 nm z vs 8 nm rung = 33.0x (cap 8x)
 #   too coarse           em-macaque-PyTC-bvem-stg/crop-001_stg                          240 nm z vs 8 nm rung = 30.0x (cap 8x)
 #   too coarse           em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0        50 nm z vs 4.84375 nm rung = 10.3x (cap 8x), after its ladde
@@ -90,6 +125,8 @@
 # Ladder overrides (coarsest rung, nm):
 #       2.578  em-rat-lucchi-hippocampus/crop-001_train
 #       2.578  em-rat-lucchi-hippocampus/crop-002_test
+#        4.75  em-mouse-CellMap-jrc-mus-nacc-2/crop-001
+#        5.05  em-human-CellMap-aic-desmosome-3/crop-001
 #         6.4  em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-003_train02
 #         6.4  em-drosophila-flyem-cns-mito-gt-v6/crop-039_box038
 #         6.4  em-drosophila-flyem-cns-mito-gt-v6/crop-122_box121
@@ -110,7 +147,7 @@ output_axes: lcxyz
 samples_per_epoch: 1000
 
 # ---------------------------------------------------------------------------
-# Volumes (178). Per-volume keys override the globals above.
+# Volumes (265). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
 - name: em-celegans-funceworm-jrc-20250414/crop-001
@@ -119,6 +156,7 @@ volumes:
   zarr_version: zarr3
   normalize_max: 163
   normalize_min: 39
+  normalize_clip: false
 - name: em-celegans-funceworm-jrc-20250908/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-20250908/crop-001.zarr
   image_key: raw
@@ -132,12 +170,14 @@ volumes:
     - 3827
   normalize_max: 173
   normalize_min: 31
+  normalize_clip: false
 - name: em-celegans-funceworm-jrc-3fold-2/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-3fold-2/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 175
   normalize_min: 44
+  normalize_clip: false
 - name: em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_align_v2
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_align_v2.zarr
   image_key: raw
@@ -151,54 +191,91 @@ volumes:
     - 6720
   normalize_max: 173
   normalize_min: 44
+  normalize_clip: false
 - name: em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 33647
   normalize_min: 32174
+  normalize_clip: false
 - name: em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: -199
   normalize_min: -1381
+  normalize_clip: false
+- name: em-drosophila-CellMap-jrc-fly-acc-calyx-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-acc-calyx-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 3422
+  normalize_min: 1358
+  normalize_clip: false
+- name: em-drosophila-CellMap-jrc-fly-fsb-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-fsb-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 4218
+  normalize_min: 2103
+  normalize_clip: false
 - name: em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 178
   normalize_min: 0
+  normalize_clip: false
+- name: em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 2163
+  normalize_min: 0
+  normalize_clip: false
+- name: em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 2427
+  normalize_min: 217
+  normalize_clip: false
 - name: em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 219
   normalize_min: 170
+  normalize_clip: false
 - name: em-drosophila-FANC-vnc/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-FANC-vnc/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 247
   normalize_min: 4
+  normalize_clip: false
 - name: em-drosophila-FANC-vnc/crop-002
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-FANC-vnc/crop-002.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 247
   normalize_min: 4
+  normalize_clip: false
 - name: em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-001_test01
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-001_test01.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 227
   normalize_min: 115
+  normalize_clip: false
 - name: em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-002_train01
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-002_train01.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 228
   normalize_min: 125
+  normalize_clip: false
 - name: em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-003_train02
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-003_train02.zarr
   image_key: raw
@@ -209,84 +286,98 @@ volumes:
     - 6.4
   normalize_max: 229
   normalize_min: 119
+  normalize_clip: false
 - name: em-drosophila-banc/crop-001_centralbrain
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-banc/crop-001_centralbrain.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 245
   normalize_min: 8
+  normalize_clip: false
 - name: em-drosophila-banc/crop-002_centralbrain
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-banc/crop-002_centralbrain.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 245
   normalize_min: 7
+  normalize_clip: false
 - name: em-drosophila-banc/crop-003_vnc
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-banc/crop-003_vnc.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 246
   normalize_min: 6
+  normalize_clip: false
 - name: em-drosophila-banc/crop-004_vnc
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-banc/crop-004_vnc.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 246
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-cremi/crop-001_sampleA_train_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-001_sampleA_train_padded.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 169
   normalize_min: 58
+  normalize_clip: false
 - name: em-drosophila-cremi/crop-002_sampleB_train_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-002_sampleB_train_padded.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 173
   normalize_min: 59
+  normalize_clip: false
 - name: em-drosophila-cremi/crop-003_sampleC_train_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 174
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-cremi/crop-004_sampleAplus_test_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-004_sampleAplus_test_padded.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 168
   normalize_min: 57
+  normalize_clip: false
 - name: em-drosophila-cremi/crop-005_sampleBplus_test_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-005_sampleBplus_test_padded.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 172
   normalize_min: 59
+  normalize_clip: false
 - name: em-drosophila-cremi/crop-006_sampleCplus_test_padded
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-006_sampleCplus_test_padded.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 171
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 1
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-039_box038
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-039_box038.zarr
   image_key: raw
@@ -297,120 +388,140 @@ volumes:
     - 6.4
   normalize_max: 253
   normalize_min: 1
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 1
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 3
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 3
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-075_box074.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 1
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 3
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-122_box121
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-122_box121.zarr
   image_key: raw
@@ -421,474 +532,1184 @@ volumes:
     - 6.4
   normalize_max: 253
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-140_box139.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 2
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-162_box161.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 6
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-166_box165.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 3
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-172_box171.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 6
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 1
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-175_box174.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-176_box175.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-180_box179.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 5
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-181_box180.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 5
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 3
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-184_box183.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 4
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-193_box192.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 3
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 1
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-195_box194.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 3
+  normalize_clip: false
 - name: em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-196_box195.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 4
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 249
   normalize_min: 8
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-002_11k_x18000_y17000_z11000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 247
   normalize_min: 13
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 245
   normalize_min: 19
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 248
   normalize_min: 15
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-005_NO_x26000_y22000_z24000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 243
   normalize_min: 18
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 251
   normalize_min: 5
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 247
   normalize_min: 17
+  normalize_clip: false
 - name: em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 249
   normalize_min: 9
+  normalize_clip: false
+- name: em-greenmonkey-CellMap-jrc-ccl81-covid-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-greenmonkey-CellMap-jrc-ccl81-covid-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  bounding_box:
+  - - 72
+    - 3528
+  - - 0
+    - 4368
+  - - 1632
+    - 6120
+  normalize_max: 5721
+  normalize_min: 1743
+  normalize_clip: false
+- name: em-greenmonkey-CellMap-jrc-cos7-11/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-greenmonkey-CellMap-jrc-cos7-11/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 510
+  normalize_min: 192
+  normalize_clip: false
 - name: em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 183
   normalize_min: 85
+  normalize_clip: false
 - name: em-greenmonkey-CellMap-jrc-cos7-1b/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-greenmonkey-CellMap-jrc-cos7-1b/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 183
   normalize_min: 87
+  normalize_clip: false
+- name: em-human-CellMap-aic-desmosome-3/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-aic-desmosome-3/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  resolutions:
+  - - 5.05
+    - 5.05
+    - 5.05
+  normalize_max: 64736
+  normalize_min: 62814
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 152
+  normalize_min: 113
+  normalize_clip: false
 - name: em-human-CellMap-jrc-hela-2/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-2/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 193
   normalize_min: 120
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-21/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-21/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 203
+  normalize_min: 101
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-22/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-22/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 203
+  normalize_min: 130
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-22/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-22/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 205
+  normalize_min: 127
+  normalize_clip: false
 - name: em-human-CellMap-jrc-hela-3/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-3/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 22
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-bfa/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-bfa/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 190
+  normalize_min: 162
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-h89-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-h89-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 1963
+  normalize_min: 1445
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-h89-1/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-h89-1/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 2045
+  normalize_min: 1422
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-h89-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-h89-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 2065
+  normalize_min: 1602
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-nz-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-nz-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: -373
+  normalize_min: -2297
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hela-nz-1/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hela-nz-1/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: -470
+  normalize_min: -2211
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hum-airway-14953vc/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hum-airway-14953vc/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 184
+  normalize_min: 61
+  normalize_clip: false
+- name: em-human-CellMap-jrc-hum-airway-14953vc/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-hum-airway-14953vc/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 185
+  normalize_min: 52
+  normalize_clip: false
 - name: em-human-CellMap-jrc-jurkat-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-jurkat-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 217
+  normalize_clip: false
 - name: em-human-CellMap-jrc-macrophage-2/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-macrophage-2/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 249
   normalize_min: 216
+  normalize_clip: false
 - name: em-human-CellMap-jrc-sum159-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-sum159-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 194
+  normalize_clip: false
 - name: em-human-CellMap-jrc-sum159-4/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-sum159-4/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 188
   normalize_min: 161
+  normalize_clip: false
 - name: em-human-CellMap-jrc-ut21-1413-003/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-ut21-1413-003/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 169
   normalize_min: 35
+  normalize_clip: false
 - name: em-human-H01-cortex/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-H01-cortex/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-human-MitoVerse-wei20-temporal-lobe/crop-001_mitoEM-H
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-MitoVerse-wei20-temporal-lobe/crop-001_mitoEM-H.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 226
   normalize_min: 23
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-001_z0000_y0000_x0000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-001_z0000_y0000_x0000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 226
   normalize_min: 33
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-002_z0000_y0000_x3584
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-002_z0000_y0000_x3584.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 229
   normalize_min: 29
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-003_z0000_y3584_x0000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-003_z0000_y3584_x0000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 225
   normalize_min: 27
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-004_z0000_y3584_x3584
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-004_z0000_y3584_x3584.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 226
   normalize_min: 27
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-005_z0475_y1792_x1792
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-005_z0475_y1792_x1792.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 225
   normalize_min: 18
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-006_z0950_y0000_x0000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-006_z0950_y0000_x0000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 224
   normalize_min: 0
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-007_z0950_y0000_x3584
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-007_z0950_y0000_x3584.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 225
   normalize_min: 0
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-008_z0950_y3584_x0000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-008_z0950_y3584_x0000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 224
   normalize_min: 0
+  normalize_clip: false
 - name: em-human-PyTC-axonem-cortex/crop-009_z0950_y3584_x3584
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-PyTC-axonem-cortex/crop-009_z0950_y3584_x3584.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 224
   normalize_min: 0
+  normalize_clip: false
 - name: em-hydra-zhang2025/crop-001_x106212_y65861_z226
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-hydra-zhang2025/crop-001_x106212_y65861_z226.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 48
+  normalize_clip: false
 - name: em-hydra-zhang2025/crop-002_x33815_y86408_z95
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-hydra-zhang2025/crop-002_x33815_y86408_z95.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 0
+  normalize_clip: false
 - name: em-hydra-zhang2025/crop-003_x114198_y54198_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-hydra-zhang2025/crop-003_x114198_y54198_z0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 252
   normalize_min: 35
+  normalize_clip: false
 - name: em-mosquito-bao2025-antennallobe/crop-001_x114369_y44359_z3105
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mosquito-bao2025-antennallobe/crop-001_x114369_y44359_z3105.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 251
   normalize_min: 0
+  normalize_clip: false
 - name: em-mosquito-bao2025-antennallobe/crop-002_x38748_y49136_z3426
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mosquito-bao2025-antennallobe/crop-002_x38748_y49136_z3426.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 250
   normalize_min: 0
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-choroid-plexus-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-choroid-plexus-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 187
+  normalize_min: 155
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-ctl-id8-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-ctl-id8-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 214
   normalize_min: 184
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-ctl-id8-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-ctl-id8-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  bounding_box:
+  - - 72
+    - 6136
+  - - 136
+    - 1072
+  - - 336
+    - 7868
+  normalize_max: 183
+  normalize_min: 150
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-ctl-id8-3/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-ctl-id8-3/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 218
+  normalize_min: 101
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-ctl-id8-4/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-ctl-id8-4/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 168
+  normalize_min: 105
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-ctl-id8-5/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-ctl-id8-5/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  bounding_box:
+  - - 0
+    - 5200
+  - - 0
+    - 4865
+  - - 24
+    - 1088
+  normalize_max: 206
+  normalize_min: 160
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-cortex-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-cortex-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 35899
+  normalize_min: 34707
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-cortex-3/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-cortex-3/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 1210
+  normalize_min: 912
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-cortex-4/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-cortex-4/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 35464
+  normalize_min: 34529
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-epididymis-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-epididymis-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 169
+  normalize_min: 34
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-epididymis-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-epididymis-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 163
+  normalize_min: 13
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-granule-neurons-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-granule-neurons-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 7729
+  normalize_min: 4471
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-granule-neurons-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-granule-neurons-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  bounding_box:
+  - - 284
+    - 1924
+  - - 0
+    - 528
+  - - 0
+    - 3946
+  normalize_max: 10637
+  normalize_min: 6820
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-granule-neurons-3/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-granule-neurons-3/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 10201
+  normalize_min: 6680
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 236
+  normalize_min: 28
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  bounding_box:
+  - - 816
+    - 12854
+  - - 720
+    - 11152
+  - - 0
+    - 1000
+  normalize_max: 236
+  normalize_min: 33
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-heart-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-heart-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 202
   normalize_min: 93
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-heart-4/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-heart-4/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 38337
+  normalize_min: 37700
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-heart-6/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-heart-6/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 34962
+  normalize_min: 30266
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-hippocampus-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-hippocampus-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 181
+  normalize_min: 57
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-hippocampus-1/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-hippocampus-1/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 183
+  normalize_min: 54
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-kidney/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 184
   normalize_min: 55
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-kidney-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 183
+  normalize_min: 42
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-kidney-2/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-2/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 181
+  normalize_min: 56
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-kidney-2/crop-003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-2/crop-003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 185
+  normalize_min: 61
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-kidney-3/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-3/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 193
   normalize_min: 96
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-kidney-4/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-4/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 35909
+  normalize_min: 34351
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 162
   normalize_min: 38
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-liver/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 184
   normalize_min: 56
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 181
+  normalize_min: 64
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-2/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-2/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 182
+  normalize_min: 47
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-liver-3/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-3/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 194
   normalize_min: 95
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-4/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-4/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 162
+  normalize_min: 84
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-4/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-4/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 167
+  normalize_min: 73
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-5/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-5/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 190
+  normalize_min: 94
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-5/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-5/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 190
+  normalize_min: 100
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-5/crop-003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-5/crop-003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 190
+  normalize_min: 97
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-6/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-6/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 160
+  normalize_min: 50
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-6/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-6/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 151
+  normalize_min: 65
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-6/crop-003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-6/crop-003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 145
+  normalize_min: 52
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-7/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-7/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 217
+  normalize_min: 52
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-7/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-7/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 236
+  normalize_min: 46
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-8/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-8/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 35951
+  normalize_min: 34825
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-liver-zon-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-zon-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 197
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-liver-zon-2/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-zon-2/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 195
   normalize_min: 41
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 243
+  normalize_min: 27
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 243
+  normalize_min: 28
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 242
+  normalize_min: 23
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 237
+  normalize_min: 29
+  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-nacc-1/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-nacc-1/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 235
   normalize_min: 75
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-nacc-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-nacc-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  resolutions:
+  - - 4.75
+    - 4.75
+    - 4.75
+  normalize_max: 1294
+  normalize_min: 1131
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-nacc-3/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-nacc-3/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 83
+  normalize_min: 41
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-nacc-4/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-nacc-4/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 70
+  normalize_min: 40
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-pacinian-corpuscle/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-pacinian-corpuscle/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 250
+  normalize_min: 6
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-pacinian-corpuscle/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-pacinian-corpuscle/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 250
+  normalize_min: 7
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-pancreas-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-pancreas-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 12741
+  normalize_min: 6291
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-pancreas-2/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-pancreas-2/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 255
+  normalize_min: 235
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-pancreas-3/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-pancreas-3/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 924
+  normalize_min: 713
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-pancreas-4/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-pancreas-4/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 186
+  normalize_min: 51
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-pancreas-4/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-pancreas-4/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 176
+  normalize_min: 37
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-001_crop1000
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-001_crop1000.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 181
+  normalize_min: 87
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-002_crop1001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-002_crop1001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 162
+  normalize_min: 52
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-003_crop1002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-003_crop1002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 189
+  normalize_min: 83
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-004_crop1003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-004_crop1003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 174
+  normalize_min: 71
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-005_crop1068
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-005_crop1068.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 205
+  normalize_min: 92
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-006_crop507
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-006_crop507.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 145
+  normalize_min: 19
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-007_crop508
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-007_crop508.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 146
+  normalize_min: 35
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-008_crop509
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-008_crop509.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 174
+  normalize_min: 86
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-009_crop552
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-009_crop552.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 170
+  normalize_min: 86
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-salivary-1/crop-010_crop999
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-salivary-1/crop-010_crop999.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 199
+  normalize_min: 90
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-sc-zp104a/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-sc-zp104a/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  bounding_box:
+  - - 512
+    - 2923
+  - - 0
+    - 4594
+  - - 0
+    - 5992
+  normalize_max: 206
+  normalize_min: 148
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-sc-zp105a/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-sc-zp105a/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 226
+  normalize_min: 188
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-skin-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-skin-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 187
+  normalize_min: 53
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-skin-1/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-skin-1/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 184
+  normalize_min: 63
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-skin-1/crop-003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-skin-1/crop-003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 187
+  normalize_min: 65
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-thymus-1/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-thymus-1/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 185
+  normalize_min: 93
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-thymus-1/crop-002
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-thymus-1/crop-002.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 195
+  normalize_min: 97
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-thymus-1/crop-003
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-thymus-1/crop-003.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 191
+  normalize_min: 95
+  normalize_clip: false
 - name: em-mouse-Jiefu-cerebellum/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Jiefu-cerebellum/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 184
   normalize_min: 61
+  normalize_clip: false
 - name: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 245
   normalize_min: 23
+  normalize_clip: false
 - name: em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 234
   normalize_min: 7
+  normalize_clip: false
 - name: em-mouse-MICrONS-minnie65/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MICrONS-minnie65/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 157
   normalize_min: 111
+  normalize_clip: false
 - name: em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 195
   normalize_min: 57
+  normalize_clip: false
 - name: em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-001_neg0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-001_neg0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 231
   normalize_min: 13
+  normalize_clip: false
 - name: em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-002_neg1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-002_neg1.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 233
   normalize_min: 9
+  normalize_clip: false
 - name: em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-003_pos0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-003_pos0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 230
   normalize_min: 14
+  normalize_clip: false
 - name: em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-004_pos1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-004_pos1.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 232
   normalize_min: 10
+  normalize_clip: false
 - name: em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-005_pos2
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-005_pos2.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 232
   normalize_min: 11
+  normalize_clip: false
 - name: em-mouse-MitoVerse-jiang25-brainstem/crop-001_vol0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-jiang25-brainstem/crop-001_vol0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 220
   normalize_min: 14
+  normalize_clip: false
 - name: em-mouse-MitoVerse-jiang25-brainstem/crop-002_vol1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-jiang25-brainstem/crop-002_vol1.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 228
   normalize_min: 26
+  normalize_clip: false
 - name: em-mouse-MitoVerse-jiang25-brainstem/crop-003_vol2
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-jiang25-brainstem/crop-003_vol2.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 219
   normalize_min: 14
+  normalize_clip: false
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1.zarr
   image_key: raw
@@ -902,6 +1723,7 @@ volumes:
     - 961
   normalize_max: 226
   normalize_min: 44
+  normalize_clip: false
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2.zarr
   image_key: raw
@@ -915,6 +1737,7 @@ volumes:
     - 835
   normalize_max: 226
   normalize_min: 44
+  normalize_clip: false
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3.zarr
   image_key: raw
@@ -928,6 +1751,7 @@ volumes:
     - 703
   normalize_max: 220
   normalize_min: 44
+  normalize_clip: false
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1.zarr
   image_key: raw
@@ -941,6 +1765,7 @@ volumes:
     - 670
   normalize_max: 218
   normalize_min: 121
+  normalize_clip: false
 - name: em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2.zarr
   image_key: raw
@@ -954,108 +1779,126 @@ volumes:
     - 705
   normalize_max: 191
   normalize_min: 21
+  normalize_clip: false
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-006_pinky_stitched_vol19-vol34
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-006_pinky_stitched_vol19-vol34.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 1
+  normalize_clip: false
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-007_pinky_stitched_vol19-vol34_realigned
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-007_pinky_stitched_vol19-vol34_realigned.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 1
+  normalize_clip: false
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-008_pinky_stitched_vol40-vol41
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-008_pinky_stitched_vol40-vol41.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 1
+  normalize_clip: false
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-013_pinky_vol401
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-013_pinky_vol401.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 250
   normalize_min: 1
+  normalize_clip: false
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-014_pinky_vol501
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-014_pinky_vol501.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 253
   normalize_min: 10
+  normalize_clip: false
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-015_pinky_vol502
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-015_pinky_vol502.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 249
   normalize_min: 1
+  normalize_clip: false
 - name: em-mouse-MitoVerse-turner22-pinky-v1/crop-016_pinky_vol503
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-turner22-pinky-v1/crop-016_pinky_vol503.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 249
   normalize_min: 4
+  normalize_clip: false
 - name: em-mouse-PYR-ca3-hippocampus/crop-001_ca3
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PYR-ca3-hippocampus/crop-001_ca3.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 228
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PYR-ca3-hippocampus/crop-002_ca3
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PYR-ca3-hippocampus/crop-002_ca3.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 227
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PYR-ca3-hippocampus/crop-003_ca3
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PYR-ca3-hippocampus/crop-003_ca3.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 227
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PyTC-axonem-cortex/crop-001_z0000_y3584_x0000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-001_z0000_y3584_x0000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PyTC-axonem-cortex/crop-002_z0350_y1792_x1792
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-002_z0350_y1792_x1792.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 254
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PyTC-axonem-cortex/crop-003_z0700_y0000_x0000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-003_z0700_y0000_x0000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 238
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PyTC-axonem-cortex/crop-004_z0700_y0000_x3584
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-004_z0700_y0000_x3584.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 237
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PyTC-axonem-cortex/crop-005_z0700_y3584_x0000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-005_z0700_y3584_x0000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 239
   normalize_min: 0
+  normalize_clip: false
 - name: em-mouse-PyTC-axonem-cortex/crop-006_z0700_y3584_x3584
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PyTC-axonem-cortex/crop-006_z0700_y3584_x3584.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 236
   normalize_min: 0
+  normalize_clip: false
 - name: em-rat-MitoVerse-wei20-visual-cortex/crop-001_mitoEM-R
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-rat-MitoVerse-wei20-visual-cortex/crop-001_mitoEM-R.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 239
   normalize_min: 11
+  normalize_clip: false
 - name: em-rat-lucchi-hippocampus/crop-001_train
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-rat-lucchi-hippocampus/crop-001_train.zarr
   image_key: raw
@@ -1066,6 +1909,7 @@ volumes:
     - 2.578125
   normalize_max: 196
   normalize_min: 80
+  normalize_clip: false
 - name: em-rat-lucchi-hippocampus/crop-002_test
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-rat-lucchi-hippocampus/crop-002_test.zarr
   image_key: raw
@@ -1076,18 +1920,21 @@ volumes:
     - 2.578125
   normalize_max: 196
   normalize_min: 78
+  normalize_clip: false
 - name: em-salamander-jrc-amphiuma-liver/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-amphiuma-liver/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 190
   normalize_min: 61
+  normalize_clip: false
 - name: em-salamander-jrc-axolotl-heart/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-axolotl-heart/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 177
   normalize_min: 57
+  normalize_clip: false
 - name: em-salamander-jrc-axolotl-heart/crop-002_nucleus005
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-axolotl-heart/crop-002_nucleus005.zarr
   image_key: raw
@@ -1101,6 +1948,7 @@ volumes:
     - 10244
   normalize_max: 168
   normalize_min: 28
+  normalize_clip: false
 - name: em-salamander-jrc-axolotl-heart/crop-003_nucleus006
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-axolotl-heart/crop-003_nucleus006.zarr
   image_key: raw
@@ -1114,12 +1962,14 @@ volumes:
     - 5085
   normalize_max: 181
   normalize_min: 70
+  normalize_clip: false
 - name: em-salamander-jrc-axolotl-liver/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-axolotl-liver/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 186
   normalize_min: 45
+  normalize_clip: false
 - name: em-salamander-jrc-axolotl-liver/crop-002_nucleus003
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-axolotl-liver/crop-002_nucleus003.zarr
   image_key: raw
@@ -1133,6 +1983,7 @@ volumes:
     - 9860
   normalize_max: 181
   normalize_min: 57
+  normalize_clip: false
 - name: em-salamander-jrc-axolotl-liver/crop-003_nucleus004
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-salamander-jrc-axolotl-liver/crop-003_nucleus004.zarr
   image_key: raw
@@ -1146,135 +1997,158 @@ volumes:
     - 4492
   normalize_max: 175
   normalize_min: 40
+  normalize_clip: false
 - name: em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 175
   normalize_min: 42
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-001_x27648_y32963_z3143
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-001_x27648_y32963_z3143.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 249
   normalize_min: 7
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-002_x58228_y25201_z3904
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-002_x58228_y25201_z3904.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 247
   normalize_min: 1
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-003_x98895_y29905_z4127
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-003_x98895_y29905_z4127.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 249
   normalize_min: 4
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-004_gt-box-8nm_x59517_y30379_z2000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-004_gt-box-8nm_x59517_y30379_z2000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 232
   normalize_min: 16
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-005_gt-em-8nm_x74367_y33700_z2000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-005_gt-em-8nm_x74367_y33700_z2000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 236
   normalize_min: 15
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-006_gt-em-roi14_x71500_y45000_z2000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-006_gt-em-roi14_x71500_y45000_z2000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 227
   normalize_min: 19
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-007_gt-em-roi16_x88500_y45000_z2000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-007_gt-em-roi16_x88500_y45000_z2000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 223
   normalize_min: 18
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-008_gt-em_x61364_y37130_z2000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-008_gt-em_x61364_y37130_z2000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 229
   normalize_min: 18
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-009_gt-roi1_x80000_y35000_z1350
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-009_gt-roi1_x80000_y35000_z1350.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-010_gt-roi12_x89000_y60000_z2000
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-010_gt-roi12_x89000_y60000_z2000.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 237
   normalize_min: 16
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-011_gt-roi2_x80000_y60000_z1350
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-011_gt-roi2_x80000_y60000_z1350.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 255
   normalize_min: 0
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-012_gt-roi3_x68000_y37500_z1350
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-012_gt-roi3_x68000_y37500_z1350.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 243
   normalize_min: 0
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-013_gt-roi4_x66500_y53500_z1350
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-013_gt-roi4_x66500_y53500_z1350.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 243
   normalize_min: 0
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-014_gt-roi5_x55000_y29000_z1350
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-014_gt-roi5_x55000_y29000_z1350.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 237
   normalize_min: 0
+  normalize_clip: false
 - name: em-zebrafish-fish1/crop-015_gt-roi6_x55000_y63000_z1350
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-015_gt-roi6_x55000_y63000_z1350.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 237
   normalize_min: 0
+  normalize_clip: false
 - name: em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 240
   normalize_min: 1
+  normalize_clip: false
 - name: em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 242
   normalize_min: 1
+  normalize_clip: false
 - name: em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 240
   normalize_min: 1
+  normalize_clip: false
 - name: em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 240
   normalize_min: 1
+  normalize_clip: false
 - name: em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 239
   normalize_min: 1
+  normalize_clip: false
 - name: em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 243
   normalize_min: 1
+  normalize_clip: false

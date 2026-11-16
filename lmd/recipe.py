@@ -103,6 +103,12 @@ COMMON_OPTIONAL = {
     # the default, corpus/windows_p<lo>-<hi>.yaml otherwise), and a pair other than the default
     # is part of the name (`win1-99`): it changes every image a model sees.
     "window": list(DEFAULT_WINDOW),
+    # Whether the window clips. true (miao's default): values outside the window are clipped to
+    # it first, so every image lies in [0, 1]. false: the window is a plain linear map, lo -> 0
+    # and hi -> 1, and values outside it fall outside [0, 1] (miao's `normalize_clip`, written
+    # on every volume). Like the window it changes every image a model sees, so false is part
+    # of the name (`noclip`).
+    "normalize_clip": True,
 }
 
 UNLABELED_REQUIRED = ("size_weighting_exponent",)
@@ -131,6 +137,13 @@ UNLABELED_OPTIONAL: dict = {
     # finer is judged on the finer rung. See `lmd.build_unlabeled.too_coarse`. With a resolution
     # range it raises each volume's fine end instead (`lmd.build_unlabeled.fine_end`).
     "max_upsample": None,
+    # Whether to take the volumes outside data/ as well: the entries of corpus/external.yaml, as
+    # the pinned census recorded them (whole volumes in other labs' folders: N5, precomputed,
+    # zarr). false, the default, is what every recipe meant before the key existed: LMD's stores
+    # only. true is part of the name (`ext`), because it changes which volumes a model sees. An
+    # LMD store that is a crop of an external volume the config holds is then left out (the
+    # entry's `covers:`), so its tissue is not drawn twice.
+    "external": False,
 }
 
 # Keys of a `select:` block. The first three are the taxonomy tokens of a store's parent name;
@@ -318,7 +331,9 @@ class Recipe:
     rejected: list[dict] = field(default_factory=list)
     tag: str = ""
     window: tuple[float, float] = DEFAULT_WINDOW   # percentiles mapped to 0 and 1
+    normalize_clip: bool = True       # False: the window is a linear map and clips nothing
     resolution_range_nm: tuple[float, float] | None = None   # (lo, hi); None == a fixed ladder
+    external: bool = False            # True: also the volumes of corpus/external.yaml
 
     # -- derived ------------------------------------------------------------
 
@@ -335,6 +350,15 @@ class Recipe:
     def windows_path(self) -> Path:
         """The registry this recipe's windows come from (see `lmd.corpus.windows_registry`)."""
         return windows_registry(self.window)
+
+    @property
+    def window_text(self) -> str:
+        """How a config header states the window: which percentiles, and whether it clips."""
+        what = f"{window_label(self.window)} of each volume's stored values -> "
+        if self.normalize_clip:
+            return what + "[0, 1]"
+        return what + ("0 and 1, NOT clipped (`normalize_clip: false` on every volume): values "
+                       "outside the window fall outside [0, 1]")
 
     @property
     def scale_class(self) -> str:
@@ -375,12 +399,14 @@ class Recipe:
         change no volume and no ladder (output_axes, samples_per_epoch, cache_bytes) are not.
         Optional parts appear only when they are not the default, so the common case stays short.
 
-            unlabeled    [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
-                         _<up8|up4x4x8|upany>[_provisional][_margin<m>][_win<lo>-<hi>]
+            unlabeled    [ext_][sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>
+                         _<min1e8|nofloor>_<up8|up4x4x8|upany>[_provisional][_margin<m>]
+                         [_win<lo>-<hi>][_noclip]
             labeled      <ladder>nm_p<patch>[_swe<exp>][_up<cap>][_crop<edge>][_arraybox]
-                         [_win<lo>-<hi>]
+                         [_win<lo>-<hi>][_noclip]
 
         `<ladder>nm` is `8nm` or `8-16-32nm` for a ladder and `4to16nm` for a resolution range.
+        `ext` says the recipe also takes the volumes outside data/ (`external: true`).
         `sel-<tokens>` is derived from a modality / species / source selection and so cannot
         disagree with it; `glob-<tag>` is the only human-written part, required when a recipe
         selects by include / exclude patterns, which nothing could name automatically.
@@ -391,6 +417,8 @@ class Recipe:
         to the config filename by `out_path`.
         """
         parts: list[str] = []
+        if self.external:
+            parts.append("ext")
         if self.select is not None:
             toks = [*self.select.modality, *self.select.species, *self.select.source]
             if toks:
@@ -424,6 +452,8 @@ class Recipe:
                 parts.append("arraybox")
         if self.window != DEFAULT_WINDOW:
             parts.append("win" + window_label(self.window).removeprefix("p"))
+        if not self.normalize_clip:
+            parts.append("noclip")
         return "_".join(parts)
 
     def name_problem(self) -> str | None:
@@ -873,6 +903,12 @@ def load(path: Path | str) -> Recipe:
                     "experiment directory it lives in (e.g. recipes/lmd_ssl_v3/labeled/); "
                     "a different set is a new version, not a differently named file.")
 
+    clip = raw.get("normalize_clip", COMMON_OPTIONAL["normalize_clip"])
+    if not isinstance(clip, bool):
+        _fail(path, f"normalize_clip must be true or false, got {clip!r}. false leaves the "
+                    "window unclipped, so values outside it fall outside [0, 1]; omit it for "
+                    "the default, true.")
+
     kw: dict = dict(
         path=path, kind=kind, title=str(raw["title"]), corpus=corpus, tag=tag,
         ladder_nm=ladder, resolution_range_nm=res_range, patch=patch,
@@ -883,6 +919,7 @@ def load(path: Path | str) -> Recipe:
         search_margin=margin,
         on_missing_window=omw,
         window=_check_window(path, raw.get("window")),
+        normalize_clip=clip,
     )
 
     if kind == "unlabeled":
@@ -902,8 +939,13 @@ def load(path: Path | str) -> Recipe:
                         "A selection by modality/species/source is named sel-<tokens> from the "
                         "tokens themselves, and a recipe without select: has no free-text name "
                         "part -- the experiment directory is where a human names things.")
+        external = raw.get("external", UNLABELED_OPTIONAL["external"])
+        if not isinstance(external, bool):
+            _fail(path, f"external must be true or false, got {external!r}. true also takes the "
+                        "volumes of corpus/external.yaml; omit it for the default, false.")
         kw.update(size_weighting_exponent=swe, min_voxels=int(mv), select=select,
-                  max_upsample=_check_max_upsample(path, raw.get("max_upsample")))
+                  max_upsample=_check_max_upsample(path, raw.get("max_upsample")),
+                  external=external)
     else:
         crop = raw.get("crop_regions_to")
         if crop is not None and (not isinstance(crop, list) or len(crop) != 3

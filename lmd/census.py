@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Take a dated snapshot of every .zarr store under data/.
+"""Take a dated snapshot of every .zarr store under data/, and of every external volume.
 
 Metadata only -- OME-NGFF JSON plus one array header per store, never the arrays -- so a full
 pass over ~900 stores is seconds on NFS, where constructing miao VolumeDatasets would be many
 minutes and would also fail on exactly the stores a census exists to record.
+
+The volumes of corpus/external.yaml follow the stores of data/, one row each, with their `path`
+and `format` filled in. They are N5 groups, precomputed volumes and zarr groups in other people's
+folders, so their metadata is read with miao's own readers (`miao.formats`) rather than a second
+set here; the walk of data/ still needs no miao.
 
 A snapshot is immutable once written. `build` pins one by name, so overwriting a snapshot in
 place would silently change every config built from it -- which is the thing this repo is
@@ -16,8 +21,15 @@ import csv
 from datetime import date
 from pathlib import Path
 
-from .corpus import CENSUS_COLUMNS, DATA, REPO, require_data
+import numpy as np
+
+from .corpus import CENSUS_COLUMNS, DATA, EXTERNAL, REPO, load_external, require_data
 from .ome import OmeError, read_store
+
+# Units an external volume's axes may carry. miao compares a store's voxel sizes with a config's
+# resolutions as bare numbers, and every config here is written in nm, so a volume recorded in
+# anything else would be read at the wrong scale: it is recorded as unreadable instead.
+NM_UNITS = ("nanometer", "nanometers", "nm")
 
 
 def scan(data: Path = DATA) -> list[dict]:
@@ -39,6 +51,64 @@ def scan(data: Path = DATA) -> list[dict]:
             voxels=m.voxels, n_channels=m.n_channels, labels=";".join(m.labels),
             error="", note=m.note,
         ))
+    lmd = {f"{r['parent']}/{r['crop']}" for r in rows}
+    external = scan_external()
+    clash = sorted(f"{r['parent']}/{r['crop']}" for r in external
+                   if f"{r['parent']}/{r['crop']}" in lmd)
+    if clash:
+        raise SystemExit(f"{EXTERNAL.relative_to(REPO)} names {clash}, which data/ already holds "
+                         "under the same name. Give the external volume another crop name.")
+    return rows + external
+
+
+def scan_external() -> list[dict]:
+    """One row per volume of corpus/external.yaml, in the file's order.
+
+    A row is what a store's row is, read at the volume's finest level, plus `path` and `format`
+    (the latter only for N5 and precomputed; a zarr volume has its `zarr_version`). `image_key` is
+    empty, because `path` is the multiscale group or volume directory itself. A volume that cannot
+    be read, or whose axes are not in nm, gets an `error` and is dropped by every build.
+    """
+    entries = load_external()
+    if not entries:
+        return []
+    try:
+        from miao.formats import read_metadata
+    except ImportError as exc:
+        raise SystemExit(
+            f"{EXTERNAL.relative_to(REPO)} lists {len(entries)} volume(s), and reading them needs "
+            f"miao's N5 / precomputed readers (our fork from 0.4.2+fork.4 on): {exc}") from exc
+
+    rows = []
+    for e in entries.values():
+        parent, _, crop = e.name.partition("/")
+        row = dict(parent=parent, crop=crop, path=str(e.path),
+                   format=e.format if e.format in ("n5", "precomputed") else "",
+                   zarr_version={"zarr2": 2, "zarr3": 3}.get(e.format, ""))
+        try:
+            m = read_metadata(e.path, "", e.format)
+            s0 = m.scales[min(m.scales)]
+            names = list(m.axis_names)
+            spatial = [i for i, a in enumerate(names) if a in "xyz"]
+            units = sorted({str(m.axes[i].get("unit") or "") for i in spatial})
+            if any(u not in NM_UNITS for u in units):
+                raise ValueError(f"voxel sizes are in {units}, not nm; miao would read the "
+                                 "numbers as nm")
+            outer = list(m.outer_scale) if len(m.outer_scale) == len(names) else [1.0] * len(names)
+            vox = [float(s0.scale_factors[i]) * float(outer[i]) for i in spatial]
+            shape = [int(s0.shape[i]) for i in spatial]
+            row.update(
+                n_levels=len(m.scales), axes="".join(names),
+                spatial_axes="".join(names[i] for i in spatial), image_key="",
+                dtype=np.dtype(s0.dtype).name, shape="x".join(str(v) for v in shape),
+                voxel_nm=",".join(f"{v:.4g}" for v in vox),
+                voxels=int(np.prod(shape, dtype=np.int64)),
+                n_channels=int(s0.shape[names.index("c")]) if "c" in names else 1,
+                labels="", error="", note="",
+            )
+        except Exception as exc:  # noqa: BLE001  (whatever a foreign store can raise is the finding)
+            row.update(error=" ".join(f"{type(exc).__name__}: {exc}".split())[:300])
+        rows.append(row)
     return rows
 
 
@@ -66,6 +136,8 @@ def take(out: Path | None = None, *, data: Path = DATA, force: bool = False) -> 
 
 
 def summarize(rows: list[dict]) -> str:
+    external = [r for r in rows if r.get("path")]
+    rows = [r for r in rows if not r.get("path")]
     ok = [r for r in rows if not r.get("error")]
     lines = [
         f"{len(rows)} stores, {len(ok)} with readable multiscales, {len(rows) - len(ok)} errors",
@@ -77,7 +149,13 @@ def summarize(rows: list[dict]) -> str:
         f"non-uint8            : {sum(1 for r in ok if r['dtype'] != 'uint8')} stores",
         f"multi-channel        : {sum(1 for r in ok if r['n_channels'] != 1)} stores",
     ]
-    for r in rows:
+    if external:
+        ext_ok = [r for r in external if not r.get("error")]
+        lines.append(
+            f"external volumes     : {len(external)} ({EXTERNAL.relative_to(REPO)}), "
+            f"{len(ext_ok)} readable, {sum(r['voxels'] for r in ext_ok) / 1e12:.2f} T voxels at "
+            "their finest level")
+    for r in rows + external:
         if r.get("error"):
             lines.append(f"  ERROR {r['parent']}/{r['crop']}: {r['error']}")
         elif r.get("note"):

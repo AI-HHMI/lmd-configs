@@ -1,0 +1,405 @@
+# Volumes outside data/ that a recipe with `external: true` takes.
+#
+# LMD holds crops. The volumes they were cut from, and others nobody cropped, stay in the folders of the labs and
+# project teams that own them, as N5 groups, Neuroglancer precomputed volumes and zarr groups. A recipe that sets
+# `external: true` takes the volumes listed here beside the stores of data/, through the same gates: size floor,
+# resolution cap, ladder search, intensity window, tissue box.
+#
+# An entry is `<name>:` with
+#   path     the multiscale group (zarr, N5) or the volume directory (precomputed): what miao opens with an
+#            empty image_key
+#   format   zarr2 | zarr3 | n5 | precomputed
+#   covers   (optional) globs over the names of the stores of data/ that are crops of this volume. A config that
+#            holds the volume leaves those stores out, so their tissue is not drawn twice. (Rule of 2026-11-16:
+#            where LMD and a volume here overlap, use the larger one, which is the original.)
+#   note     (optional) what it is
+# A name follows LMD's scheme, <modality>-<species>-<source>-<specimen>/<crop>, with `full` as the crop of a whole
+# volume and, where LMD has crops of the same dataset, their parent. `select:` and describe.py read the first
+# three tokens, as for a store.
+#
+# What a volume holds (shape, voxel size, dtype, levels) is not written here. `measure.py --census` reads it into a
+# row of the dated census, and a recipe pins the census: a new or moved entry reaches a config only through a new
+# census. Taking an entry OUT works at the next build: a census row this file no longer lists is dropped.
+# Windows (corpus/windows*.yaml) and tissue boxes (corpus/tissue_boxes.yaml) are keyed by the same names.
+#
+# Only volumes we may train on belong here. The owners' answers are in the sheet "MIA Non-LMD Data Permissions";
+# a volume is listed only if its status there carries `training`. As of 2026-11-16 that leaves out the two MPI
+# FIB-SEM samples (no use), the Schulze whole-brain LICONN volume (no response), the naked mole-rat and the
+# CellMap volumes that are not public (permission being checked).
+#
+# Not listed yet, though cleared: FlyEM's AbG and the zebra finch j0126 volume (no OME metadata, so miao cannot
+# open them as they are) and the 15 LICONN volumes (their stored voxel sizes are wrong).
+#
+# First written by /nrs/scicompsoft/orhane/probes/lmd_census/external_20261116/make_external.py from the manifest
+# of the non-LMD probe; kept by hand from here on.
+
+em-zebrafish-fish2/full:
+  path: /nrs/fishemf/raw-grayscale-8nm/em_sofima_240112_raw
+  format: precomputed
+  covers: ["em-zebrafish-fish2/crop-*"]
+  note: >
+    Larval zebrafish "fish2", serial-section EM, SOFIMA alignment of 2024-01-12 (FishEM project).
+
+em-drosophila-fafb-v14/full:
+  path: /groups/futusa/futusa/projects/fafb/v14_align_tps_20170818_dmg.n5/volumes/raw
+  format: n5
+  covers: ["em-drosophila-cremi/crop-*"]
+  note: >
+    Drosophila full adult female brain (FAFB v14), ssTEM. The CREMI volumes were cut from this brain and
+    realigned, which is why LMD's CREMI crops count as covered.
+
+em-drosophila-flyem-malecns-16nm/full:
+  path: /nrs/flyem/render/n5/Z0720_07m_CNS-dvid-coords.n5
+  format: n5
+  note: >
+    Drosophila male CNS (FlyEM), FIB-SEM. The 8 nm level is not on disk: 16 nm is the finest. The optic lobe
+    volume below is part of this CNS, at 8 nm, and so are LMD's em-drosophila-flyem-cns-mito-gt-v6 crops
+    (cut from the public 8 nm volume, per their metadata). Both are kept beside it and not listed under
+    `covers`: they are the only 8 nm data of this CNS on disk (user, 2026-11-16: use the copies on disk,
+    including the optic lobe).
+
+em-drosophila-flyem-optic-lobe/full:
+  path: /nrs/flyem/optic-lobe/optic-lobe-grayscale
+  format: precomputed
+  note: >
+    Drosophila optic lobe (FlyEM), FIB-SEM at 8 nm; lies inside the male CNS.
+
+em-drosophila-flyem-yakuba-cns-z0422-17/full:
+  path: /nrs/fibsem/render/n5/Z0422_17_VNC_1.n5/slab-align/run_20230615_200702/pass12
+  format: n5
+  note: >
+    D. yakuba CNS (Z0422_17), FIB-SEM.
+
+em-drosophila-flyem-hemibrain/full:
+  path: /nrs/flyem/data/tmp/Z0115-22.export.n5/22-34
+  format: n5
+  covers: ["em-drosophila-flyem-hemibrain/crop-*"]
+  note: >
+    Drosophila hemibrain (FlyEM, Z0115-22), FIB-SEM: the export N5 on disk, which holds the voxels of the public
+    hemibrain with the axes reordered.
+
+em-cuttlefish-reiser-mpi-s-dec-5a/full:
+  path: /nrs/reiser/data/jrc_sepia_MPI-S-DEC_5A/jrc_sepia_MPI-S-DEC_5A.n5/em/fibsem-uint8_block_1024
+  format: n5
+  note: >
+    Cuttlefish (Sepia) brain, sample MPI-S-DEC_5A, FIB-SEM (Reiser lab).
+
+em-mouse-wilson2019-p7-cerebellum/full:
+  path: /nrs/jls/data_external/Carolyn/ng_precomputed/em_p7_mouse_wilson2019
+  format: precomputed
+  note: >
+    P7 mouse cerebellum, ssTEM (Wilson et al. 2019).
+
+em-cuttlefish-reiser-mpi-s1a/full:
+  path: /nrs/reiser/data/jrc_sepia_MPI-S1A/jrc_sepia_MPI-S1A.n5/render/jrc_sepia_MPI_S1A/v2_acquire_align_destreak_ic2d___1024_blocks
+  format: n5
+  note: >
+    Cuttlefish (Sepia) brain, sample MPI-S1A, FIB-SEM (Reiser lab).
+
+em-drosophila-flyem-ocellar-z0422-05/full:
+  path: /groups/flyem/data/scratchspace/flyemflows/ocellar/Z0422_05_Ocellar.precomputed/v9-clahe-jpeg
+  format: precomputed
+  note: >
+    Drosophila ocellar system (Z0422_05), FIB-SEM, the CLAHE JPEG copy.
+
+em-drosophila-flyem-mb-alpha-lobe-z0419-25/full:
+  path: /nrs/flyem/render/n5/flyem/z_corr/Z0419_25_Alpha3/v3_acquire_sp1_adaptive___20210622_151928
+  format: n5
+  note: >
+    Drosophila mushroom body alpha lobe (Z0419_25), FIB-SEM at 4 nm.
+
+em-drosophila-flyem-z1221-05/full:
+  path: /nrs/flyem/render/n5/Z1221_05.n5/z_corr/Z1221_05/v3_acquire_align___20221013_163932
+  format: n5
+  note: >
+    Drosophila sample Z1221_05, FIB-SEM.
+
+em-drosophila-flyem-z1221-19/full:
+  path: /nrs/flyem/render/n5/Z1221_19.n5/z_corr/Z1221_19/v1_acquire_align___20220525_103031
+  format: n5
+  note: >
+    Drosophila sample Z1221_19, FIB-SEM.
+
+em-drosophila-flyem-z0721-13/full:
+  path: /nrs/flyem/render/n5/Z0721_13/z_corr/female_01_day_red_eye/v1_acquire_align___20211119_140855
+  format: n5
+  note: >
+    Drosophila female, "red eye" (Z0721_13), FIB-SEM.
+
+em-drosophila-flyem-mb-z0613-06/full:
+  path: /groups/flyem/data/scratchspace/flyemflows/mushroom-alpha-lobe/MB-Z0613-06.precomputed
+  format: precomputed
+  note: >
+    Drosophila mushroom body alpha lobe, the "mb-6" dataset (MB-Z0613-06), FIB-SEM.
+
+em-drosophila-flyem-z0721-04c/full:
+  path: /nrs/flyem/render/n5/Z0721_04C/z_corr/female_01_day_08nm/v1_acquire_align___20211113_124548
+  format: n5
+  note: >
+    Drosophila female (Z0721_04C), FIB-SEM.
+
+em-drosophila-flyem-simulans-z0421-19/full:
+  path: /nrs/flyem/render/n5/Z0421_19/z_corr/simulans_08nm_06Mhz/v1_acquire_align___20211111_122132
+  format: n5
+  note: >
+    D. simulans (Z0421_19), FIB-SEM.
+
+em-drosophila-flyem-yakuba-z0521-31/full:
+  path: /nrs/flyem/render/n5/Z0521_31/z_corr/yakuba_08nm_06Mhz/v1_acquire_align___20211116_102221
+  format: n5
+  note: >
+    D. yakuba (Z0521_31), FIB-SEM.
+
+em-celegans-funceworm-jrc-adult-d6a/full:
+  path: /nrs/funceworm/data/jrc_celegans-adult-d6a/jrc_celegans-adult-d6a.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  note: >
+    C. elegans adult (d6a), FIB-SEM: the 16-bit OME-Zarr written 2026-11-09.
+
+em-celegans-mengwang-jrc-P3-E5-D1-N2-2/full:
+  path: /nrs/mengwang/data/jrc_celegans_P3-E5-D1-N2-2/jrc_celegans_P3-E5-D1-N2-2.n5/render/jrc_celegans_P3_E5_D1_N2_2/v3_acquire_align_destreak___20260413_135012
+  format: n5
+  note: >
+    C. elegans P3-E5-D1-N2-2, FIB-SEM (Meng Wang lab). Taken to be a different worm from LMD's em-celegans-
+    funceworm-jrc-P3-E5-D1-N2, so it covers nothing.
+
+em-drosophila-fibsem-yakuba-neck/full:
+  path: /nrs/fibsem/data_external/FIBSEM/jrc_yakuba-neck_v1_align/v1_acquire_align___20260908_010254_review
+  format: n5
+  note: >
+    D. yakuba neck (jrc_yakuba-neck), FIB-SEM, a _review export; its pyramid halves x and y only.
+
+em-celegans-funceworm-mcnally-20240612/full:
+  path: /groups/funceworm/public/data_external/McNallyCollab/jrc_celegans-20240612.zarr/recon-1/em/fibsem-int16
+  format: zarr2
+  note: >
+    C. elegans (McNally collaboration, 2024-06-12), FIB-SEM.
+
+em-celegans-funceworm-mcnally-20241007/full:
+  path: /groups/funceworm/public/data_external/McNallyCollab/jrc_celegans_20241007.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  note: >
+    C. elegans (McNally collaboration, 2024-10-07), FIB-SEM.
+
+em-steinernema-funceworm-head-20251017/full:
+  path: /nrs/funceworm/FIBSEM_data/20251017_steinernema_head/jrc_steinernema-20251017.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  note: >
+    Steinernema (nematode) head, FIB-SEM.
+
+em-unknown-hess-msem-sample68/full:
+  path: /nrs/hess/data_external/MSEM/sample68_33MFOVs_v3e_SIFT20_perc50_intra30_inter100_tkh0_trg0_anch10.zarr
+  format: zarr3
+  note: >
+    Multi-beam SEM serial sections, sample 68 (33 mFOVs), Hess lab. Species not recorded.
+
+em-unknown-hess-msem-wafers-60-61/full:
+  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
+  format: n5
+  note: >
+    Multi-beam SEM serial sections, wafers 60/61, Hess lab. Species not recorded.
+
+em-drosophila-CellMap-jrc-fly-larva-1/full:
+  path: /nrs/cellmap/data/jrc_fly-larva-1/jrc_fly-larva-1.zarr/recon-1/em/tem-uint8
+  format: zarr2
+  note: >
+    CellMap jrc_fly-larva-1, the whole volume (public on OpenOrganelle).
+
+em-drosophila-CellMap-jrc-fly-mb-z0419-20/full:
+  path: /nrs/cellmap/data/jrc_fly-mb-z0419-20/jrc_fly-mb-z0419-20.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-*"]
+  note: >
+    CellMap jrc_fly-mb-z0419-20, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-hippocampus-1/full:
+  path: /nrs/cellmap/data/jrc_mus-hippocampus-1/jrc_mus-hippocampus-1.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-hippocampus-1/crop-*"]
+  note: >
+    CellMap jrc_mus-hippocampus-1, the whole volume (public on OpenOrganelle).
+
+em-human-CellMap-jrc-hum-airway-14953vc/full:
+  path: /nrs/cellmap/data/jrc_hum-airway-14953vc/jrc_hum-airway-14953vc.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-human-CellMap-jrc-hum-airway-14953vc/crop-*"]
+  note: >
+    CellMap jrc_hum-airway-14953vc, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-pacinian-corpuscle/full:
+  path: /nrs/cellmap/data/jrc_mus-pacinian-corpuscle/jrc_mus-pacinian-corpuscle.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-pacinian-corpuscle/crop-*"]
+  note: >
+    CellMap jrc_mus-pacinian-corpuscle, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-skin-1/full:
+  path: /nrs/cellmap/data/jrc_mus-skin-1/jrc_mus-skin-1.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-skin-1/crop-*"]
+  note: >
+    CellMap jrc_mus-skin-1, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-thymus-1/full:
+  path: /nrs/cellmap/data/jrc_mus-thymus-1/jrc_mus-thymus-1.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-thymus-1/crop-*"]
+  note: >
+    CellMap jrc_mus-thymus-1, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-pancreas-4/full:
+  path: /nrs/cellmap/data/jrc_mus-pancreas-4/jrc_mus-pancreas-4.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-pancreas-4/crop-*"]
+  note: >
+    CellMap jrc_mus-pancreas-4, the whole volume (public on OpenOrganelle).
+
+em-drosophila-CellMap-jrc-fly-acc-calyx-1/full:
+  path: /nrs/cellmap/data/jrc_fly-acc-calyx-1/jrc_fly-acc-calyx-1.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-drosophila-CellMap-jrc-fly-acc-calyx-1/crop-*"]
+  note: >
+    CellMap jrc_fly-acc-calyx-1, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-salivary-1/full:
+  path: /nrs/cellmap/data/jrc_mus-salivary-1/jrc_mus-salivary-1.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-salivary-1/crop-*"]
+  note: >
+    CellMap jrc_mus-salivary-1, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-heart-6/full:
+  path: /nrs/cellmap/data/jrc_mus-heart-6/jrc_mus-heart-6.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-heart-6/crop-*"]
+  note: >
+    CellMap jrc_mus-heart-6, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-guard-hair-follicle/full:
+  path: /nrs/cellmap/data/jrc_mus-guard-hair-follicle/jrc_mus-guard-hair-follicle.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-*"]
+  note: >
+    CellMap jrc_mus-guard-hair-follicle, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-kidney-2/full:
+  path: /nrs/cellmap/data/jrc_mus-kidney-2/jrc_mus-kidney-2.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-kidney-2/crop-*"]
+  note: >
+    CellMap jrc_mus-kidney-2, the whole volume (public on OpenOrganelle).
+
+em-drosophila-CellMap-jrc-fly-fsb-1/full:
+  path: /nrs/cellmap/data/jrc_fly-fsb-1/jrc_fly-fsb-1.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-drosophila-CellMap-jrc-fly-fsb-1/crop-*"]
+  note: >
+    CellMap jrc_fly-fsb-1, the whole volume (public on OpenOrganelle).
+
+em-celegans-CellMap-jrc-dauer-larva/full:
+  path: /nrs/cellmap/data/jrc_dauer-larva/jrc_dauer-larva.zarr/recon-1/em/tem-uint8
+  format: zarr2
+  covers: ["em-celegans-CellMap-jrc-dauer-larva/crop-*"]
+  note: >
+    CellMap jrc_dauer-larva, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-liver-2/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-2/jrc_mus-liver-2.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-2/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-2, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-cortex-4/full:
+  path: /nrs/cellmap/data/jrc_mus-cortex-4/jrc_mus-cortex-4.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-cortex-4/crop-*"]
+  note: >
+    CellMap jrc_mus-cortex-4, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-kidney-4/full:
+  path: /nrs/cellmap/data/jrc_mus-kidney-4/jrc_mus-kidney-4.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-kidney-4/crop-*"]
+  note: >
+    CellMap jrc_mus-kidney-4, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/full:
+  path: /nrs/cellmap/data/jrc_mus-meissner-corpuscle-2/jrc_mus-meissner-corpuscle-2.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/crop-*"]
+  note: >
+    CellMap jrc_mus-meissner-corpuscle-2, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-heart-4/full:
+  path: /nrs/cellmap/data/jrc_mus-heart-4/jrc_mus-heart-4.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-heart-4/crop-*"]
+  note: >
+    CellMap jrc_mus-heart-4, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-liver-8/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-8/jrc_mus-liver-8.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-8/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-8, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-thymus-2a/full:
+  path: /nrs/cellmap/data/jrc_mus-thymus-2a/jrc_mus-thymus-2a.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  note: >
+    CellMap jrc_mus-thymus-2a, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-lung-2a/full:
+  path: /nrs/cellmap/data/jrc_mus-lung-2a/jrc_mus-lung-2a.zarr/recon-1/em/fibsem-uint16
+  format: zarr3
+  note: >
+    CellMap jrc_mus-lung-2a, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-sc-zp104a/full:
+  path: /nrs/cellmap/data/jrc_mus-sc-zp104a/jrc_mus-sc-zp104a.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-sc-zp104a/crop-*"]
+  note: >
+    CellMap jrc_mus-sc-zp104a, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-liver-5/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-5/jrc_mus-liver-5.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-5/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-5, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-skin-2a/full:
+  path: /nrs/cellmap/data/jrc_mus-skin-2a/jrc_mus-skin-2a.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  note: >
+    CellMap jrc_mus-skin-2a, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-cortex-2/full:
+  path: /nrs/cellmap/data/jrc_mus-cortex-2/jrc_mus-cortex-2.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-cortex-2/crop-*"]
+  note: >
+    CellMap jrc_mus-cortex-2, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-liver-6/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-6/jrc_mus-liver-6.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-6/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-6, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-liver-4/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-4/jrc_mus-liver-4.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-4/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-4, the whole volume (public on OpenOrganelle).
+
+em-mouse-CellMap-jrc-mus-duodenum-1a/full:
+  path: /nrs/cellmap/data/jrc_mus-duodenum-1a/jrc_mus-duodenum-1a.zarr/recon-1/em/fibsem-uint16
+  format: zarr2
+  note: >
+    CellMap jrc_mus-duodenum-1a, the whole volume (public on OpenOrganelle).

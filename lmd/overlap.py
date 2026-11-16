@@ -16,7 +16,10 @@ Two kinds of overlap are reported:
                    how much of it the pretraining config can read.
   same specimen    different stores under one parent directory. Crops of one acquisition can
                    hold the same tissue -- exm-mouse-liconn-ExPID82-1/crop-002_sub is a
-                   sub-volume of crop-001_fullvol -- which comparing paths cannot see. Listed,
+                   sub-volume of crop-001_fullvol -- which comparing paths cannot see. A volume
+                   outside data/ counts as the specimen its name spells, and one that
+                   corpus/external.yaml says `covers` the eval store is marked: the store is a
+                   crop of it. Listed,
                    not measured.
 
 This is image exposure, not label leakage: pretraining reads no labels.
@@ -37,7 +40,17 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from .describe import h_vox, probe_store, short, spatial_order, store_key, to_xyz
+from .corpus import load_external
+from .describe import (
+    h_vox,
+    is_external,
+    probe_external,
+    probe_store,
+    short,
+    spatial_order,
+    to_xyz,
+    volume_key,
+)
 
 Box = list[list[int]]          # [[lo, hi], [lo, hi], [lo, hi]] in x, y, z, level-0 voxels
 
@@ -51,6 +64,7 @@ class Entry:
     crop: str
     box: Box | None            # the config's bounding_box in xyz; None = the whole store
     shape: list[int] | None = None   # store level-0 shape in xyz; None = not read (yet)
+    volume: dict | None = None       # the config entry, kept for a volume outside data/
 
     @property
     def store(self) -> str:
@@ -71,17 +85,20 @@ def entries(cfg: dict) -> list[Entry]:
     out = []
     for v in cfg.get("volumes") or []:
         path = os.path.realpath(v["path"])
-        parent, crop = store_key(path)
+        # From the path for a store of data/; from the name for a volume outside it, whose path is
+        # a folder of another lab (each box of one held to several is the same volume).
+        parent, crop = volume_key({**v, "path": path})
         box = v.get("bounding_box")
         out.append(Entry(name=v["name"], path=path, parent=parent, crop=crop,
-                         box=[list(b) for b in to_xyz(box, order)] if box else None))
+                         box=[list(b) for b in to_xyz(box, order)] if box else None,
+                         volume=v if is_external(v) else None))
     return out
 
 
 def with_shape(e: Entry) -> Entry:
     """Fill in the store's level-0 shape from its OME metadata, if it has not been."""
     if e.shape is None:
-        info = probe_store(e.path)
+        info = probe_external(e.volume) if e.volume is not None else probe_store(e.path)
         e.shape = info["shape_xyz"] if info else None
     return e
 
@@ -135,6 +152,7 @@ def compare(train: list[Entry], ev: list[Entry]) -> tuple[list[Shared],
     for t in train:
         by_path[t.path].append(t)
         by_parent[t.parent].append(t)
+    external = load_external()     # the volumes outside data/, and the stores each was cut into
 
     shared, specimen = [], []
     for e in ev:
@@ -149,6 +167,11 @@ def compare(train: list[Entry], ev: list[Entry]) -> tuple[list[Shared],
                 readable = covered(region, [t.box for t in on_store])
             shared.append(Shared(eval=e, train=on_store, scored=voxels(region), readable=readable))
         others = [with_shape(t) for t in by_parent.get(e.parent, []) if t.path != e.path]
+        # A crop of an external volume the pretraining config holds, filed under another parent
+        # (CREMI was cut from FAFB): corpus/external.yaml says which stores a volume covers.
+        others += [with_shape(t) for t in train
+                   if t.path != e.path and t.parent != e.parent
+                   and t.store in external and external[t.store].covers_store(e.store)]
         if others:
             specimen.append((e, others))
     return shared, specimen
@@ -183,14 +206,22 @@ def report(train_path: Path, eval_path: Path, train: list[Entry], ev: list[Entry
         lines.append("")
 
     if specimen:
+        external = load_external()
         lines += [f"Same specimen, different store: {len(specimen)} eval volume(s). These may or "
-                  "may not share tissue; the metadata cannot say."]
+                  "may not share tissue; the metadata cannot say -- except for a volume outside "
+                  "data/ marked [covers it]: the eval's store is a crop of that volume, so the "
+                  "pretraining config reads its tissue wherever the volume's tissue boxes reach."]
         for e, others in specimen:
-            size = (h_vox(_known_sum(voxels([[0, n] for n in t.shape]) for t in others)).strip()
-                    if all(t.shape for t in others) else "size unknown")
-            crops = ", ".join(sorted(t.crop for t in others))
+            stores = {t.path: t for t in others}        # one per store: a volume may be several boxes
+            size = (h_vox(_known_sum(voxels([[0, n] for n in t.shape])
+                                     for t in stores.values())).strip()
+                    if all(t.shape for t in stores.values()) else "size unknown")
+            crops = ", ".join(sorted(
+                t.crop + (" [covers it]" if t.store in external
+                          and external[t.store].covers_store(e.store) else "")
+                for t in stores.values()))
             lines.append(f"  {short(e.name, 28):28s} {short(e.parent, 44):44s} "
-                         f"pretraining also reads {len(others)} store(s), {size}: "
+                         f"pretraining also reads {len(stores)} store(s), {size}: "
                          f"{short(crops, 60)}")
         lines.append("")
 

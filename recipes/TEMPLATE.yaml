@@ -109,6 +109,12 @@
 #                      any other (measured by `measure.py --windows --window <lo> <hi>`); a pair
 #                      with no registry is refused. A non-default pair is part of the name
 #                      (`_win1-99`). [1, 99] gives ExM ~55% more contrast at ~1% saturated voxels.
+#   normalize_clip:    optional, default true. true: values outside the window are clipped to it,
+#                      so every image lies in [0, 1]. false: the window is a plain linear map,
+#                      lo -> 0 and hi -> 1, and values outside it fall outside [0, 1]; the builders
+#                      then write miao's `normalize_clip: false` on every volume. false is part
+#                      of the name (`_noclip`). It needs a miao that has the option (our fork from
+#                      0.4.2+fork.3 on), in the build and in every job that loads the config.
 #
 # ===========================================================================================
 # kind: unlabeled  — SELECTS volumes from the census by rule
@@ -188,6 +194,16 @@
 #                             with a reason and an owner. Omit `select:` to draw from the whole
 #                             census, as every recipe before it did.
 #
+#   external:                 OPTIONAL, default false. true also takes the volumes outside
+#                             ../data: the entries of corpus/external.yaml (whole volumes in the
+#                             folders of the labs that own them: N5, precomputed, zarr), as the
+#                             pinned census recorded them. They pass the same gates as a store,
+#                             and `select:` applies to them by name. A store of ../data that is a
+#                             crop of an external volume the config holds is then left out as
+#                             "covered" (the entry's `covers:`). true is part of the name: `ext_`
+#                             in front. It needs a census taken after the file had entries, and a
+#                             miao that reads N5 and precomputed (our fork from 0.4.2+fork.4 on).
+#
 # Volumes are NOT listed. They are selected -- from the whole census, or the part a `select:`
 # block names -- and these exclusions then apply:
 #   measured    the builder finds out by looking — multi-channel, non-xyz axes, no feasible
@@ -196,7 +212,8 @@
 #   recipe      the size floor (`min_voxels`) and the resolution cap (`max_upsample`): one
 #               recipe's opinion, stated in the recipe, counted or named in the header.
 # A store named in corpus/tissue_boxes.yaml is not excluded but held to its box: sampled, sized
-# against `min_voxels` and weighted inside it, in every recipe that includes it.
+# against `min_voxels` and weighted inside it, in every recipe that includes it. A volume with
+# several boxes there becomes one entry per box, weighted to count as one volume together.
 # Volumes a labeled recipe names are kept like any other. `python overlap.py A B` reports
 # what two configs share.
 #
@@ -211,6 +228,7 @@
 # max_upsample: 8              # omit for no resolution cap; or [8, 8, 16] per x, y, z
 # on_missing_window: refuse    # or "drop"
 # window: [1, 99]              # omit for the default [0.1, 99.9]
+# external: true               # omit for the stores of ../data only; true makes the name ext_8nm_...
 #
 # --- example: recipes/<experiment>/unlabeled/sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_upany.yaml
 # kind: unlabeled

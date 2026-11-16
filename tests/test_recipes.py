@@ -261,6 +261,24 @@ def test_window_variants_match_their_default_sibling():
         assert mine == theirs, f"{r.path} differs from {sibling.name} in more than its window"
 
 
+# --- normalize_clip -------------------------------------------------------------------------
+
+def test_normalize_clip_defaults_to_clipping(tmp_path):
+    """Omitted, the window clips, as in miao. false is written on every volume by the builders, so
+    it is not a miao global, and the header line says that nothing is clipped."""
+    r = load(_recipe(tmp_path, UNLABELED))
+    assert r.normalize_clip is True and r.window_text.endswith("-> [0, 1]")
+    r = load(_recipe(tmp_path, UNLABELED + "normalize_clip: false\n"))
+    assert r.normalize_clip is False and "NOT clipped" in r.window_text
+    assert "normalize_clip" not in r.globals()
+
+
+@pytest.mark.parametrize("value", ["0", "'false'", "[false]", "unclipped"])
+def test_normalize_clip_rejects_non_booleans(tmp_path, value):
+    with pytest.raises(RecipeError, match="normalize_clip must be"):
+        load(_recipe(tmp_path, UNLABELED + f"normalize_clip: {value}\n"))
+
+
 # --- derived, enforced names ----------------------------------------------------------------
 
 def test_committed_recipes_are_named_by_their_settings():
@@ -285,6 +303,10 @@ def test_committed_recipes_are_named_by_their_settings():
      "sel-liconn_glob-no-crop1_8nm_p256_swe0.4_nofloor_upany"),
     ("min_voxels: 1e8\nmax_upsample: 8\nwindow: [1, 99]\n", "8nm_p256_swe0.4_min1e8_up8_win1-99"),
     ("window: [0.1, 99.9]\n", "8nm_p256_swe0.4_nofloor_upany"),       # the default, spelled out
+    ("min_voxels: 1e8\nmax_upsample: 8\nwindow: [1, 99]\nnormalize_clip: false\n",
+     "8nm_p256_swe0.4_min1e8_up8_win1-99_noclip"),
+    ("normalize_clip: false\n", "8nm_p256_swe0.4_nofloor_upany_noclip"),
+    ("normalize_clip: true\n", "8nm_p256_swe0.4_nofloor_upany"),      # the default, spelled out
 ])
 def test_unlabeled_names_are_derived_in_a_fixed_order(tmp_path, extra, expected):
     assert load(_recipe(tmp_path, UNLABELED + extra)).derived_name == expected
@@ -302,6 +324,8 @@ def test_multiscale_and_labeled_names(tmp_path):
     assert load(_recipe(tmp_path, ev + "window: [1, 99]\n")).derived_name == "8nm_p256_win1-99"
     assert (load(_recipe(tmp_path, ev + "crop_regions_to: [512, 512, 512]\nwindow: [1, 99]\n")).derived_name
             == "8nm_p256_crop512_win1-99")
+    assert (load(_recipe(tmp_path, ev + "window: [1, 99]\nnormalize_clip: false\n")).derived_name
+            == "8nm_p256_win1-99_noclip")
 
 
 def test_tag_only_where_nothing_could_be_derived(tmp_path):
@@ -491,3 +515,30 @@ def test_fit_patch_is_a_strict_boolean_gate(tmp_path):
     assert load(_recipe(tmp_path, LABELED + "labels: ['*-cell-*']\n")).gates.fit_patch is False
     with pytest.raises(RecipeError, match="fit_patch"):
         load(_recipe(tmp_path, base.format("yes please")))
+
+
+# --- external -------------------------------------------------------------------------------
+
+def test_external_defaults_to_the_stores_of_data(tmp_path):
+    """Omitted, a recipe takes LMD's stores only, as every recipe did before the key existed. true
+    is a choice of data: it leads the name, and it is not a miao global."""
+    r = load(_recipe(tmp_path, UNLABELED))
+    assert r.external is False and r.derived_name == "8nm_p256_swe0.4_nofloor_upany"
+    r = load(_recipe(tmp_path, UNLABELED + "external: true\n"))
+    assert r.external is True and "external" not in r.globals()
+    assert r.derived_name == "ext_8nm_p256_swe0.4_nofloor_upany"
+    r = load(_recipe(tmp_path, UNLABELED + "external: true\nselect:\n  modality: [em]\n"
+                                         "window: [1, 99]\nnormalize_clip: false\n"))
+    assert r.derived_name == "ext_sel-em_8nm_p256_swe0.4_nofloor_upany_win1-99_noclip"
+
+
+@pytest.mark.parametrize("value", ["1", "'true'", "[true]", "all"])
+def test_external_rejects_non_booleans(tmp_path, value):
+    with pytest.raises(RecipeError, match="external must be"):
+        load(_recipe(tmp_path, UNLABELED + f"external: {value}\n"))
+
+
+def test_external_is_unlabeled_only(tmp_path):
+    with pytest.raises(RecipeError, match="unknown key"):
+        load(_recipe(tmp_path, LABELED + "volumes:\n  - {store: a/b, name: n, label: l}\n"
+                                         "external: true\n"))

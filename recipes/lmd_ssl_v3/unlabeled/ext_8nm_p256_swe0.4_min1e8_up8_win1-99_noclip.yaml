@@ -1,0 +1,19 @@
+kind: unlabeled
+title: lmd-v0.0.1 pretraining — lmd_ssl_v3 default with external volumes — all data, single scale (8 nm) — p1-99 windows, unclipped
+corpus: census-20261116
+
+ladder_nm: [8]
+patch: 256
+window: [1, 99]
+normalize_clip: false
+size_weighting_exponent: 0.4
+min_voxels: 1e8
+max_upsample: 8
+external: true
+
+notes: >
+  lmd_ssl_v3's default unlabeled config with the volumes outside data/: 8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml
+  (LMD's stores only) plus the volumes corpus/external.yaml lists, which are whole volumes in the folders of
+  the labs and project teams that own them (N5, precomputed, zarr), cleared for training on 2026-11-16. They pass
+  the same gates as a store and keep their natural weight (size ** 0.4). An LMD store that is a crop of an
+  external volume held here is left out as "covered": where the two overlap the larger one, the original, is used.

@@ -54,6 +54,24 @@ def test_config_paths_exist(cfg):
 
 
 @pytest.mark.parametrize("cfg", CONFIGS, ids=lambda p: p.name)
+def test_normalize_clip_matches_the_recipe(cfg):
+    """A recipe's `normalize_clip: false` is written on every volume, beside its window, and on no
+    volume of a config whose recipe clips. A config holding both kinds would hand a model clipped
+    and unclipped images side by side."""
+    recipe = next((r for r in RECIPES if r.out_path.resolve() == cfg.resolve()), None)
+    if recipe is None:
+        pytest.skip("no recipe produces this config (reported by test_config_has_a_recipe)")
+    vols = yaml.safe_load(cfg.read_text()).get("volumes", [])
+    if recipe.normalize_clip:
+        stray = [v["name"] for v in vols if "normalize_clip" in v]
+        assert not stray, f"the recipe clips, but these volumes set normalize_clip: {stray[:3]}"
+    else:
+        bad = [v["name"] for v in vols
+               if v.get("normalize_clip") is not False or "normalize_min" not in v]
+        assert not bad, f"the recipe is unclipped, but these volumes are not: {bad[:3]}"
+
+
+@pytest.mark.parametrize("cfg", CONFIGS, ids=lambda p: p.name)
 def test_labeled_configs_carry_bounding_boxes(cfg):
     """Two eval volumes have 0.0% GT in their own central block. Without the measured box an
     eval scores unannotated space as background and returns a plausible, meaningless number."""
@@ -83,3 +101,24 @@ def test_configs_mirror_recipe_families():
         rel_recipe = r.path.resolve().relative_to(REPO / "recipes").parent
         rel_config = r.out_path.resolve().relative_to(REPO / "configs").parent
         assert rel_recipe == rel_config, f"{r.path} builds into {r.out_path}"
+
+
+def test_external_volumes_only_where_the_recipe_takes_them():
+    """A config holds volumes outside data/ exactly when its recipe sets `external: true`. Where a
+    volume is entered as several tissue boxes, their weights make them count as one volume: each
+    is (its share of the boxes' voxels) ** (1 - size_weighting_exponent), so the shares add to 1."""
+    from lmd.corpus import DATA
+
+    for r in RECIPES:
+        if r.kind != "unlabeled" or not r.out_path.is_file():
+            continue
+        vols = yaml.safe_load(r.out_path.read_text())["volumes"]
+        outside = [v["name"] for v in vols if not v["path"].startswith(f"{DATA}/")]
+        assert bool(outside) == r.external, f"{r.out_path.name}: {len(outside)} volumes outside data/"
+        weights: dict[str, list[float]] = {}
+        for v in vols:
+            if "weight" in v:
+                weights.setdefault(v["path"], []).append(v["weight"])
+        for path, ws in weights.items():
+            shares = sum(w ** (1.0 / (1.0 - r.size_weighting_exponent)) for w in ws)
+            assert len(ws) > 1 and shares == pytest.approx(1.0, abs=1e-4), f"{r.out_path.name}: {path}"

@@ -20,6 +20,15 @@
 # A box must lie inside its store; the builder refuses one that does not. One too small for a patch is
 # handled like any small volume: a finer ladder, or dropped as "no feasible ladder".
 #
+# A volume whose tissue no single box covers -- a brain far longer than the imaged field, a worm lying across
+# its array -- lists two or more boxes instead of x, y, z:
+#   boxes     - {x: [lo, hi], y: [lo, hi], z: [lo, hi]}
+#             - ...
+# They may not intersect, or the tissue they share would be drawn twice. A config holds one entry per box,
+# `<name>_box<k>`, each fitted like a volume of its own and weighted so that the boxes together count as one
+# volume of their total size. The volumes outside data/ (corpus/external.yaml) are keyed here by their names
+# there; their entries are at the end of the file. For such a volume "level 0" is its finest level on disk.
+#
 # A box is either all tissue or, where no box inside an irregular specimen holds much of it (a single cell,
 # a curved worm: the largest all-tissue box keeps 11-36% of their tissue), the box holding the most tissue
 # with at most a stated share of background, which its `how` gives. Crops drawn from such a box see far less
@@ -40,6 +49,11 @@
 #   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/probes/blank_crops/  (final_boxes.yaml; the boxes
 #   with a background cap: tolerant_boxes.json, big4_boxes.json)
 #   /nrs/scicompsoft/orhane/probes/lmd_census/census_20261101/axolotl_boxes/  (the 4 axolotl nucleus crops, 2026-11-01)
+#   /nrs/scicompsoft/orhane/probes/lmd_census/census_20261116/blank_screen/  (the 6 CellMap crops of census-20261116:
+#   blank_screen.py screens every new store, new_store_boxes.py makes the boxes, out/ holds their numbers and pictures)
+#
+# An entry whose `how` ends "Not yet checked in neuroglancer" is a proposal nobody has looked at in the viewer; the
+# views page lists those at its top. Replace the sentence with "Checked in neuroglancer." once it has been.
 
 exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
   x: [19200, 53376]
@@ -203,3 +217,662 @@ em-salamander-jrc-axolotl-liver/crop-003_nucleus004:
     As for the heart nucleus crops: 2.2% zero, all at the border. The largest all-tissue box keeps 96% of the
     tissue. Of 300 fresh crops inside, none is blank and none touches the margin; from the whole crop, none of
     300 is blank and 5 are more than 10% zero. Checked in neuroglancer.
+
+em-greenmonkey-CellMap-jrc-ccl81-covid-1/crop-001:
+  x: [72, 3528]
+  y: [0, 4368]
+  z: [1632, 6120]
+  since: 2026-11-16
+  how: >
+    New in census-20261116: cultured cells, with zero around the imaged region: 22.0% of the store is zero, all of
+    it connected to the border. The box holding the most tissue with at most 5% zero keeps 69% of the tissue;
+    the largest all-tissue box keeps 45%. Of 300 fresh crops inside, none is blank and 10 are more than 10% zero;
+    from the whole store, 10 of 300 are blank and 75 are more than 10% zero. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-ctl-id8-2/crop-001:
+  x: [72, 6136]
+  y: [136, 1072]
+  z: [336, 7868]
+  since: 2026-11-16
+  how: >
+    New in census-20261116: white padding (255) fills 3.8% of the store, all at the border. The largest box
+    without it keeps 81% of the rest. Of 300 fresh crops inside, none is more than 10% padding; from the whole
+    store, 8 of 300 are. No crop is blank either way. The box does not change what else this store holds: a few
+    cultured cells in embedding resin, so many of its crops show resin only. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-ctl-id8-5/crop-001:
+  x: [0, 5200]
+  y: [0, 4865]
+  z: [24, 1088]
+  since: 2026-11-16
+  how: >
+    New in census-20261116: white padding (255) fills 6.9% of the store, all at the border. The box holding the
+    most tissue with at most 5% padding trims the two z faces and keeps 94% of the rest; the largest box without
+    any padding keeps 73%. Of 300 fresh crops inside, 10 are more than 10% padding; from the whole store, 27 of
+    300 are. No crop is blank either way. Cultured cells in embedding resin, as ctl-id8-2. Checked in
+    neuroglancer.
+
+em-mouse-CellMap-jrc-mus-granule-neurons-2/crop-001:
+  x: [284, 1924]
+  y: [0, 528]
+  z: [0, 3946]
+  since: 2026-11-16
+  how: >
+    New in census-20261116: padded with the constant 6820, which is neither zero nor an extreme of its int16
+    range: 18.5% of the store, all at the border. The box holding the most tissue with at most 5% padding keeps
+    83% of the rest; the largest box without any keeps 42%. Of 300 fresh crops inside, 5 are blank (resin between
+    the cells) and 14 are more than 10% padding; from the whole store, 34 of 300 are blank and 49 are more than
+    10% padding. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-002:
+  x: [816, 12854]
+  y: [720, 11152]
+  z: [0, 1000]
+  since: 2026-11-16
+  how: >
+    New in census-20261116: 2.1% of the store is zero, all at the border (a wedge along the low-x face, a strip
+    along the low-y face). The largest all-tissue box keeps 88% of the tissue. Of 300 fresh crops inside, none
+    is blank and none is more than 10% zero; from the whole store, 4 of 300 are blank and 5 are more than half
+    zero. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-mus-sc-zp104a/crop-001:
+  x: [512, 2923]
+  y: [0, 4594]
+  z: [0, 5992]
+  since: 2026-11-16
+  how: >
+    New in census-20261116: saturated white (255) fills 2.9% of the store, all connected to the border, along
+    the ragged edge of the tissue block. The largest box without it keeps 82% of the rest. Of 300 fresh crops
+    inside, none is more than 10% white; from the whole store, 8 of 300 are. No crop is blank either way.
+    Checked in neuroglancer.
+
+# ----------------------------------------------------------------------------------------------------------
+# Volumes outside data/ (corpus/external.yaml). Boxes and their numbers from the non-LMD probe,
+#   /nrs/scicompsoft/orhane/probes/large_volumes/tissue_boxes/  (boxes.py -> out/<name>.json; multibox.py and
+#   stackbox.py -> multi/<name>.json; pages proposed.html, multibox.html, ../permissions/all_volumes.html),
+# as those pages showed them on 2026-11-16, when they were approved. Written here by
+#   /nrs/scicompsoft/orhane/probes/lmd_census/external_20261116/make_external.py
+# ----------------------------------------------------------------------------------------------------------
+
+em-zebrafish-fish2/full:
+  x: [25856, 148480]
+  y: [38400, 76800]
+  z: [3072, 10176]
+  since: 2026-11-16
+  how: >
+    76.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 58% of the tissue. Of 300 crops drawn inside, 10 are blank (std < 0.02 as trained)
+    and 13 are more than 10% fill; from the whole volume, 222 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-fafb-v14/full:
+  boxes:
+    - {x: [85504, 215552], y: [39424, 84480], z: [2184, 5460]}
+    - {x: [47872, 85504], y: [41728, 87552], z: [2964, 6708]}
+    - {x: [96512, 172032], y: [22528, 39424], z: [1560, 4680]}
+    - {x: [101888, 172288], y: [39424, 78848], z: [130, 2184]}
+    - {x: [111360, 220416], y: [84480, 90112], z: [2340, 4836]}
+  since: 2026-11-16
+  how: >
+    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (multibox.py), each with at most 5%
+    background, together 65% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 1, 2,
+    4, 11, 2. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-malecns-16nm/full:
+  boxes:
+    - {x: [4992, 44160], y: [8064, 20736], z: [11264, 19712]}
+    - {x: [18432, 30848], y: [23168, 32256], z: [36608, 61952]}
+    - {x: [16256, 32896], y: [5248, 18816], z: [7040, 11264]}
+    - {x: [12032, 38016], y: [4480, 8064], z: [11264, 17024]}
+    - {x: [17152, 32768], y: [25984, 31360], z: [33792, 36608]}
+  since: 2026-11-16
+  how: >
+    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (multibox.py), each with at most 5%
+    background, together 64% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 3, 4,
+    4, 2, 0. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-optic-lobe/full:
+  x: [6784, 29952]
+  y: [18432, 49536]
+  z: [25600, 43008]
+  since: 2026-11-16
+  how: >
+    75.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 57% of the tissue. Of 300 crops drawn inside, 12 are blank (std < 0.02 as trained)
+    and 12 are more than 10% fill; from the whole volume, 244 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-flyem-yakuba-cns-z0422-17/full:
+  x: [1280, 28800]
+  y: [3840, 26240]
+  z: [4096, 65664]
+  since: 2026-11-16
+  how: >
+    29.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 88% of the tissue. Of 300 crops drawn inside, 8 are blank (std < 0.02 as trained)
+    and 9 are more than 10% fill; from the whole volume, 79 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-flyem-hemibrain/full:
+  x: [8256, 35776]
+  y: [8064, 27840]
+  z: [0, 34368]
+  since: 2026-11-16
+  how: >
+    49.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 64% of the tissue. Of 300 crops drawn inside, 8 are blank (std < 0.02 as trained)
+    and 18 are more than 10% fill; from the whole volume, 145 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-cuttlefish-reiser-mpi-s-dec-5a/full:
+  x: [640, 36160]
+  y: [896, 17472]
+  z: [0, 30208]
+  since: 2026-11-16
+  how: >
+    15.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (4.9% inside) keeps 97% of the tissue. Of 300 crops drawn inside, 7 are blank (std < 0.02 as trained)
+    and 16 are more than 10% fill; from the whole volume, 33 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-wilson2019-p7-cerebellum/full:
+  x: [12032, 39040]
+  y: [20096, 34048]
+  z: [40, 1632]
+  since: 2026-11-16
+  how: >
+    From a texture mask, because this volume's padding is the value 2, not zero: the zero-based box approved on
+    the non-LMD pages held padding (58 of 300 crops in it were blank, and a third of the voxels sampled in it for
+    the intensity window were exactly 2). Tissue = texture of at least 2.0 gray levels on the 64 nm level
+    (tissue_mask.py in the non-LMD probe): 15.1% of the volume, with 4.9% flat padding and 80.0% zero. The box
+    holding the most tissue with at most 5% background keeps 57% of the tissue. It ends at z 1632, above the first
+    of two bands of missing sections; the tissue below them is left out. Of 300 crops drawn inside, none is blank
+    (std < 0.02 as trained) and 17 are more than 10% background. Not yet checked in neuroglancer.
+
+em-cuttlefish-reiser-mpi-s1a/full:
+  x: [544, 26048]
+  y: [672, 12480]
+  z: [0, 18944]
+  since: 2026-11-16
+  how: >
+    6.4% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 93% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 4 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-ocellar-z0422-05/full:
+  boxes:
+    - {x: [7040, 12064], y: [8832, 13056], z: [2080, 13728]}
+    - {x: [5152, 14464], y: [6496, 11200], z: [15360, 19904]}
+    - {x: [6208, 12096], y: [1504, 8832], z: [1664, 4576]}
+    - {x: [12064, 17088], y: [8832, 14976], z: [832, 4576]}
+    - {x: [2464, 7040], y: [8832, 15040], z: [2080, 4992]}
+  since: 2026-11-16
+  how: >
+    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (multibox.py), each with at most 5%
+    background, together 46% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0,
+    0, 0, 0. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-mb-alpha-lobe-z0419-25/full:
+  boxes:
+    - {x: [2144, 8480], y: [2496, 5024], z: [0, 2144]}
+    - {x: [1952, 10784], y: [1600, 6336], z: [2144, 6208]}
+    - {x: [2816, 7936], y: [1056, 6624], z: [6208, 8640]}
+    - {x: [1984, 6784], y: [2176, 8256], z: [8640, 14400]}
+    - {x: [1120, 6112], y: [2720, 8960], z: [14400, 16576]}
+  since: 2026-11-16
+  how: >
+    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (a stack along z, stackbox.py),
+    each with at most 5% background, together 68% of the tissue. Blank crops (std < 0.02 as trained) of 300
+    drawn in each box: 0, 0, 0, 0, 0. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-z1221-05/full:
+  x: [224, 12768]
+  y: [192, 10272]
+  z: [0, 15744]
+  since: 2026-11-16
+  how: >
+    12.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 98% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
+    and 16 are more than 10% fill; from the whole volume, 15 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-flyem-z1221-19/full:
+  x: [512, 12480]
+  y: [1024, 9984]
+  z: [0, 14688]
+  since: 2026-11-16
+  how: >
+    7.9% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 87% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 9 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-z0721-13/full:
+  x: [256, 12992]
+  y: [416, 9184]
+  z: [0, 11392]
+  since: 2026-11-16
+  how: >
+    13.7% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 99% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained)
+    and 17 are more than 10% fill; from the whole volume, 15 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-flyem-mb-z0613-06/full:
+  boxes:
+    - {x: [1888, 6720], y: [2560, 6400], z: [6368, 13760]}
+    - {x: [2400, 7072], y: [5120, 9216], z: [1280, 6080]}
+    - {x: [608, 4992], y: [1760, 7168], z: [13760, 14624]}
+    - {x: [2240, 7200], y: [7680, 9984], z: [0, 1280]}
+    - {x: [1760, 6656], y: [1536, 2560], z: [8608, 11264]}
+  since: 2026-11-16
+  how: >
+    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (multibox.py), each with at most 5%
+    background, together 73% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 4, 2,
+    0, 0, 0. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-z0721-04c/full:
+  x: [992, 10752]
+  y: [544, 7488]
+  z: [0, 11808]
+  since: 2026-11-16
+  how: >
+    13.0% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 82% of the
+    tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from
+    the whole volume, 18 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-simulans-z0421-19/full:
+  x: [208, 13952]
+  y: [160, 9904]
+  z: [0, 7264]
+  since: 2026-11-16
+  how: >
+    8.3% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 100% of the tissue. Of 300 crops drawn inside, 7 are blank (std < 0.02 as trained)
+    and 11 are more than 10% fill; from the whole volume, 7 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-flyem-yakuba-z0521-31/full:
+  x: [608, 13856]
+  y: [352, 7920]
+  z: [0, 7472]
+  since: 2026-11-16
+  how: >
+    14.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 98% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
+    and 15 are more than 10% fill; from the whole volume, 17 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-celegans-funceworm-jrc-adult-d6a/full:
+  x: [608, 9888]
+  y: [1216, 10272]
+  z: [0, 30784]
+  since: 2026-11-16
+  how: >
+    23.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 93% of the tissue. Of 300 crops drawn inside, 9 are blank (std < 0.02 as trained)
+    and 18 are more than 10% fill; from the whole volume, 32 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-celegans-mengwang-jrc-P3-E5-D1-N2-2/full:
+  x: [2304, 10016]
+  y: [384, 7872]
+  z: [0, 25280]
+  since: 2026-11-16
+  how: >
+    32.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (4.9% inside) keeps 85% of the tissue. Of 300 crops drawn inside, 6 are blank (std < 0.02 as trained)
+    and 15 are more than 10% fill; from the whole volume, 76 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-fibsem-yakuba-neck/full:
+  x: [768, 15360]
+  y: [1024, 8448]
+  z: [0, 15744]
+  since: 2026-11-16
+  how: >
+    16.0% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (4.8% inside) keeps 94% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
+    and 8 are more than 10% fill; from the whole volume, 28 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-celegans-funceworm-mcnally-20240612/full:
+  x: [448, 12048]
+  y: [1088, 13136]
+  z: [0, 5280]
+  since: 2026-11-16
+  how: >
+    16.8% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 91% of the
+    tissue. Of 300 crops drawn inside, 5 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from
+    the whole volume, 26 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-celegans-funceworm-mcnally-20241007/full:
+  x: [400, 10128]
+  y: [1184, 13104]
+  z: [0, 5984]
+  since: 2026-11-16
+  how: >
+    19.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 91% of the tissue. Of 300 crops drawn inside, 5 are blank (std < 0.02 as trained)
+    and 15 are more than 10% fill; from the whole volume, 30 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-steinernema-funceworm-head-20251017/full:
+  x: [1024, 7424]
+  y: [192, 4944]
+  z: [0, 17168]
+  since: 2026-11-16
+  how: >
+    26.9% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 93% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
+    and 19 are more than 10% fill; from the whole volume, 47 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-unknown-hess-msem-sample68/full:
+  x: [7872, 96576]
+  y: [6208, 97536]
+  z: [0, 1056]
+  since: 2026-11-16
+  how: >
+    23.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 94% of the tissue. Of 300 crops drawn inside, 10 are blank (std < 0.02 as trained)
+    and 16 are more than 10% fill; from the whole volume, 68 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-unknown-hess-msem-wafers-60-61/full:
+  boxes:
+    - {x: [40896, 92160], y: [47584, 70656], z: [0, 384]}
+    - {x: [91776, 129888], y: [78848, 98560], z: [0, 384]}
+    - {x: [67776, 108032], y: [71232, 78848], z: [0, 384]}
+    - {x: [34624, 57216], y: [36416, 45248], z: [0, 384]}
+    - {x: [77632, 91776], y: [78848, 85760], z: [0, 384]}
+  since: 2026-11-16
+  how: >
+    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (multibox.py), each with at most 5%
+    background, together 67% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0,
+    0, 0, 0. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-CellMap-jrc-fly-larva-1/full:
+  x: [27136, 87808]
+  y: [3072, 26880]
+  z: [503, 3637]
+  since: 2026-11-16
+  how: >
+    48.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 59% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
+    and 16 are more than 10% fill; from the whole volume, 118 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-CellMap-jrc-fly-mb-z0419-20/full:
+  x: [10880, 29440]
+  y: [1152, 16512]
+  z: [7488, 25856]
+  since: 2026-11-16
+  how: >
+    41.7% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 62% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
+    and 19 are more than 10% fill; from the whole volume, 115 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-hippocampus-1/full:
+  x: [2656, 17312]
+  y: [3808, 16512]
+  z: [480, 24544]
+  since: 2026-11-16
+  how: >
+    34.8% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 85% of the tissue. Of 300 crops drawn inside, 8 are blank (std < 0.02 as trained)
+    and 15 are more than 10% fill; from the whole volume, 97 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-human-CellMap-jrc-hum-airway-14953vc/full:
+  x: [416, 26272]
+  y: [416, 12544]
+  z: [0, 15072]
+  since: 2026-11-16
+  how: >
+    4.2% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 96% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 0 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-pacinian-corpuscle/full:
+  x: [512, 9152]
+  y: [704, 9984]
+  z: [0, 48384]
+  since: 2026-11-16
+  how: >
+    9.7% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 88% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 4 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-skin-1/full:
+  x: [2656, 15360]
+  y: [640, 13152]
+  z: [0, 19680]
+  since: 2026-11-16
+  how: >
+    27.8% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 86% of the tissue. Of 300 crops drawn inside, 9 are blank (std < 0.02 as trained)
+    and 18 are more than 10% fill; from the whole volume, 76 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-thymus-1/full:
+  x: [704, 17696]
+  y: [928, 13440]
+  z: [0, 14496]
+  since: 2026-11-16
+  how: >
+    18.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 94% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
+    and 10 are more than 10% fill; from the whole volume, 39 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-pancreas-4/full:
+  x: [288, 18272]
+  y: [256, 14112]
+  z: [0, 14368]
+  since: 2026-11-16
+  how: >
+    7.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (4.9% inside) keeps 100% of the tissue. Of 300 crops drawn inside, 6 are blank (std < 0.02 as trained)
+    and 19 are more than 10% fill; from the whole volume, 9 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-CellMap-jrc-fly-acc-calyx-1/full:
+  x: [768, 12544]
+  y: [1056, 10016]
+  z: [0, 21869]
+  since: 2026-11-16
+  how: >
+    14.6% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 85% of the
+    tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from
+    the whole volume, 6 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-salivary-1/full:
+  x: [256, 13472]
+  y: [224, 13536]
+  z: [0, 14880]
+  since: 2026-11-16
+  how: >
+    18.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 97% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained)
+    and 16 are more than 10% fill; from the whole volume, 37 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-heart-6/full:
+  x: [1696, 12480]
+  y: [960, 12576]
+  z: [0, 16320]
+  since: 2026-11-16
+  how: >
+    18.1% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 82% of the
+    tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from
+    the whole volume, 40 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-guard-hair-follicle/full:
+  x: [960, 13760]
+  y: [2464, 12672]
+  z: [864, 12384]
+  since: 2026-11-16
+  how: >
+    37.3% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 76% of the tissue. Of 300 crops drawn inside, 6 are blank (std < 0.02 as trained)
+    and 14 are more than 10% fill; from the whole volume, 91 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-kidney-2/full:
+  x: [288, 12864]
+  y: [864, 12096]
+  z: [0, 13792]
+  since: 2026-11-16
+  how: >
+    14.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (4.9% inside) keeps 97% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained)
+    and 10 are more than 10% fill; from the whole volume, 30 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-drosophila-CellMap-jrc-fly-fsb-1/full:
+  x: [992, 10784]
+  y: [1248, 13120]
+  z: [0, 11276]
+  since: 2026-11-16
+  how: >
+    22.0% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 89% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 16 are more than 10% fill; from the whole volume, 33 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-celegans-CellMap-jrc-dauer-larva/full:
+  boxes:
+    - {x: [114432, 126720], y: [17408, 19456], z: [143, 351]}
+    - {x: [67456, 79744], y: [8704, 10752], z: [77, 274]}
+    - {x: [79104, 91520], y: [10752, 12416], z: [49, 262]}
+    - {x: [58752, 67840], y: [7040, 8704], z: [76, 273]}
+    - {x: [26240, 38528], y: [2944, 4608], z: [349, 483]}
+  since: 2026-11-16
+  how: >
+    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (multibox.py), each with at most 5%
+    background, together 23% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0,
+    0, 0, 0. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-liver-2/full:
+  x: [352, 12416]
+  y: [256, 11264]
+  z: [64, 10272]
+  since: 2026-11-16
+  how: >
+    4.1% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 95% of the tissue.
+    Of 300 crops drawn inside, 1 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 1 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-cortex-4/full:
+  x: [1728, 13056]
+  y: [640, 6400]
+  z: [0, 12832]
+  since: 2026-11-16
+  how: >
+    32.4% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 81% of the tissue. Of 300 crops drawn inside, 7 are blank (std < 0.02 as trained)
+    and 14 are more than 10% fill; from the whole volume, 76 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-kidney-4/full:
+  x: [512, 21152]
+  y: [544, 8128]
+  z: [0, 7296]
+  since: 2026-11-16
+  how: >
+    7.4% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 92% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 5 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/full:
+  x: [4576, 8928]
+  y: [928, 6912]
+  z: [1792, 8704]
+  since: 2026-11-16
+  how: >
+    78.9% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 64% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 16 are more than 10% fill; from the whole volume, 218 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-heart-4/full:
+  x: [640, 17440]
+  y: [288, 8736]
+  z: [0, 6688]
+  since: 2026-11-16
+  how: >
+    5.8% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 94% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 2 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-liver-8/full:
+  x: [1088, 15584]
+  y: [256, 9984]
+  z: [0, 6208]
+  since: 2026-11-16
+  how: >
+    8.1% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 92% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 9 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-thymus-2a/full:
+  x: [480, 12448]
+  y: [368, 6256]
+  z: [0, 11200]
+  since: 2026-11-16
+  how: >
+    8.5% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 92% of the tissue.
+    Of 300 crops drawn inside, 1 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 4 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-lung-2a/full:
+  x: [272, 14912]
+  y: [224, 7520]
+  z: [0, 7712]
+  since: 2026-11-16
+  how: >
+    4.2% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 96% of the tissue.
+    Of 300 crops drawn inside, 1 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 1 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-sc-zp104a/full:
+  x: [1312, 6784]
+  y: [1104, 5280]
+  z: [0, 12688]
+  since: 2026-11-16
+  how: >
+    46.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
+    fill (5.0% inside) keeps 66% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
+    and 13 are more than 10% fill; from the whole volume, 103 of 300 are blank. Approved on the non-LMD pages,
+    2026-11-16.
+
+em-mouse-CellMap-jrc-mus-skin-2a/full:
+  x: [512, 12336]
+  y: [944, 6272]
+  z: [0, 6448]
+  since: 2026-11-16
+  how: >
+    16.9% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 82% of the
+    tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from
+    the whole volume, 24 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-cortex-2/full:
+  x: [160, 12432]
+  y: [0, 5760]
+  z: [160, 7440]
+  since: 2026-11-16
+  how: >
+    3.5% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 94% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 0 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-mouse-CellMap-jrc-mus-duodenum-1a/full:
+  x: [176, 13680]
+  y: [208, 7520]
+  z: [0, 5104]
+  since: 2026-11-16
+  how: >
+    3.6% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 97% of the tissue.
+    Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
+    volume, 0 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.

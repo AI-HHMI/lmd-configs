@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The corpus side of a build: the pinned census, the quarantine, the windows, the tissue boxes.
+"""The corpus side of a build: the pinned census, the quarantine, the windows, the tissue boxes,
+the volumes outside data/ (corpus/external.yaml).
 
 Everything here is *measured or declared*, never inferred at build time. That is what lets a
 recipe pin `corpus: census-20260901` and get the same config back tomorrow. The one thing that
@@ -83,15 +84,19 @@ def require_data() -> Path:
 QUARANTINE = REPO / "corpus" / "quarantine.yaml"
 WINDOWS = REPO / "corpus" / "windows.yaml"
 TISSUE_BOXES = REPO / "corpus" / "tissue_boxes.yaml"
+EXTERNAL = REPO / "corpus" / "external.yaml"
 
 # The percentiles of a volume's stored values that a window maps to 0 and 1, unless a recipe's
 # `window:` says otherwise. The default pair keeps the registry's original name; every other pair
 # has a registry of its own, so no file ever holds two pairs.
 DEFAULT_WINDOW = (0.1, 99.9)
 
+# `path` and `format` are filled only for an external volume (corpus/external.yaml): a row with a
+# `path` lives there instead of under data/, and `format` is "n5" or "precomputed" when it is not
+# zarr. A snapshot taken before the two columns existed reads as all-LMD.
 CENSUS_COLUMNS = ["parent", "crop", "zarr_version", "n_levels", "axes", "spatial_axes",
                   "image_key", "dtype", "shape", "voxel_nm", "voxels", "n_channels", "labels",
-                  "error", "note"]
+                  "error", "note", "path", "format"]
 
 
 def taxonomy(parent: str) -> tuple[str, str, str]:
@@ -127,6 +132,8 @@ class Store:
     labels: tuple[str, ...]
     error: str = ""
     note: str = ""
+    external: bool = False         # a volume of corpus/external.yaml, outside data/
+    format: str = ""               # "n5" | "precomputed" for an external volume that is not zarr
 
     @property
     def readable(self) -> bool:
@@ -139,9 +146,14 @@ class Store:
         return np.array(self.shape, float) * np.array(self.voxel_nm, float)
 
     def stub(self) -> dict:
-        """The four keys miao needs to open this store."""
-        return {"name": self.name, "path": str(self.path),
-                "image_key": self.image_key, "zarr_version": self.zarr_version}
+        """The four keys miao needs to open this store: `format` in place of `zarr_version` for
+        an N5 or precomputed volume, which miao refuses to be given both."""
+        vol = {"name": self.name, "path": str(self.path), "image_key": self.image_key}
+        if self.format:
+            vol["format"] = self.format
+        else:
+            vol["zarr_version"] = self.zarr_version
+        return vol
 
 
 @dataclass(frozen=True)
@@ -159,15 +171,27 @@ class Census:
     def by_name(self) -> dict[str, Store]:
         return {s.name: s for s in self.stores}
 
+    @property
+    def lmd_stores(self) -> list[Store]:
+        """The stores under data/: every row but the external volumes."""
+        return [s for s in self.stores if not s.external]
+
+    @property
+    def external_stores(self) -> list[Store]:
+        """The volumes of corpus/external.yaml as this snapshot recorded them."""
+        return [s for s in self.stores if s.external]
+
     def drift(self) -> tuple[int, int]:
-        """(stores live under data/ now, stores in this census). Cheap: a directory listing.
+        """(stores live under data/ now, stores under data/ in this census). Cheap: a directory
+        listing.
 
         A pinned census is what stops a rebuild from silently changing a config, but it also
         means new data no longer arrives on its own. This is the only thing that tells you it
-        is there, so `build` and `describe` both report it.
+        is there, so `build` and `describe` both report it. External volumes are not part of
+        the comparison: they are listed by hand, not found by looking.
         """
         live = sum(1 for _ in DATA.glob("*/*.zarr"))
-        return live, len(self.stores)
+        return live, len(self.lmd_stores)
 
 
 def _row_to_store(r: dict) -> Store:
@@ -177,10 +201,15 @@ def _row_to_store(r: dict) -> Store:
     def floats(s):
         return tuple(float(v) if v not in ("", "?") else None for v in s.split(",")) if s else ()
 
+    # An external volume's `path` is its multiscale group or volume directory itself, so its
+    # image_key is empty; an LMD store's pyramid sits in a group of the store, "raw" by default.
+    external = bool(r.get("path"))
     return Store(
         name=f"{r['parent']}/{r['crop']}",
-        path=DATA / r["parent"] / f"{r['crop']}.zarr",
-        image_key=r.get("image_key") or "raw",
+        path=Path(r["path"]) if external else DATA / r["parent"] / f"{r['crop']}.zarr",
+        image_key=(r.get("image_key") or "") if external else (r.get("image_key") or "raw"),
+        external=external,
+        format=r.get("format") or "",
         zarr_version="zarr3" if str(r.get("zarr_version")) == "3" else "zarr2",
         dtype=r.get("dtype", ""),
         axes=r.get("axes", ""),
@@ -297,15 +326,39 @@ def measured_windows() -> list[tuple[float, float]]:
     return pairs
 
 
-def load_tissue_boxes(path: Path = TISSUE_BOXES) -> dict[str, dict[str, tuple[int, int]]]:
-    """Per-volume sampling boxes, keyed by volume name: {"x": (lo, hi), "y": ..., "z": ...}.
+def _read_box(entry: dict, problems: list[str], where: str = "") -> dict[str, tuple[int, int]]:
+    """One box's x, y and z from a registry mapping; what is wrong with it goes to `problems`."""
+    box = {}
+    for axis in "xyz":
+        v = entry.get(axis)
+        if (isinstance(v, list) and len(v) == 2
+                and all(isinstance(b, int) and not isinstance(b, bool) for b in v)
+                and 0 <= v[0] < v[1]):
+            box[axis] = (v[0], v[1])
+        else:
+            problems.append(f"{where}{axis} must be [lo, hi], integers with 0 <= lo < hi, "
+                            f"got {v!r}")
+    return box
+
+
+def boxes_intersect(a: dict, b: dict) -> bool:
+    """True when two boxes share a voxel: their [lo, hi) ranges overlap on x, y and z."""
+    return all(a[ax][0] < b[ax][1] and b[ax][0] < a[ax][1] for ax in "xyz")
+
+
+def load_tissue_boxes(path: Path = TISSUE_BOXES) -> dict[str, list[dict[str, tuple[int, int]]]]:
+    """Per-volume sampling boxes, keyed by volume name: a list of {"x": (lo, hi), "y": ..., "z": ...}.
 
     Where the tissue is in a store whose array holds a lot that is not; the file's header says
-    why and how. The axes are NAMED rather than listed, because configs do not share an axis
-    order (lcxyz here, lczyx in mia-evals) and a bare list copied between them is transposed
-    without a symptom. `since` and `how` are required for the reason a quarantine entry's
-    `reason` is: a box nobody can account for is one nobody dares widen. Only the form is checked
-    here. Whether a box fits its store is the builder's check, because only the builder has it.
+    why and how. Most entries hold one box, as `x`, `y`, `z`. An entry with `boxes:` instead holds
+    two or more, for a volume whose tissue no single box covers -- a brain far longer than the
+    imaged field, a worm lying across its array -- and they may not intersect, or the tissue they
+    share would be drawn twice. The axes are NAMED rather than listed, because configs do not
+    share an axis order (lcxyz here, lczyx in mia-evals) and a bare list copied between them is
+    transposed without a symptom. `since` and `how` are required for the reason a quarantine
+    entry's `reason` is: a box nobody can account for is one nobody dares widen. Only the form is
+    checked here. Whether a box fits its store is the builder's check, because only the builder
+    has it.
     """
     if not path.is_file():
         return {}
@@ -313,22 +366,90 @@ def load_tissue_boxes(path: Path = TISSUE_BOXES) -> dict[str, dict[str, tuple[in
     out = {}
     for name, entry in raw.items():
         if not isinstance(entry, dict):
-            raise SystemExit(f"{path}: {name}: expected a mapping with x, y, z, since and how, "
-                             f"got {entry!r}")
-        known = {"x", "y", "z", "since", "how"}
+            raise SystemExit(f"{path}: {name}: expected a mapping with x, y, z (or boxes), since "
+                             f"and how, got {entry!r}")
+        several = "boxes" in entry
+        known = {"boxes", "since", "how"} if several else {"x", "y", "z", "since", "how"}
         problems = [f"unknown key {k!r}" for k in sorted(set(entry) - known)]
         problems += [f"`{k}` is required" for k in ("since", "how") if not entry.get(k)]
-        box = {}
-        for axis in "xyz":
-            v = entry.get(axis)
-            if (isinstance(v, list) and len(v) == 2
-                    and all(isinstance(b, int) and not isinstance(b, bool) for b in v)
-                    and 0 <= v[0] < v[1]):
-                box[axis] = (v[0], v[1])
+        if several:
+            listed = entry["boxes"]
+            if (not isinstance(listed, list) or len(listed) < 2
+                    or not all(isinstance(b, dict) for b in listed)):
+                problems.append("`boxes` must be a list of two or more mappings with x, y and z "
+                                "(a single box goes on the entry itself)")
+                boxes = []
             else:
-                problems.append(f"{axis} must be [lo, hi], integers with 0 <= lo < hi, "
-                                f"got {v!r}")
+                boxes = [_read_box(b, problems, f"boxes[{i}]: ") for i, b in enumerate(listed)]
+                problems += [f"boxes[{i}]: unknown key {k!r}" for i, b in enumerate(listed)
+                             for k in sorted(set(b) - set("xyz"))]
+            if not problems:
+                problems += [f"boxes[{i}] and boxes[{j}] intersect"
+                             for i in range(len(boxes)) for j in range(i + 1, len(boxes))
+                             if boxes_intersect(boxes[i], boxes[j])]
+        else:
+            boxes = [_read_box(entry, problems)]
         if problems:
             raise SystemExit(f"{path}: {name}: " + "; ".join(problems))
-        out[name] = box
+        out[name] = boxes
+    return out
+
+
+# How an external volume is stored, as corpus/external.yaml spells it. The first two are OME-NGFF
+# zarr, which miao opens by `zarr_version`; the others it opens by `format`.
+EXTERNAL_FORMATS = ("zarr2", "zarr3", "n5", "precomputed")
+
+
+@dataclass(frozen=True)
+class External:
+    """One volume outside data/, as corpus/external.yaml lists it."""
+
+    name: str                      # "<parent>/<crop>", in LMD's naming scheme
+    path: Path                     # its multiscale group (zarr, N5) or volume directory (precomputed)
+    format: str                    # one of EXTERNAL_FORMATS
+    covers: tuple[str, ...] = ()   # globs over the names of the LMD stores cut from this volume
+    note: str = ""
+
+    def covers_store(self, name: str) -> bool:
+        return any(fnmatch.fnmatch(name, g) for g in self.covers)
+
+
+def load_external(path: Path = EXTERNAL) -> dict[str, External]:
+    """The volumes outside data/ that a recipe with `external: true` takes, keyed by name.
+
+    The file's header says what belongs in it. An entry needs `path` and `format`. `covers` lists
+    the LMD stores that are crops of the volume, which a config holding the volume leaves out, and
+    `note` is free text. A name follows LMD's `<modality>-<species>-<source>-<specimen>/<crop>`,
+    so a recipe's `select:` and `describe.py` read it like any store's. Only the form is checked
+    here: whether a volume opens, and what it holds, is the census's finding.
+    """
+    if not path.is_file():
+        return {}
+    raw = yaml.safe_load(path.read_text()) or {}
+    out = {}
+    for name, entry in raw.items():
+        name = str(name)
+        if not isinstance(entry, dict):
+            raise SystemExit(f"{path}: {name}: expected a mapping with path and format, "
+                             f"got {entry!r}")
+        problems = [f"unknown key {k!r}"
+                    for k in sorted(set(entry) - {"path", "format", "covers", "note"})]
+        parent, _, crop = name.partition("/")
+        if not crop or "/" in crop or not all(taxonomy(parent)):
+            problems.append("the name must read <modality>-<species>-<source>-<specimen>/<crop>, "
+                            "like an LMD store's")
+        p = entry.get("path")
+        if not isinstance(p, str) or not p.startswith("/"):
+            problems.append(f"`path` must be an absolute path, got {p!r}")
+        fmt = entry.get("format")
+        if fmt not in EXTERNAL_FORMATS:
+            problems.append(f"`format` must be one of {list(EXTERNAL_FORMATS)}, got {fmt!r}")
+        covers = entry.get("covers", [])
+        if not isinstance(covers, list) or not all(isinstance(g, str) and g for g in covers):
+            problems.append(f"`covers` must be a list of store-name globs, got {covers!r}")
+            covers = []
+        if problems:
+            raise SystemExit(f"{path}: {name}: " + "; ".join(problems))
+        out[name] = External(name=name, path=Path(p), format=fmt, covers=tuple(covers),
+                             note=" ".join(str(entry.get("note", "")).split()))
     return out

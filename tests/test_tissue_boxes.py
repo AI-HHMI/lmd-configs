@@ -31,9 +31,10 @@ def test_committed_boxes_are_well_formed():
 def test_committed_boxes_lie_inside_their_stores():
     """Against the newest census, the one the next bump builds from."""
     stores = load_census(NEWEST).by_name()
-    for name, box in load_tissue_boxes().items():
+    for name, boxes in load_tissue_boxes().items():
         assert name in stores, f"{name} is not in {NEWEST}"
-        tissue_region(stores[name], box, "xyz")          # refuses a box that leaves its store
+        for box in boxes:
+            tissue_region(stores[name], box, "xyz")      # refuses a box that leaves its store
 
 
 def test_box_is_written_in_the_configs_axis_order():
@@ -68,5 +69,37 @@ ENTRY = {"x": [10, 20], "y": [30, 50], "z": [60, 90], "since": "2026-10-23", "ho
 def test_malformed_entries_are_refused(tmp_path, entry, needle):
     path = tmp_path / "tissue_boxes.yaml"
     path.write_text(yaml.safe_dump({"em-test-store/crop-001": entry}))
+    with pytest.raises(SystemExit, match=needle):
+        load_tissue_boxes(path)
+
+
+SEVERAL = {"boxes": [{"x": [0, 10], "y": [0, 10], "z": [0, 10]},
+                     {"x": [10, 30], "y": [0, 10], "z": [0, 10]}],
+           "since": "2026-11-16", "how": "measured"}
+
+
+def test_an_entry_may_hold_several_boxes(tmp_path):
+    """One box goes on the entry; a volume whose tissue no single box covers lists two or more
+    under `boxes:`. Either way the loader returns a list, so a caller has one case to handle."""
+    path = tmp_path / "tissue_boxes.yaml"
+    path.write_text(yaml.safe_dump({"em-test-store/crop-001": ENTRY, "em-test-store/full": SEVERAL}))
+    boxes = load_tissue_boxes(path)
+    assert boxes["em-test-store/crop-001"] == [BOX]
+    assert boxes["em-test-store/full"] == [{"x": (0, 10), "y": (0, 10), "z": (0, 10)},
+                                           {"x": (10, 30), "y": (0, 10), "z": (0, 10)}]
+
+
+@pytest.mark.parametrize("entry, needle", [
+    ({**SEVERAL, "boxes": SEVERAL["boxes"][:1]}, "two or more"),            # one box: on the entry
+    ({**SEVERAL, "x": [0, 10]}, "unknown key 'x'"),                          # both forms at once
+    ({**SEVERAL, "boxes": [SEVERAL["boxes"][0], {"x": [5, 30], "y": [0, 10], "z": [0, 10]}]},
+     "intersect"),                                                           # shared tissue, drawn twice
+    ({**SEVERAL, "boxes": [SEVERAL["boxes"][0], {"x": [10, 30], "y": [0, 10]}]}, r"boxes\[1\]: z must be"),
+    ({**SEVERAL, "boxes": [SEVERAL["boxes"][0], {**SEVERAL["boxes"][1], "how": "x"}]},
+     r"boxes\[1\]: unknown key"),
+])
+def test_malformed_box_lists_are_refused(tmp_path, entry, needle):
+    path = tmp_path / "tissue_boxes.yaml"
+    path.write_text(yaml.safe_dump({"em-test-store/full": entry}))
     with pytest.raises(SystemExit, match=needle):
         load_tissue_boxes(path)

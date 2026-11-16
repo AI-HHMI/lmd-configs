@@ -75,7 +75,23 @@ BLOCK = 128
 DEFAULT_LO_PCT, DEFAULT_HI_PCT = DEFAULT_WINDOW
 
 
+def finest(meta):
+    """The metadata of a volume's finest level: level 0, or the first one written (an N5 pyramid
+    whose `s0` was never exported starts at `s1`)."""
+    return meta.scales[min(meta.scales)]
+
+
 def level0_store(vol: dict):
+    """A volume's finest level, opened with tensorstore, and its pyramid metadata. An N5 or
+    precomputed volume (an external volume's `format`) goes through miao's readers for those."""
+    if vol.get("format"):
+        from miao.formats import read_metadata
+        from miao.store import open_store
+
+        meta = read_metadata(vol["path"], vol["image_key"], vol["format"])
+        return open_store(Path(vol["path"]) / vol["image_key"] / finest(meta).path,
+                          vol["format"]), meta
+
     from miao.zarr_meta import read_ome_metadata
 
     meta = read_ome_metadata(vol["path"], vol["image_key"], vol["zarr_version"], [0])
@@ -87,37 +103,47 @@ def level0_store(vol: dict):
     return store, meta
 
 
-def block_slices(store, meta, n_blocks: int, seed: int, box: dict | None = None) -> list[tuple]:
+def block_slices(store, meta, n_blocks: int, seed: int, box: dict | list | None = None
+                 ) -> list[tuple]:
     """A seeded lattice of chunk-aligned 128^3 level-0 blocks, as index tuples over every axis.
 
     Spatial axes only are tiled; a channel axis (if any) is read in full. Shared by the integer
     and float paths so that the two sample exactly the same voxels for the same seed. With `box`
     (a tissue box, {"x": (lo, hi), ...} in level-0 voxels) only lattice blocks inside it are drawn,
     cut at its faces on an axis where it is narrower than a block; without one the lattice covers
-    the whole array, exactly as before boxes existed.
+    the whole array, exactly as before boxes existed. A list of boxes (a volume held to several)
+    pools their lattice blocks and draws from the pool, so each box is sampled by its size.
     """
     from miao.axes import spatial_indices
 
     sp = spatial_indices("".join(meta.axis_names))
     shape = [store.shape[i] for i in sp]
-    bounds = [(0, s) for s in shape] if box is None else [box[meta.axis_names[i]] for i in sp]
+    boxes = [] if box is None else [box] if isinstance(box, dict) else list(box)
+    bounds_of = [[(0, s) for s in shape]] if not boxes else [
+        [b[meta.axis_names[i]] for i in sp] for b in boxes]
 
     rng = np.random.RandomState(seed)
-    if box is None:
-        starts = [
-            np.arange(0, max(1, s - BLOCK + 1), BLOCK) for s in shape
-        ]
-    else:
-        starts = []
-        for lo, hi in bounds:
-            inside = np.arange(-(-lo // BLOCK) * BLOCK, hi - BLOCK + 1, BLOCK)
-            starts.append(inside if inside.size else np.array([lo]))
-    grid = np.array(np.meshgrid(*starts, indexing="ij")).reshape(len(shape), -1).T
+    grids = []
+    for bounds in bounds_of:
+        if not boxes:
+            starts = [
+                np.arange(0, max(1, s - BLOCK + 1), BLOCK) for s in shape
+            ]
+        else:
+            starts = []
+            for lo, hi in bounds:
+                inside = np.arange(-(-lo // BLOCK) * BLOCK, hi - BLOCK + 1, BLOCK)
+                starts.append(inside if inside.size else np.array([lo]))
+        grids.append(np.array(np.meshgrid(*starts, indexing="ij")).reshape(len(shape), -1).T)
+    grid = np.concatenate(grids)
+    which = np.concatenate([np.full(len(g), k) for k, g in enumerate(grids)])
     if len(grid) > n_blocks:
-        grid = grid[rng.choice(len(grid), n_blocks, replace=False)]
+        pick = rng.choice(len(grid), n_blocks, replace=False)
+        grid, which = grid[pick], which[pick]
 
     out = []
-    for origin in grid:
+    for origin, k in zip(grid, which):
+        bounds = bounds_of[k]
         sl = []
         j = 0
         for i in range(len(store.shape)):
@@ -131,11 +157,26 @@ def block_slices(store, meta, n_blocks: int, seed: int, box: dict | None = None)
     return out
 
 
-def histogram(vol: dict, n_blocks: int, seed: int, box: dict | None = None
+def read_blocks(store, slices: list[tuple], batch: int = 16):
+    """The blocks at `slices`, in order, fetched `batch` at a time.
+
+    tensorstore reads a batch concurrently, which changes nothing about what is read and a great
+    deal about how long it takes where a block is expensive: a volume stored in 1024^3 gzip
+    blocks (the two cuttlefish N5 volumes) pays a 1 GB decompression for every 128^3 block, and
+    150 of them one after the other took more than ten minutes. 16 at a time bounds what is held
+    in memory to 16 chunks.
+    """
+    for i in range(0, len(slices), batch):
+        pending = [store[sl].read() for sl in slices[i:i + batch]]
+        for future in pending:
+            yield np.asarray(future.result())
+
+
+def histogram(vol: dict, n_blocks: int, seed: int, box: dict | list | None = None
               ) -> tuple[np.ndarray, int, str]:
     """Exact integer bincount over a seeded lattice of level-0 blocks (inside `box`, if given)."""
     store, meta = level0_store(vol)
-    dtype = str(meta.scales[0].dtype)
+    dtype = str(finest(meta).dtype)
     if not np.issubdtype(np.dtype(dtype), np.integer):
         raise SystemExit(f"{vol['name']}: dtype {dtype} is not integer; use float_samples")
 
@@ -143,13 +184,12 @@ def histogram(vol: dict, n_blocks: int, seed: int, box: dict | None = None
     offset = -info.min  # shift so int16 indexes from 0
     counts = np.zeros(info.max - info.min + 1, dtype=np.int64)
 
-    for sl in block_slices(store, meta, n_blocks, seed, box):
-        blk = np.asarray(store[sl].read().result()).ravel()
-        counts += np.bincount(blk.astype(np.int64) + offset, minlength=counts.size)
+    for blk in read_blocks(store, block_slices(store, meta, n_blocks, seed, box)):
+        counts += np.bincount(blk.ravel().astype(np.int64) + offset, minlength=counts.size)
     return counts, offset, dtype
 
 
-def float_samples(vol: dict, n_blocks: int, seed: int, box: dict | None = None
+def float_samples(vol: dict, n_blocks: int, seed: int, box: dict | list | None = None
                   ) -> tuple[np.ndarray, str]:
     """Every finite value of the same seeded lattice of level-0 blocks, for a float volume.
 
@@ -158,17 +198,28 @@ def float_samples(vol: dict, n_blocks: int, seed: int, box: dict | None = None
     maximum is a few hot voxels would need more.
     """
     store, meta = level0_store(vol)
-    dtype = str(meta.scales[0].dtype)
+    dtype = str(finest(meta).dtype)
     if np.issubdtype(np.dtype(dtype), np.integer):
         raise SystemExit(f"{vol['name']}: dtype {dtype} is integer; use histogram")
-    parts = [np.asarray(store[sl].read().result()).ravel()
-             for sl in block_slices(store, meta, n_blocks, seed, box)]
+    parts = [blk.ravel()
+             for blk in read_blocks(store, block_slices(store, meta, n_blocks, seed, box))]
     vals = np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
     return vals[np.isfinite(vals)], dtype
 
 
+def _is_spike(counts: np.ndarray, v: int, total: int, width: int, factor: float) -> bool:
+    """True when bin `v` holds at least 0.1% of `total` and more than `factor` times the mean of
+    the bins within `width` of it."""
+    if total == 0 or counts[v] / total < 1e-3:
+        return False
+    lo, hi = max(0, v - width), min(counts.size, v + width + 1)
+    mean_neighbour = (counts[lo:hi].sum() - counts[v]) / max(1, hi - lo - 1)
+    return bool(counts[v] > factor * max(mean_neighbour, 1e-9))
+
+
 def strip_fill_spike(counts: np.ndarray, offset: int) -> bool:
-    """Zero an isolated delta at value 0, if present.
+    """Zero an isolated delta of fill, if present: at value 0, and in an 8-bit volume also at its
+    top value.
 
     A zarr fill_value shows up as a spike at exactly 0 with near-empty neighbours. It is
     synthetic padding, not measured data, and left in it drags the percentiles badly (on
@@ -178,21 +229,33 @@ def strip_fill_spike(counts: np.ndarray, offset: int) -> bool:
     it only. Until 2026-10-01 a guard required 0 to be an interior bin, which skipped every
     unsigned volume: no uint16 window derived before then had its zero padding stripped (on
     C. elegans comma-1 ch0, 23% padding gave [0, 33742] for tissue spanning 31895-33752).
+
+    An 8-bit volume is judged differently, since 2026-11-16, for two reasons. Its tissue spreads
+    over most of the 256 values, so 100 neighbours of 0 are the tissue itself and a spike of zero
+    padding is never 50 times their mean; and its fill is as often white as black (255: volumes
+    padded at the resin's brightness). Measured that day on the 54 volumes outside data/, inside
+    their tissue boxes: 1-7% of a sample sat at exactly 0 with 0.000-0.02% at each of 1-4, and 20
+    windows started at 0 where LMD's all-tissue crops of the same datasets start at 30-60; three
+    more ended at 255 (0.7-5% of the sample, 0.000-0.002% at 251-254). So for 8 bits the spike is
+    tested at both ends, against the mean of its 4 nearest values, with a factor of 20: the fill
+    spikes measured were 25 to several thousand times their neighbours, and the dark or bright
+    edge of real data (equalised FlyEM volumes, a saturated detector) at most 7 times.
     """
     z = offset  # index of value 0
     if not (0 <= z < counts.size):
         return False
     total = counts.sum()
-    if total == 0 or counts[z] / total < 1e-3:
+    if counts.size > 256:
+        if _is_spike(counts, z, total, 100, 50):
+            counts[z] = 0
+            return True
         return False
-    lo = max(0, z - 100)
-    hi = min(counts.size, z + 101)
-    neighbourhood = counts[lo:hi].sum() - counts[z]
-    mean_neighbour = neighbourhood / max(1, (hi - lo - 1))
-    if counts[z] > 50 * max(mean_neighbour, 1e-9):
-        counts[z] = 0
-        return True
-    return False
+    stripped = False
+    for v in (z, counts.size - 1):
+        if _is_spike(counts, v, total, 4, 20):
+            counts[v] = 0
+            stripped = True
+    return stripped
 
 
 def window(counts: np.ndarray, offset: int, lo_pct: float = DEFAULT_LO_PCT,
@@ -239,13 +302,14 @@ def float_window(vals: np.ndarray, lo_pct: float = DEFAULT_LO_PCT,
     return lo, hi
 
 
-def measure(vol: dict, n_blocks: int, seed: int, pairs=(DEFAULT_WINDOW,), box: dict | None = None
+def measure(vol: dict, n_blocks: int, seed: int, pairs=(DEFAULT_WINDOW,),
+            box: dict | list | None = None
             ) -> tuple[dict, str, bool]:
     """({pair: (normalize_min, normalize_max)}, dtype, fill-spike stripped) for one volume, by
     dtype: one read of its blocks (inside its tissue box, if given), cut at every percentile pair
     asked for."""
     _, meta = level0_store(vol)
-    dtype = str(meta.scales[0].dtype)
+    dtype = str(finest(meta).dtype)
     if np.issubdtype(np.dtype(dtype), np.integer):
         counts, offset, dtype = histogram(vol, n_blocks, seed, box)
         stripped = strip_fill_spike(counts, offset)
@@ -332,8 +396,9 @@ def derive(names, census, *, blocks: int = 150, seed: int = 20260813, workers: i
         except (SystemExit, Exception) as e:  # noqa: BLE001
             print(f"  skip  {name}: {e}", file=sys.stderr)
             return
-        note = "  (fill-value spike at 0 excluded)" if stripped else ""
-        note += "  (inside its tissue box)" if name in boxes else ""
+        note = "  (fill spike excluded)" if stripped else ""
+        note += ("" if name not in boxes else "  (inside its tissue box)"
+                 if len(boxes[name]) == 1 else f"  (inside its {len(boxes[name])} tissue boxes)")
         with lock:
             for p, (lo, hi) in wins.items():
                 entry = {"normalize_min": lo, "normalize_max": hi}

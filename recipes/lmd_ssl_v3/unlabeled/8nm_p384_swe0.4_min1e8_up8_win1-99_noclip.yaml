@@ -1,10 +1,11 @@
 kind: unlabeled
-title: lmd-v0.0.1 pretraining — lmd_ssl_v3 large patch — all data, single scale (8 nm), 384^3 — p1-99 windows
-corpus: census-20261101
+title: lmd-v0.0.1 pretraining — lmd_ssl_v3 large patch — all data, single scale (8 nm), 384^3 — p1-99 windows, unclipped
+corpus: census-20261116
 
 ladder_nm: [8]
 patch: 384
 window: [1, 99]
+normalize_clip: false
 size_weighting_exponent: 0.4
 min_voxels: 1e8
 max_upsample: 8
@@ -12,5 +13,5 @@ max_upsample: 8
 notes: >
   lmd_ssl_v3's 384^3 unlabeled config, for the patch-8 model (48^3 tokens): the largest patch at which
   SimMIM and UNETR fine-tuning both run on one B300 node at batch 1/rank without activation checkpointing
-  (measured 2026-11-02: 4.9 and 7.7 s/step). 8nm_p256_swe0.4_min1e8_up8_win1-99.yaml (the default) with
+  (measured 2026-11-02: 4.9 and 7.7 s/step). 8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml (the default) with
   patch 384; a volume too small for a 384^3 window at 8 nm moves to a finer ladder unless max_upsample drops it.

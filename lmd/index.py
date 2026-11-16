@@ -39,14 +39,16 @@ def _selection(r) -> str:
             region = "whole label arrays" if r.box == "label_array" else "whole regions"
         # The patterns themselves are too long for a table cell; the config header lists them.
         return f"{len(r.labels)} label patterns; {region}" if r.labels else region
+    # `external: true`: the volumes outside data/ (corpus/external.yaml) as well as its stores.
+    external = " + external volumes" if r.external else ""
     if r.select is None:
-        return "whole census"
+        return "whole census" + external
     bits = []
     for key in ("modality", "species", "source", "include", "exclude"):
         vals = getattr(r.select, key)
         if vals:
             bits.append(f"{key} {', '.join(vals)}")
-    return "; ".join(bits)
+    return "; ".join(bits) + external
 
 
 def row(r) -> dict:
@@ -90,7 +92,8 @@ def render(recipes) -> str:
         "(`<ladder>nm_p<patch>_swe<exp>_min<floor>_up<cap>` for unlabeled, "
         "`<ladder>nm_p<patch>[_swe<exp>][_up<cap>][_crop<edge>][_arraybox]` for labeled, where "
         "`<ladder>` is `8` or `8-16-32`, or `4to16` for a range sampled per patch, plus the "
-        "census tag); the directory is the "
+        "census tag; `ext_` in front when the config also takes the volumes outside data/); "
+        "the directory is the "
         "family. `python describe.py <config>` reports what one contains; the header of each "
         "config records what it was built from and why every rejected volume was rejected.",
         "",

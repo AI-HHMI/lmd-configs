@@ -1,35 +1,31 @@
-# lmd-v0.0.1 pretraining — lmd_ssl_v3 ExM only — single scale (8 nm) — p1-99 windows
+# lmd-v0.0.1 pretraining — lmd_ssl_v3 ExM only — single scale (8 nm) — p1-99 windows, unclipped
 #
 # GENERATED FILE — do not edit by hand. Every setting that decides what is in here
 # lives in the recipe below; there are no command-line options that change content.
 #
-#   rebuild   python build.py recipes/lmd_ssl_v3/unlabeled/sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99.yaml
+#   rebuild   python build.py recipes/lmd_ssl_v3/unlabeled/sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/lmd_ssl_v3/unlabeled/sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99.yaml  sha256:6a17c41dc8ad7854
-#   corpus    corpus/census-20261101.csv  sha256:5875701230c19bb4  (1085 stores)
-#   input     corpus/windows_p1-99.yaml  sha256:8abd85217ee7db4e
-#   input     corpus/quarantine.yaml  sha256:2b6d2299221a9bd7
-#   input     corpus/tissue_boxes.yaml  sha256:9173e6843d9f3baa
-#   builder   lmd/build_unlabeled.py  sha256:d9b7ca57bb970b1e
-#   miao      0.4.2+fork.2
+#   recipe    recipes/lmd_ssl_v3/unlabeled/sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:59fa014fd43149ab
+#   corpus    corpus/census-20261116.csv  sha256:3225b47a9b32a4b1  (1187 stores)
+#   input     corpus/windows_p1-99.yaml  sha256:376d2437ec1896ea
+#   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
+#   input     corpus/tissue_boxes.yaml  sha256:918262bb26b896da
+#   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
+#   miao      0.4.2+fork.4
 #
-# NOTE: 1094 stores are under data/ now; this census pinned 1085. The config is
-# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
-# (python measure.py --census) and bump `corpus:` in the recipe.
-#
-# 69 volumes: 0 with a per-volume `resolutions` override, 69 with an intensity window, 3 held to a tissue box.
-# 1016 of 1085 censused stores were dropped.
+# 78 volumes: 0 with a per-volume `resolutions` override, 78 with an intensity window, 3 held to a tissue box.
+# 1109 of 1187 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 2 volume(s) dropped as "too coarse", named below.
-# window        p1-99 of each volume's stored values -> [0, 1], from corpus/windows_p1-99.yaml
+# window        p1-99 of each volume's stored values -> 0 and 1, NOT clipped (`normalize_clip: false` on every volume): values outside the window fall outside [0, 1]; from corpus/windows_p1-99.yaml
 #
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
 #
 # selection    this recipe draws from PART of the census:
 #   modality     exm
-#              427 of 1085 censused stores match; the other 658 are dropped as "not selected".
+#              438 of 1187 censused stores match; the other 749 are dropped as "not selected".
 #              modality / species / source are the first three tokens of the parent name.
 #              A selection is this recipe's choice of data, not a judgement about the data:
 #              a store no recipe should use belongs in corpus/quarantine.yaml.
@@ -59,6 +55,34 @@
 #     FlyID49 shows the pipeline emits a stitched product. A stitched FlyID22/41/45 will not
 #     match this glob and is picked up automatically on the next census bump. Nothing is
 #     permanently lost.
+#   */crop-*_deconvolved  (2 volumes, PERMANENT — never lifted)
+#     A deconvolved copy of a volume the corpus already holds. The two stores of
+#     census-20261116 that match (PPS-261015-002 and rubinlab lobeTm1, each
+#     `crop-002_deconvolved`) have the shape of their `crop-001_fullvol` and show the same
+#     tissue: at the coarsest pyramid level the two arrays correlate 0.95 and 0.81 voxel for
+#     voxel, against 0.28 and 0.15 after a shift of 8 voxels. A config holding both would
+#     sample that tissue twice. The originals stay, because they carry the cell labels. This
+#     is a choice between two renderings of one specimen, made for lmd_ssl_v3. A deconvolved
+#     store with no original beside it needs its own decision: this pattern would drop it too.
+#   em-celegans-CellMap-jrc-dauer-larva/crop-*  (0 volumes, paused since 2026-11-16; ask Emin Orhan)
+#     A worm in embedding resin, imaged as tiled 70 nm sections. 28-44% of each of the four
+#     crops is zero around the tile mosaic, and much of the rest is resin, not worm. A box
+#     found from the zeros lands partly or wholly in the resin (seen on the pictures of
+#     2026-11-16), so these crops need boxes from a texture-based tissue mask. Only a recipe
+#     with a resolution range reaches them at all: 70 nm sections are too coarse for an 8 nm
+#     ladder under max_upsample 8. Unboxed, 5 to 34 of 300 crops per store are blank and 138
+#     to 239 are more than 10% zero. Paused until they have such boxes. The whole volume they
+#     were cut from has them: it is em-celegans-CellMap-jrc-dauer-larva/full in
+#     corpus/external.yaml, which this pattern leaves alone, and a config that holds it leaves
+#     these crops out as covered.
+#   em-cuttlefish-reiser-*/full  (0 volumes, paused since 2026-11-16; ask Emin Orhan)
+#     The two cuttlefish volumes of corpus/external.yaml are stored in 1024^3 gzip blocks, so
+#     every read decompresses about 1 GB for each block it touches. Measured on 2026-11-16
+#     through miao, 100 training crops (256^3 at 8 nm) from each: 10.5 and 10.2 s per crop
+#     (median), against 0.3 s on average for the other external volumes. At 3.8% of the draws
+#     of the default config with external volumes they added 0.4 s to its mean sample. Paused
+#     until a copy in smaller blocks exists, or until a training run shows the loader can
+#     carry them.
 #
 # 3 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
@@ -67,8 +91,8 @@
 #    48.6%  exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x
 #
 # Dropped, by cause:
-#   not selected          658
-#   quarantined           347
+#   not selected          749
+#   quarantined           349
 #   multi-channel           9
 #   too coarse              2
 #
@@ -339,6 +363,8 @@
 #   quarantined          exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-u   *-unstitched/* since 2026-09-01
 #   quarantined          exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-u   *-unstitched/* since 2026-09-01
 #   quarantined          exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-u   *-unstitched/* since 2026-09-01
+#   quarantined          exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/c   */crop-*_deconvolved since 2026-11-16
+#   quarantined          exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser   */crop-*_deconvolved since 2026-11-16
 #   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
 #   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
 #   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
@@ -439,7 +465,7 @@ output_axes: lcxyz
 samples_per_epoch: 1000
 
 # ---------------------------------------------------------------------------
-# Volumes (69). Per-volume keys override the globals above.
+# Volumes (78). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
 - name: exm-danionella-tavakolischulze-DID15/crop-001_3hr_40XW001
@@ -448,156 +474,210 @@ volumes:
   zarr_version: zarr3
   normalize_max: 842
   normalize_min: 291
+  normalize_clip: false
 - name: exm-danionella-tavakolischulze-DID15/crop-002_micro_3hr_40XW
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-danionella-tavakolischulze-DID15/crop-002_micro_3hr_40XW.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 911
   normalize_min: 304
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-ExPID06B-Brain2-PFA-AA-epox/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-ExPID06B-Brain2-PFA-AA-epox/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 366
   normalize_min: 139
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized.zarr
   image_key: raw
   zarr_version: zarr2
   normalize_max: 442
   normalize_min: 199
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_raw
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_raw.zarr
   image_key: raw
   zarr_version: zarr2
   normalize_max: 363
   normalize_min: 152
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B2_Atto488_40XW_002/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B2_Atto488_40XW_002/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 417
   normalize_min: 167
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_PIPES_B2_Atto488_40XW_002/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_PIPES_B2_Atto488_40XW_002/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 357
   normalize_min: 133
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID22-20260203_2ndGel_0.0655BIS_40XW004/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID22-20260203_2ndGel_0.0655BIS_40XW004/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 961
   normalize_min: 314
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID25-20260216_HEPES_2ndGel_B1_40XW001/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID25-20260216_HEPES_2ndGel_B1_40XW001/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 680
+  normalize_min: 281
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 560
   normalize_min: 205
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW003/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW003/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 559
   normalize_min: 223
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID25-20260216_MOPS_2ndGel_B1_40XW/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID25-20260216_MOPS_2ndGel_B1_40XW/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 707
   normalize_min: 272
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 620
   normalize_min: 245
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 673
   normalize_min: 243
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW002/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW002/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 626
+  normalize_min: 224
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW003/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW003/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 613
   normalize_min: 234
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW004/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW004/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1002
   normalize_min: 361
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_clahe
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_clahe.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1383
   normalize_min: 411
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_raw
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_raw.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1144
   normalize_min: 403
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_clahe
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_clahe.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 73
   normalize_min: 24
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_raw
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_raw.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 70
   normalize_min: 23
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_clahe
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_clahe.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 690
   normalize_min: 205
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_raw
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_raw.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 542
   normalize_min: 208
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_clahe
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_clahe.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 719
   normalize_min: 218
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_raw
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_raw.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 591
   normalize_min: 216
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID47-2ndgel-S7-40XW004-20260619/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID47-2ndgel-S7-40XW004-20260619/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 1402
+  normalize_min: 491
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW001-20260625/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW001-20260625/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 714
+  normalize_min: 238
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 781
   normalize_min: 252
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 753
   normalize_min: 236
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 756
   normalize_min: 238
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central.zarr
   image_key: raw
@@ -611,6 +691,7 @@ volumes:
     - 6272
   normalize_max: 2911
   normalize_min: 409
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe.zarr
   image_key: raw
@@ -624,234 +705,301 @@ volumes:
     - 6240
   normalize_max: 2952
   normalize_min: 500
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID69-2ndgel-S19-40XW001-20261024/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID69-2ndgel-S19-40XW001-20261024/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 714
+  normalize_min: 287
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW001-20261024/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW001-20261024/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 780
+  normalize_min: 374
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW002-20261024/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW002-20261024/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 851
+  normalize_min: 367
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW003-20261024/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW003-20261024/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 1010
+  normalize_min: 394
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B2-1-027/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B2-1-027/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1893
   normalize_min: 820
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B2-1-028/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B2-1-028/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1855
   normalize_min: 816
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B2-1-029/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B2-1-029/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1289
   normalize_min: 541
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B2-2-030/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B2-2-030/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1227
   normalize_min: 487
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B2-2-031/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B2-2-031/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1092
   normalize_min: 478
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B2-2-032/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B2-2-032/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1870
   normalize_min: 806
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B4-1-040/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B4-1-040/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1423
   normalize_min: 593
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B4-1-041/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B4-1-041/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1900
   normalize_min: 836
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B4-1-042/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B4-1-042/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1886
   normalize_min: 828
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B4-2-043/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B4-2-043/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1045
   normalize_min: 403
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B4-2-044/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B4-2-044/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1893
   normalize_min: 813
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-260601-60X-B4-2-045/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-260601-60X-B4-2-045/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1892
   normalize_min: 805
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 5436
   normalize_min: 2311
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 2096.39
   normalize_min: 570.032
+  normalize_clip: false
 - name: exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1038
   normalize_min: 386
+  normalize_clip: false
 - name: exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1139
   normalize_min: 389
+  normalize_clip: false
 - name: exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 8568.33
   normalize_min: 414.758
+  normalize_clip: false
 - name: exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 757.583
   normalize_min: 82.655
+  normalize_clip: false
 - name: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 891
   normalize_min: 338
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID108-cortex-spinningdisk/crop-001_CortexL3_32x_40XW003
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID108-cortex-spinningdisk/crop-001_CortexL3_32x_40XW003.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 430
   normalize_min: 161
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID124/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID124/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 251
   normalize_min: 20
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID146/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID146/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 241
   normalize_min: 32
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID150/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID150/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 248
   normalize_min: 13
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 250
   normalize_min: 0
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID82-1/crop-002_sub
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 251
   normalize_min: 20
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-001_S1_18x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-001_S1_18x.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 752
   normalize_min: 264
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-002_S2_22x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-002_S2_22x.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1073
   normalize_min: 344
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-003_S3_28x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-003_S3_28x.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1130
   normalize_min: 270
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-004_S4_32x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID96-hippocampus-mirrorscope/crop-004_S4_32x.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 813
   normalize_min: 223
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-001_S1_18x_40XW002
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-001_S1_18x_40XW002.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 419
   normalize_min: 161
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-002_S3_28x_40XW
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-002_S3_28x_40XW.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 302
   normalize_min: 130
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-003_S4_32x_40XW003
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID96-hippocampus-spinningdisk/crop-003_S4_32x_40XW003.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 569
   normalize_min: 216
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID99-cerebellum-mirrorscope/crop-001_BIS_32x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID99-cerebellum-mirrorscope/crop-001_BIS_32x.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 899
   normalize_min: 216
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID99-cerebellum-spinningdisk/crop-001_BIS0.03_32x_Cerebellum_40XW001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID99-cerebellum-spinningdisk/crop-001_BIS0.03_32x_Cerebellum_40XW001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 545
   normalize_min: 194
+  normalize_clip: false
 - name: exm-mouse-liconn-ExPID99-cerebellum-spinningdisk/crop-002_BIS0.06_18x_Cerebellum_40XW002
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID99-cerebellum-spinningdisk/crop-002_BIS0.06_18x_Cerebellum_40XW002.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 1360
   normalize_min: 519
-- name: exm-mouse-liconn-RID16-retina-spinningdisk/crop-001_RID16_18x
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-RID16-retina-spinningdisk/crop-001_RID16_18x.zarr
+  normalize_clip: false
+- name: exm-mouse-liconn-RID16-retina-spinningdisk/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-RID16-retina-spinningdisk/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 1172
-  normalize_min: 556
+  normalize_max: 932
+  normalize_min: 337
+  normalize_clip: false
 - name: exm-mouse-liconn-RID19-retina-confocal/crop-001_s11_neuropil_32x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-RID19-retina-confocal/crop-001_s11_neuropil_32x.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 276
   normalize_min: 123
+  normalize_clip: false
 - name: exm-mouse-liconn-RID19-retina-confocal/crop-002_stitched_32x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-RID19-retina-confocal/crop-002_stitched_32x.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 560
   normalize_min: 257
+  normalize_clip: false
 - name: exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x.zarr
   image_key: raw
@@ -865,15 +1013,25 @@ volumes:
     - 1096
   normalize_max: 4047
   normalize_min: 187
+  normalize_clip: false
 - name: exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 457
   normalize_min: 188
+  normalize_clip: false
 - name: exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 669
   normalize_min: 256
+  normalize_clip: false
+- name: exm-mouse-liconn-hippocampus-multiview-sim-20260613_18x_0.025BIS_Acq2_Pos8_shrofflab/crop-001
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-multiview-sim-20260613_18x_0.025BIS_Acq2_Pos8_shrofflab/crop-001.zarr
+  image_key: raw
+  zarr_version: zarr3
+  normalize_max: 708
+  normalize_min: 6
+  normalize_clip: false

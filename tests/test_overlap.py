@@ -6,9 +6,12 @@ single-scale pair, reading store metadata only.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import yaml
 
+from lmd import overlap
+from lmd.corpus import External
 from lmd.overlap import Entry, compare, covered, entries, main
 from lmd.recipe import discover
 
@@ -72,3 +75,30 @@ def test_committed_single_scale_pair(capsys):
 
     assert main([str(pre), str(ev)]) == 0
     assert "Total:" in capsys.readouterr().out
+
+
+def test_an_external_volume_is_the_specimen_its_name_spells():
+    """A volume outside data/ sits in a folder of another lab, so its path says nothing about what
+    it is: its name does, and every box of a volume held to several is that one volume."""
+    cfg = {"volumes": [{"name": "em-fly-lab-brain/full_box2", "path": "/nrs/lab/brain.n5/raw",
+                        "image_key": "", "format": "n5", "bounding_box": [[0, 1], [0, 2], [0, 3]]},
+                       {"name": "anything", "path": "/data/em-fly-lab-brain/crop-001.zarr",
+                        "image_key": "raw"}]}
+    whole, crop = entries(cfg)
+    assert (whole.parent, whole.crop, whole.store) == ("em-fly-lab-brain", "full", "em-fly-lab-brain/full")
+    assert crop.store == "em-fly-lab-brain/crop-001" and crop.volume is None
+
+
+def test_a_crop_covered_by_an_external_volume_is_listed(monkeypatch):
+    """An unlabeled config that holds an external volume leaves its crops out, so the eval's store is
+    no longer in it by path. The eval is still listed against the volume it was cut from, also where
+    the two are filed under different parents (CREMI and FAFB)."""
+    fafb = External("em-fly-fafb-v14/full", Path("/x"), "n5", covers=("em-fly-cremi/crop-*",))
+    monkeypatch.setattr(overlap, "load_external", lambda: {fafb.name: fafb})
+    train = [_e("box1", "em-fly-fafb-v14/full"), _e("box2", "em-fly-fafb-v14/full"),
+             _e("other", "elsewhere/x")]
+    ev = [_e("ev", "em-fly-cremi/crop-001_a", box=[[0, 5]] * 3)]
+    shared, ((e, others),) = compare(train, ev)
+    assert shared == [] and e.name == "ev" and {t.name for t in others} == {"box1", "box2"}
+    text = overlap.report(Path("pre.yaml"), Path("ev.yaml"), train, ev)
+    assert "pretraining also reads 1 store(s)" in text and "full [covers it]" in text

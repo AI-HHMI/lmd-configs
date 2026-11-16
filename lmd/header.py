@@ -31,8 +31,12 @@ def _rel(p: Path) -> str:
 
 
 def provenance(recipe, census: Census, miao_version: str, builder: Path,
-               extra_inputs: list[Path] | None = None) -> list[str]:
+               extra_inputs: list[Path] | None = None, n_external: int = 0) -> list[str]:
+    """`n_external`: the external volumes the census holds, for a recipe that takes them; a
+    recipe that does not reads the census as its stores under data/ alone, and says only those."""
     live, censused = census.drift()
+    stores = (f"{censused} stores" if not n_external
+              else f"{censused} stores + {n_external} external volumes")
     lines = [
         f"# {recipe.title}",
         "#",
@@ -43,7 +47,7 @@ def provenance(recipe, census: Census, miao_version: str, builder: Path,
         f"#   verify    python build.py --check          # regenerates, diffs, writes nothing",
         "#",
         f"#   recipe    {_rel(recipe.path)}  sha256:{sha256(recipe.path)}",
-        f"#   corpus    {_rel(census.path)}  sha256:{census.sha256}  ({censused} stores)",
+        f"#   corpus    {_rel(census.path)}  sha256:{census.sha256}  ({stores})",
     ]
     for p in extra_inputs or []:
         if Path(p).is_file():

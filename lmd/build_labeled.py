@@ -40,9 +40,9 @@ import yaml
 
 from . import header as hdr
 from .build_unlabeled import fine_end, too_coarse, voxel_xyz
-from .corpus import Census, load_quarantine, load_windows, window_label
+from .corpus import Census, load_quarantine, load_windows
 from .gt import key as gt_key, label_array_box
-from .probe import fit_ladder, fit_range, miao_version, probe
+from .probe import fit_ladder, fit_range, miao_version, probe, require_normalize_clip
 from .recipe import sampling_spec, select_by_labels
 
 REPO = Path(__file__).resolve().parents[1]
@@ -107,6 +107,8 @@ def _measurements() -> tuple[dict, dict]:
 
 
 def build(recipe, census: Census) -> tuple[str, dict]:
+    if not recipe.normalize_clip:
+        require_normalize_clip()
     regions, subboxes = _measurements()
     windows = load_windows(recipe.windows_path)
     quarantine = load_quarantine()
@@ -195,6 +197,9 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         vol["bounding_box"] = bbox
         if ev.store in windows:
             vol.update(windows[ev.store])
+            if not recipe.normalize_clip:
+                # Written only beside a window: miao refuses the key on a volume without one.
+                vol["normalize_clip"] = False
 
         # The ladder is decided on the FULL measured region, exactly as an uncropped eval
         # decides it, and only then is the region cropped. Doing it the other way round lets a
@@ -291,8 +296,7 @@ def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, se
     lines += [
         "#",
         f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, {fitted}.",
-        f"# window: {window_label(recipe.window)} of each volume's stored values -> [0, 1], "
-        f"from {recipe.windows_path.relative_to(REPO)}",]
+        f"# window: {recipe.window_text}; from {recipe.windows_path.relative_to(REPO)}",]
     if recipe.samples_resolution:
         r_lo, r_hi = recipe.resolution_range_nm
         cap = ("none" if recipe.max_upsample is None else

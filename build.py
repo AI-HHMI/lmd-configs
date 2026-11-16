@@ -123,6 +123,9 @@ def main(argv=None) -> int:
                 extra += f", {stats['too_coarse']} too coarse"
             if stats.get("boxed"):
                 extra += f", {stats['boxed']} held to a tissue box"
+            if stats.get("external"):
+                extra += (f", {stats['external']} outside data/, {stats.get('covered', 0)} stores "
+                          "left out as covered")
             fitted = (f"{stats.get('clipped', 0)} clipped ranges" if r.samples_resolution
                       else f"{stats.get('overridden', 0)} ladder overrides")
             print(f"wrote {out.relative_to(REPO)}   ({stats['kept']} volumes, "

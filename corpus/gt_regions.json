@@ -15529,5 +15529,150 @@
    2304
   ],
   "located_by": "shape-ratio"
+ },
+ "exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol::manual_gt-cell-snap_11132026": {
+  "label": "manual_gt-cell-snap_11132026",
+  "bbox_xyz": [
+   [
+    1000,
+    1480
+   ],
+   [
+    1000,
+    1480
+   ],
+   [
+    807,
+    1000
+   ]
+  ],
+  "fg": 0.6051331018518519,
+  "gvox": 0.0444672,
+  "instances": 109,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   3754,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol::manual_gt-cell-snap_11132026": {
+  "label": "manual_gt-cell-snap_11132026",
+  "bbox_xyz": [
+   [
+    1016,
+    1488
+   ],
+   [
+    1016,
+    1488
+   ],
+   [
+    578,
+    770
+   ]
+  ],
+  "fg": 0.511921861534042,
+  "gvox": 0.042774528,
+  "instances": 162,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1001,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol::manual_gt-cell-snap_11132026": {
+  "label": "manual_gt-cell-snap_11132026",
+  "bbox_xyz": [
+   [
+    680,
+    1240
+   ],
+   [
+    1304,
+    1856
+   ],
+   [
+    423,
+    672
+   ]
+  ],
+  "fg": 0.2949041608228144,
+  "gvox": 0.07697088,
+  "instances": 93,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   751,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol::manual_gt-cell-snap_11132026": {
+  "label": "manual_gt-cell-snap_11132026",
+  "bbox_xyz": [
+   [
+    704,
+    1176
+   ],
+   [
+    704,
+    1176
+   ],
+   [
+    103,
+    292
+   ]
+  ],
+  "fg": 0.769636995972055,
+  "gvox": 0.042106176,
+  "instances": 44,
+  "level": 3,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   2293,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
+ },
+ "exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol::manual_gt-cell-snap_11132026": {
+  "label": "manual_gt-cell-snap_11132026",
+  "bbox_xyz": [
+   [
+    912,
+    1392
+   ],
+   [
+    912,
+    1392
+   ],
+   [
+    118,
+    312
+   ]
+  ],
+  "fg": 0.4717310996563574,
+  "gvox": 0.0446976,
+  "instances": 62,
+  "level": 2,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   430,
+   2304,
+   2304
+  ],
+  "located_by": "shape-ratio"
  }
 }

@@ -100,6 +100,22 @@ def require_miao() -> str:
     return version
 
 
+def require_normalize_clip() -> None:
+    """Fail fast if a recipe sets `normalize_clip: false` and the imported miao predates the key.
+
+    The unlabeled builder probes a volume before its window is attached, so an older miao would
+    build the config without complaint and then refuse to load it: miao forbids unknown keys.
+    """
+    import miao
+    from miao.config import VolumeConfig
+
+    if "normalize_clip" not in VolumeConfig.model_fields:
+        raise SystemExit(
+            f"miao at {miao.__file__} (version {miao_version()}) has no `normalize_clip` volume "
+            "option, which this recipe's `normalize_clip: false` needs. Point PYTHONPATH at a "
+            "miao that has it (our fork from 0.4.2+fork.3 on).")
+
+
 @dataclass
 class ProbeResult:
     """What one construction attempt found out."""

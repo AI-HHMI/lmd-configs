@@ -1,11 +1,11 @@
 kind: labeled
-title: lmd-v0.0.1 lmd_ssl_v3 labeled set (cells / neurons) — variable resolution, 4-16 nm per patch — p1-99 windows
-corpus: census-20261101
+title: lmd-v0.0.1 lmd_ssl_v3 labeled set FAST (cells / neurons) — single scale (8 nm) — p1-99 windows, unclipped
+corpus: census-20261116
 
-resolution_range_nm: [4, 16]
+ladder_nm: [8]
 patch: 256
 window: [1, 99]
-max_upsample: 8
+normalize_clip: false
 
 gates:
   # An annotated region that is mostly unannotated cannot be scored without a validity mask, and
@@ -16,14 +16,12 @@ gates:
   # Distinct labels miao must actually DELIVER per patch.
   min_distinct_labels: 5
 
+crop_regions_to: [512, 512, 512]
+
 notes: >
-  lmd_ssl_v3's labeled set (8nm_p256_win1-99: same volumes, labels, rejections and gates) for
-  fine-tuning at variable resolution: each 256^3 patch is read at one isotropic voxel size drawn
-  log-uniformly from 4-16 nm, the range of the variable-resolution unlabeled config. A volume that
-  cannot supply the whole range reads a clipped one: max_upsample 8 raises its fine end to native
-  voxel / 8, and its coarse end falls to the coarsest voxel size at which its box holds a 256^3 patch.
-  The delivered-id gate draws its patches at seeded random voxel sizes. For training only; evaluate
-  on the fixed 8 nm config.
+  A cheap sibling of 8nm_p256_win1-99_noclip.yaml: identical volumes, labels and gates; the only difference
+  is that each measured region is cropped to a centred 512^3 box, so a checkpoint can be scored
+  between experiments rather than overnight. Confirm any ranking on the uncropped set.
 
 volumes:
   - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
@@ -147,32 +145,40 @@ volumes:
 
   - store: exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol
     name: phdye19_opticlobes
-    label: manual_gt-cell-snap_10302026
+    label: manual_gt-cell-snap_11132026
     note: >
       Drosophila FlyLICONN ExM optic lobes; annotation in progress (dated snapshot, no `final`).
-      Listed so the gates decide: with snap_10162026 it was 23.2% dense (2026-10-23).
+      Listed so the gates decide: with snap_10302026 it was 43.1% dense (2026-11-01).
 
   - store: exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol
     name: phdye20_opticlobe
-    label: manual_gt-cell-snap_10302026
+    label: manual_gt-cell-snap_11132026
     note: >
       Drosophila FlyLICONN ExM optic lobe; annotation in progress. Listed so the gates decide: with
-      snap_10162026 it was 12.9% dense (2026-10-23).
+      snap_10302026 it was 22.9% dense (2026-11-01), under the 30% gate.
 
   - store: exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol
     name: pps_261015_002_opticlobe
-    label: manual_gt-cell-snap_10302026
+    label: manual_gt-cell-snap_11132026
     note: >
-      Drosophila FlyLICONN ExM optic lobe; its first cell annotation (snapshot of 2026-10-30).
-      Listed so the gates decide.
+      Drosophila FlyLICONN ExM optic lobe; annotation in progress (dated snapshot, no `final`).
+      Listed so the gates decide: with snap_10302026 it was 39.2% dense (2026-11-01).
 
   - store: exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol
     name: rubinlab_lobetm1
-    label: manual_gt-cell-snap_10302026
+    label: manual_gt-cell-snap_11132026
     note: >
       Drosophila ExM optic lobe (Rubin lab). Its earlier labels were two annotators' assessments,
-      4-5 instances each (v2 rejected it for that); the new dated snapshot is listed so the gates
-      decide whether it is a dense segmentation.
+      4-5 instances each (v2 rejected it for that); the dated snapshots since 2026-10-30 are a dense
+      segmentation: with snap_10302026 it was 77.1% dense (2026-11-01).
+
+  - store: exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol
+    name: flyid49_40xw002
+    label: manual_gt-cell-snap_11132026
+    note: >
+      Drosophila LICONN ExM, 5.1 x 5.1 x 12.5 nm: FlyID49 again, as flyid49_40xw005 and flyid49_40xw006,
+      field 40XW002. Its first cell annotation, a dated snapshot (no `final`), new in census-20261116.
+      Listed so the gates decide: 47.2% dense, 62 instances in 0.045 G voxels (measured 2026-11-16).
 
 rejected:
   - what: em-mouse-Jiefu-cerebellum crop-001 (proofread-cell-agglom; cellshape-v20260528 the same)
@@ -190,15 +196,19 @@ rejected:
       the crops are 3-8 M voxels each, and a single 256^3 patch is 16.8 M, so every store is
       smaller than one patch. Scoring them needs a separate recipe at patch 128 or below, which
       is a different eval rather than an addition to this one.
-  - what: Betzig light-microscopy zebrafish time series (Korra 24hpf brain, example_annotations_Thayer)
+  - what: Betzig light-microscopy zebrafish time series (Korra 24hpf brain, example_annotations_Thayer, two mosaic-20251001 tiles)
     specimens:
       - lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain
       - lm-zebrafish-Betzig-mosaic-example_annotations_Thayer
+      - lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1
+      - lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1
     why: >
       Light-microscopy time series with one label per timepoint, in stores with a time axis.
       Voxels are 108 x 108 x 200 nm, an order of magnitude coarser than the EM and ExM volumes
       this eval is built from, so it would not be a like-for-like comparison. The Thayer series
-      is scored on its own, as mia-evals' lm_zebrafish_cell_instance task.
+      is scored on its own, as mia-evals' lm_zebrafish_cell_instance task. The two mosaic-20251001
+      tiles (fish1 72hpf, fish3 24hpf) got their first cell labels in census-20261116 and are the
+      same kind of data.
   - what: em-drosophila-cremi crop-004/005/006 (samples A+, B+, C+)
     why: >
       The CREMI test volumes carry no label groups at all — the challenge withholds test
@@ -215,13 +225,35 @@ rejected:
       traced neurons in a large box, not a dense segmentation. Excellent for inter-annotator
       agreement (three independent annotators ship alongside), unusable for a dense instance
       score without a validity mask.
-  - what: every CellMap dataset (22 stores)
+  - what: the 22 CellMap datasets LMD held before November 2026
     why: >
-      All 287 CellMap label groups are organelle semantic segmentation (manual_gt-all_organelles-*
+      All 287 of their label groups are organelle semantic segmentation (manual_gt-all_organelles-*
       since the 2026-09-21 rename, public_gt-all_organelles-* before it). Not one carries a cell
       instance label, so nothing there belongs in a cell-instance eval. Those 22 volumes would
       belong to an organelle semantic-segmentation set instead: see NOTES.md, "Why there is no
       multi-class organelle eval".
+  - what: CellMap liver crops with whole-cell segmentations (mus-liver-6 crop-001 ... 003, mus-liver-7 crop-001, crop-002)
+    specimens: [em-mouse-CellMap-jrc-mus-liver-6, em-mouse-CellMap-jrc-mus-liver-7]
+    why: >
+      New in census-20261116. Their manual_gt-cell-seg_* layers are 82-97% dense (measured 2026-11-16)
+      but hold 10-11 cells per 64 G crop (liver-6) and 36-42 per 93 G crop (liver-7): a liver cell is
+      far larger than a 256^3 patch at 8 nm (2 um), so a patch shows one or two cells where this set's
+      gate asks for 5 delivered per patch. The gate itself was not run on them.
+  - what: CellMap crops whose cell layers are a few cells in a large volume (ctl-id8-2 ... -5, guard hair follicle, Meissner corpuscle 2)
+    specimens:
+      - em-mouse-CellMap-jrc-ctl-id8-2
+      - em-mouse-CellMap-jrc-ctl-id8-3
+      - em-mouse-CellMap-jrc-ctl-id8-4
+      - em-mouse-CellMap-jrc-ctl-id8-5
+      - em-mouse-CellMap-jrc-mus-guard-hair-follicle
+      - em-mouse-CellMap-jrc-mus-meissner-corpuscle-2
+    why: >
+      New in census-20261116, measured 2026-11-16 over the non-zero extent of each manual_gt-cell-*
+      layer. ctl-id8-2, -3 and -4 are 24-28% dense with 3-6 cells, under the 30% density gate;
+      ctl-id8-5 is 36% dense with 2 cells, under the gate of 5 delivered per patch; the guard hair
+      follicle's CSC / cTSC / lTSC layers are 0.5-6% dense with 3-16 cells; Meissner corpuscle 2's
+      lamellar cells are 16% dense, 4 cells. The manual_gt-neurite-* layers that some new CellMap
+      crops carry are not cell labels and were not measured.
   - what: em-hydra-zhang2025 (3 crops), em-drosophila-flyem-hemibrain crop-002 ... crop-008
     specimens: [em-hydra-zhang2025]
     why: >

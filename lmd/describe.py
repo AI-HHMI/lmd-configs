@@ -39,6 +39,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -155,6 +156,27 @@ def store_key(vol_path: str) -> tuple[str, str]:
     return p.parent.name, p.name[:-5] if p.name.endswith(".zarr") else p.name
 
 
+def is_external(vc: dict) -> bool:
+    """True for a config volume outside data/ (corpus/external.yaml): an N5 or precomputed volume
+    (`format`), or a zarr group named directly, with an empty image_key -- a store of data/ keeps
+    its pyramid in a group of the store."""
+    return bool(vc.get("format")) or vc.get("image_key") == ""
+
+
+def volume_key(vc: dict) -> tuple[str, str]:
+    """A config volume's ('<parent>', '<crop>').
+
+    From its path for a store of data/, whatever the entry is called: a labeled config names its
+    volumes freely. From its name for a volume outside data/, whose path is a folder of another
+    lab: an unlabeled config names every entry `<parent>/<crop>`, and each box of a volume held to
+    several tissue boxes `<parent>/<crop>_box<k>`.
+    """
+    if is_external(vc):
+        parent, _, crop = vc["name"].partition("/")
+        return parent, re.sub(r"_box\d+$", "", crop)
+    return store_key(vc["path"])
+
+
 def taxonomy(parent: str) -> tuple[str, str, str]:
     """Store parent -> (modality, species, source). Tokens beyond the third are the specimen."""
     bits = parent.split("-")
@@ -199,6 +221,40 @@ def probe_store(store: str) -> dict | None:
         "spatial_order": order,
         "n_channels": m.n_channels,
         "labels": m.labels,
+    }
+
+
+def probe_external(vc: dict) -> dict | None:
+    """`probe_store` for a volume outside data/, read with the readers miao itself uses for an N5
+    group, a precomputed volume or a zarr group. None when miao cannot be imported or the volume
+    cannot be read. Levels are listed finest first, whatever the pyramid calls its first one."""
+    try:
+        from miao.formats import read_metadata
+
+        m = read_metadata(vc["path"], vc.get("image_key") or "",
+                          vc.get("format") or vc.get("zarr_version", "zarr2"))
+    except Exception:  # noqa: BLE001  (an unreadable volume is reported as one, not raised)
+        return None
+    names = list(m.axis_names)
+    order = "".join(a for a in names if a in "xyz")
+    if sorted(order) != ["x", "y", "z"] or not m.scales:
+        return None
+    idx = [names.index(a) for a in "xyz"]
+    outer = list(m.outer_scale) if len(m.outer_scale) == len(names) else [1.0] * len(names)
+    levels = [m.scales[k] for k in sorted(m.scales)]
+    vox = [[float(lv.scale_factors[i]) * float(outer[i]) for i in idx] for lv in levels]
+    if any(x == 0 for x in vox[0]):
+        return None
+    return {
+        "shape_xyz": [int(levels[0].shape[i]) for i in idx],
+        "voxel_xyz": vox[0],
+        "level_ratios": [[lv[k] / vox[0][k] for k in range(3)] for lv in vox],
+        "n_levels": len(levels),
+        "dtype": np.dtype(levels[0].dtype).name,
+        "axes": "".join(names),
+        "spatial_order": order,
+        "n_channels": int(levels[0].shape[names.index("c")]) if "c" in names else 1,
+        "labels": [],
     }
 
 
@@ -251,6 +307,8 @@ class Vol:
     read_voxels: float = 0.0           # stored voxels read per delivered sample, all rungs
     levels_used: list[int] = field(default_factory=list)
     exists: bool = True
+    clip: bool = True                  # miao's normalize_clip; False = the window clips nothing
+    weight: float = 1.0                # miao's per-volume `weight`: multiplies size ** exponent
     # (lo, hi) nm when each patch draws its voxel size from a range; `ladder` is then [lo],
     # the finest draw, on which miao measures size and upsampling is worst
     sampled: tuple[float, float] | None = None
@@ -392,7 +450,7 @@ def build(cfg: dict, check_paths: bool) -> list[Vol]:
     out_sp = spatial_order(cfg.get("output_axes", "lcxyz"))
     vols = []
     for vc in cfg["volumes"]:
-        parent, crop = store_key(vc["path"])
+        parent, crop = volume_key(vc)
         mod, sp, src = taxonomy(parent)
         samp = vc.get("resolution_sampling") or (g_samp if "resolutions" not in vc else None)
         sampled = sampled_range(samp) if samp else None
@@ -411,11 +469,13 @@ def build(cfg: dict, check_paths: bool) -> list[Vol]:
             sampled=sampled,
             patch_xyz=to_xyz(patch, out_sp),
             window=(vc["normalize_min"], vc["normalize_max"]) if "normalize_min" in vc else None,
+            clip=bool(vc.get("normalize_clip", True)),
+            weight=float(vc.get("weight", 1.0)),
             label_key=vc.get("label_key"),
             bbox_xyz=[list(b) for b in to_xyz(vc["bounding_box"], out_sp)] if "bounding_box" in vc else None,
             exists=Path(vc["path"]).exists() if check_paths else True,
         )
-        info = probe_store(vc["path"])
+        info = probe_external(vc) if is_external(vc) else probe_store(vc["path"])
         if info:
             v.measured, v.origin = True, "store"
             v.shape_xyz = info["shape_xyz"]
@@ -450,7 +510,7 @@ def build_from_census(name: str, check_paths: bool) -> list[Vol]:
 
     vols = []
     for st in load_census(name).stores:
-        parent, crop = store_key(str(st.path))
+        parent, _, crop = st.name.partition("/")     # an external volume's path does not spell it
         mod, sp, src = taxonomy(parent)
         v = Vol(name=st.name, path=str(st.path), parent=parent, crop=crop,
                 modality=mod, species=sp, source=src,
@@ -536,7 +596,8 @@ def sec_usability(vols: list[Vol]) -> list[str]:
 
 
 def apply_weights(vols: list[Vol], exponent: float) -> None:
-    w = np.array([v.size**exponent if v.size > 0 else 0.0 for v in vols], dtype=float)
+    """miao's rule: an entry is drawn with probability proportional to weight * size ** exponent."""
+    w = np.array([v.weight * v.size**exponent if v.size > 0 else 0.0 for v in vols], dtype=float)
     if w.sum() <= 0:
         w = np.ones(len(vols))
     p = w / w.sum()
@@ -709,8 +770,10 @@ def sec_size(vols: list[Vol], corpus: tuple[int, float] | None, top: int) -> lis
     o.append(f"  level-0 voxels         {h_vox(tot)}  (stored bytes: {h_bytes(stored)})"
              + ("   [sampled region: bounding_box, not the whole store]" if boxed else ""))
     if boxed:
-        o.append(f"  whole stores           {h_vox(sum(v.voxels for v in known))}"
-                 f"   ({100 * tot / max(sum(v.voxels for v in known), 1):.1f}% of it is inside a bounding_box)")
+        # Each store once: a volume held to several tissue boxes is several entries on one store.
+        whole = sum({v.path: v.voxels for v in known}.values())
+        o.append(f"  whole stores           {h_vox(whole)}"
+                 f"   ({100 * tot / max(whole, 1):.1f}% of it is inside a bounding_box)")
     parents = Counter(v.parent for v in known)
     o.append(f"  distinct datasets      {len(parents)} store parents"
              f"   (median {statistics.median(parents.values()):.0f} crop each,"
@@ -838,7 +901,9 @@ def sec_sampling(vols: list[Vol], cfg: dict, top: int) -> list[str]:
     exp = cfg.get("size_weighting_exponent", 0.0)
     p = np.array([v.prob for v in vols])
     o = [rule("SAMPLING — what an epoch actually contains")]
-    o.append(f"  size_weighting_exponent  {exp}   (p_i ∝ reachable_voxels_i ** {exp})")
+    by = ("weight_i * reachable_voxels_i" if any(v.weight != 1.0 for v in vols)
+          else "reachable_voxels_i")
+    o.append(f"  size_weighting_exponent  {exp}   (p_i ∝ {by} ** {exp})")
     ess = 1.0 / float((p**2).sum()) if p.sum() else 0.0
     o.append(f"  effective #volumes (ESS) {ess:.1f} of {len(vols)}"
              f"   perplexity {math.exp(float(-(p[p > 0] * np.log(p[p > 0])).sum())):.1f}")
@@ -899,7 +964,11 @@ def sec_storage(vols: list[Vol], cfg: dict, top: int) -> list[str]:
         if len(ov) > top:
             o.append(f"      ({len(ov) - top} more; every one is named in the config header)")
     wins = [v for v in vols if v.window]
-    o.append(f"  {'intensity window':<16} {len(wins)} of {len(vols)} volumes carry normalize_min/max")
+    unclipped = sum(1 for v in wins if not v.clip)
+    how = (f"; {unclipped} unclipped (`normalize_clip: false`: values outside the window fall "
+           "outside [0, 1])" if unclipped else "")
+    o.append(f"  {'intensity window':<16} {len(wins)} of {len(vols)} volumes carry "
+             f"normalize_min/max{how}")
     if wins:
         widths = [w[1] - w[0] for w in (v.window for v in wins)]
         o.append(f"      window width     min {min(widths):,}   median {statistics.median(widths):,.0f}   max {max(widths):,}")
@@ -1048,8 +1117,9 @@ def as_json(path: Path, cfg: dict, vols: list[Vol]) -> dict:
                 "voxel_nm_xyz": v.voxel_xyz, "dtype": v.dtype, "n_levels": v.n_levels,
                 "ladder_nm_xyz": v.ladder, "ladder_overridden": v.ladder_overridden,
                 "sampled_range_nm": v.sampled,
-                "normalize_window": v.window, "label_key": v.label_key, "bbox_xyz": v.bbox_xyz,
-                "reachable_voxels": v.size, "epoch_probability": v.prob,
+                "normalize_window": v.window, "normalize_clip": v.clip,
+                "label_key": v.label_key, "bbox_xyz": v.bbox_xyz,
+                "reachable_voxels": v.size, "weight": v.weight, "epoch_probability": v.prob,
                 "read_voxels_per_sample": v.read_voxels, "levels_read": v.levels_used,
                 "metadata_from": v.origin, "path_exists": v.exists, "labels": v.labels,
                 "pyramid_measured": v.level_ratios is not None, "exact_error": v.exact_error,

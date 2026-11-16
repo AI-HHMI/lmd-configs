@@ -1,4 +1,4 @@
-# Volumes that exist under data/ but must not be used yet.
+# Volumes that exist under data/, or are listed in corpus/external.yaml, but must not be used yet.
 #
 # This is for knowledge the data cannot supply: a collection mid-ingest, a store known bad.
 # It is NOT for anything the builder can find out by looking — multi-channel stores, non-xyz
@@ -49,3 +49,44 @@ entries:
       The fix is upstream and already possible: the stitching metadata exists, and FlyID49 shows
       the pipeline emits a stitched product. A stitched FlyID22/41/45 will not match this glob
       and is picked up automatically on the next census bump. Nothing is permanently lost.
+
+  - match: "*/crop-*_deconvolved"
+    kind: permanent
+    since: 2026-11-16
+    reason: >
+      A deconvolved copy of a volume the corpus already holds. The two stores of census-20261116
+      that match (PPS-261015-002 and rubinlab lobeTm1, each `crop-002_deconvolved`) have the shape
+      of their `crop-001_fullvol` and show the same tissue: at the coarsest pyramid level the two
+      arrays correlate 0.95 and 0.81 voxel for voxel, against 0.28 and 0.15 after a shift of 8
+      voxels. A config holding both would sample that tissue twice. The originals stay, because
+      they carry the cell labels.
+
+      This is a choice between two renderings of one specimen, made for lmd_ssl_v3. A deconvolved
+      store with no original beside it needs its own decision: this pattern would drop it too.
+
+  - match: "em-celegans-CellMap-jrc-dauer-larva/crop-*"
+    kind: pause
+    since: 2026-11-16
+    ask: Emin Orhan
+    reason: >
+      A worm in embedding resin, imaged as tiled 70 nm sections. 28-44% of each of the four crops
+      is zero around the tile mosaic, and much of the rest is resin, not worm. A box found from
+      the zeros lands partly or wholly in the resin (seen on the pictures of 2026-11-16), so these
+      crops need boxes from a texture-based tissue mask. Only a recipe with a resolution range
+      reaches them at all: 70 nm sections are too coarse for an 8 nm ladder under max_upsample 8.
+      Unboxed, 5 to 34 of 300 crops per store are blank and 138 to 239 are more than 10% zero.
+      Paused until they have such boxes. The whole volume they were cut from has them: it is
+      em-celegans-CellMap-jrc-dauer-larva/full in corpus/external.yaml, which this pattern leaves
+      alone, and a config that holds it leaves these crops out as covered.
+
+  - match: "em-cuttlefish-reiser-*/full"
+    kind: pause
+    since: 2026-11-16
+    ask: Emin Orhan
+    reason: >
+      The two cuttlefish volumes of corpus/external.yaml are stored in 1024^3 gzip blocks, so
+      every read decompresses about 1 GB for each block it touches. Measured on 2026-11-16 through
+      miao, 100 training crops (256^3 at 8 nm) from each: 10.5 and 10.2 s per crop (median),
+      against 0.3 s on average for the other external volumes. At 3.8% of the draws of the default
+      config with external volumes they added 0.4 s to its mean sample. Paused until a copy in
+      smaller blocks exists, or until a training run shows the loader can carry them.
