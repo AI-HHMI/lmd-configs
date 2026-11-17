@@ -63,8 +63,8 @@ em-celegans-MitoVerse-conrad23-whole-organism/crop-001_c_elegans:
   normalize_max: 243
   normalize_min: 23
 em-celegans-funceworm-jrc-20250414/crop-001:
-  normalize_max: 169
-  normalize_min: 5
+  normalize_max: 155
+  normalize_min: 0
 em-celegans-funceworm-jrc-20250908/crop-001:
   normalize_max: 185
   normalize_min: 3
@@ -78,11 +78,11 @@ em-celegans-funceworm-jrc-adult-d6a/full:
   normalize_max: 36284
   normalize_min: 23313
 em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0:
-  normalize_max: 33752
-  normalize_min: 31895
+  normalize_max: 33512
+  normalize_min: 31676
 em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001:
-  normalize_max: 551
-  normalize_min: -1473
+  normalize_max: 300
+  normalize_min: -1577
 em-celegans-funceworm-mcnally-20240612/full:
   normalize_max: 6882
   normalize_min: 3076
@@ -846,8 +846,8 @@ em-greenmonkey-CellMap-jrc-ccl81-covid-1/crop-001:
   normalize_max: 6583
   normalize_min: 1319
 em-greenmonkey-CellMap-jrc-cos7-11/crop-001:
-  normalize_max: 510
-  normalize_min: 155
+  normalize_max: 291
+  normalize_min: 143
 em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop:
   normalize_max: 208
   normalize_min: 0
@@ -909,8 +909,8 @@ em-human-CellMap-jrc-macrophage-2/crop-001_fullvol_tissuecrop:
   normalize_max: 249
   normalize_min: 210
 em-human-CellMap-jrc-sum159-1/crop-001_fullvol_tissuecrop:
-  normalize_max: 255
-  normalize_min: 185
+  normalize_max: 221
+  normalize_min: 180
 em-human-CellMap-jrc-sum159-4/crop-001_fullvol_tissuecrop:
   normalize_max: 191
   normalize_min: 153
@@ -1183,7 +1183,7 @@ em-mouse-CellMap-jrc-mus-nacc-1/crop-001_fullvol:
   normalize_min: 21
 em-mouse-CellMap-jrc-mus-nacc-2/crop-001:
   normalize_max: 1323
-  normalize_min: 148
+  normalize_min: 1125
 em-mouse-CellMap-jrc-mus-nacc-3/crop-001:
   normalize_max: 99
   normalize_min: 38
@@ -1311,8 +1311,8 @@ em-mouse-MitoVerse-conrad23-glycolytic-muscle/crop-001_glycolytic_muscle:
   normalize_max: 109
   normalize_min: 3
 em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland:
-  normalize_max: 208
-  normalize_min: 36
+  normalize_max: 207
+  normalize_min: 45
 em-mouse-MitoVerse-haberl18-brain/crop-001_vol0:
   normalize_max: 248
   normalize_min: 0
@@ -3019,7 +3019,7 @@ exm-mouse-liconn-ExPID72-synapse-20260407_RIM12_Homer1_Pan/crop-003_40XW010:
   normalize_min: 90
 exm-mouse-liconn-ExPID82-1/crop-001_fullvol:
   normalize_max: 255
-  normalize_min: 0
+  normalize_min: 1
 exm-mouse-liconn-ExPID82-1/crop-002_sub:
   normalize_max: 255
   normalize_min: 2

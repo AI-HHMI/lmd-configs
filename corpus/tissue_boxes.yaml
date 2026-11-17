@@ -51,6 +51,10 @@
 #   /nrs/scicompsoft/orhane/probes/lmd_census/census_20261101/axolotl_boxes/  (the 4 axolotl nucleus crops, 2026-11-01)
 #   /nrs/scicompsoft/orhane/probes/lmd_census/census_20261116/blank_screen/  (the 6 CellMap crops of census-20261116:
 #   blank_screen.py screens every new store, new_store_boxes.py makes the boxes, out/ holds their numbers and pictures)
+#   /nrs/scicompsoft/orhane/probes/lmd_census/boxes_20261117/  (the 8 stores the user named on the config page of
+#   lmd_ssl_v3, 2026-11-17: lmd_boxes.py runs the box tools of the non-LMD probe on them, worm_mask.py makes the
+#   masks of the two embryo stores; out/, out_margin/ and multi/ hold the numbers and pictures, screen_before/_after
+#   the crops)
 #
 # An entry whose `how` ends "Not yet checked in neuroglancer" is a proposal nobody has looked at in the viewer; the
 # views page lists those at its top. Replace the sentence with "Checked in neuroglancer." once it has been.
@@ -286,6 +290,117 @@ em-mouse-CellMap-jrc-mus-sc-zp104a/crop-001:
     inside, none is more than 10% white; from the whole store, 8 of 300 are. No crop is blank either way.
     Checked in neuroglancer.
 
+em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland:
+  x: [310, 806]
+  y: [214, 672]
+  z: [252, 812]
+  since: 2026-11-17
+  how: >
+    Flagged by the user on the config page, 2026-11-17. The gland sits in zero: 76.7% of the store, all of it
+    connected to the border. The box holding the most tissue with at most 5% zero keeps 33% of the tissue; the
+    largest all-tissue box keeps 14%. Of 300 fresh crops inside, none is blank (std < 0.02 as trained) and 2 are
+    more than 10% zero; from the whole store, 132 of 300 are blank. The box holds 127 M voxels, just above the
+    1e8 floor of the pretraining recipes. Checked in neuroglancer.
+
+exm-mouse-liconn-ExPID82-1/crop-001_fullvol:
+  x: [0, 7650]
+  y: [136, 9336]
+  z: [136, 1400]
+  since: 2026-11-17
+  how: >
+    Flagged by the user on the config page, 2026-11-17 ("blank margin around the edges"). 13.0% of the store is
+    zero, all of it connected to the border, at both ends of y and of z. The largest all-tissue box keeps 87% of
+    the tissue. Of 300 fresh crops inside, none is blank and none is more than 10% zero; from the whole store, 18
+    of 300 are blank and 40 are more than 10% zero. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-mus-nacc-2/crop-001:
+  x: [90, 380]
+  y: [0, 1329]
+  z: [0, 540]
+  since: 2026-11-17
+  how: >
+    Flagged by the user on the config page, 2026-11-17 ("blank margin around one edge"). 14.2% of the store is
+    zero, all of it connected to the border, along the low end of x. The largest all-tissue box keeps 90% of the
+    tissue. The store is 1.5 um wide, thinner than a 256^3 patch at 8 nm, so the box tool cannot draw its check
+    crops; the crops of the built config are screened instead (screen_after in the probe folder): none of 300 is
+    blank and none is more than 10% zero. Checked in neuroglancer.
+
+em-human-CellMap-jrc-sum159-1/crop-001_fullvol_tissuecrop:
+  x: [3952, 9424]
+  y: [576, 1536]
+  z: [1344, 3648]
+  since: 2026-11-17
+  how: >
+    Flagged by the user on the config page, 2026-11-17. One cultured cell in embedding resin, with saturated white
+    (255) around the imaged region. Resin is not zero, so the cell is found by texture (tissue_mask.py of the
+    non-LMD probe: the std within single sections at 16 nm, at least 1.31 gray levels, Otsu's threshold, which
+    sits in the valley of a two-humped histogram): the cell is 24.3% of the store, resin 53.3%, white 22.4%. The
+    box holding the most cell with at most 5% background keeps 37% of the cell; the largest box with none keeps
+    12%. With the cell's own window, none of 300 fresh crops inside is blank and 2 are more than 10% background;
+    from the whole store, 22 of 300 are blank and 244 are more than 10% background. Checked in neuroglancer.
+
+em-greenmonkey-CellMap-jrc-cos7-11/crop-001:
+  x: [0, 4344]
+  y: [168, 480]
+  z: [0, 1152]
+  since: 2026-11-17
+  how: >
+    Flagged by the user on the config page, 2026-11-17. Thin cultured cells in embedding resin. Resin is not
+    zero, so the cells are found by texture (tissue_mask.py of the non-LMD probe: the std within single sections
+    at 16 nm, at least 7.23, Otsu's threshold, which sits in the valley between the resin's hump and the cells'):
+    the cells are 17.6% of the store, resin 82.4%. The box holding the most cell with at most 5% background is a
+    slab 2.5 um thick inside the largest cell and keeps 19% of the cells; the largest box with no background
+    keeps 3%. With the cells' own window, none of 300 fresh crops inside is blank and 19 are more than 10%
+    background; from the whole store, 16 of 300 are blank and 289 are more than 10% background. Three boxes, one
+    per cell, would keep 36% (multi/ in the probe folder; not taken). Checked in neuroglancer.
+
+em-celegans-funceworm-jrc-20250414/crop-001:
+  x: [1008, 3840]
+  y: [1680, 4144]
+  z: [752, 7104]
+  since: 2026-11-17
+  how: >
+    Flagged by the user on the config page, 2026-11-17. Two embryos in clean, bright resin, found by brightness
+    as the worm of funceworm-jrc-20250908 was: the mean over a 1.7 um window on the 96 nm level, split at Otsu's
+    threshold (a two-humped histogram), holes filled section by section. Dark granules stored as 0 stay embryo;
+    only the zero that reaches the border is padding (12.1% of the store). The embryos are 32.5% of the store.
+    The box holding the most embryo with at most 5% background lies in the larger one and keeps 52% of the
+    tissue; the largest all-tissue box keeps 19%. With the embryos' own window, none of 300 fresh crops inside is
+    blank, 25 are more than 10% background and 6 more than half; from the whole store, 97 of 300 are blank.
+    Checked in neuroglancer.
+
+em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0:
+  x: [1280, 3712]
+  y: [2736, 4752]
+  z: [848, 6688]
+  since: 2026-11-17
+  how: >
+    Flagged by the user on the config page, 2026-11-17. One comma-stage embryo in resin. Here the resin darkens
+    across the field and is streaked in places (curtaining), so neither brightness nor texture alone finds the
+    embryo: a brightness threshold takes the darker resin with it, and texture takes the streaked resin. The dark
+    resin is smooth and the streaked resin is bright, so the embryo is what is both dark (the mean over a 1.7 um
+    window on the 96 nm level, below Otsu's threshold) and textured (tissue_mask.py's texture at 24 nm,
+    median-filtered, above Otsu's threshold), holes filled section by section: 22.0% of the store; padding (zero
+    at the border and the rim beside it) 24.1%. The box holding the most embryo with at most 5% background keeps
+    44% of it; the largest all-tissue box keeps 16%. With the embryo's own window, none of 300 fresh crops inside
+    is blank, 14 are more than 10% background and 8 more than half; from the whole store, 70 of 300 are blank.
+    Checked in neuroglancer.
+
+em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001:
+  x: [448, 11680]
+  y: [448, 9200]
+  z: [0, 4876]
+  since: 2026-11-17
+  how: >
+    Asked for by the user, 2026-11-17: "a box excluding the small white margin around the sample ... The gray
+    resin can stay." The margin is zero (the store's values are negative, so zero draws white): 9.8% of the
+    store, a ragged frame around the imaged field in x and y. Thin zero streaks inside the sample (0.08% of the
+    store) are not margin: counted as fill, they left the resin between the embryos as the largest box without
+    any. Margin = the zero that survives an opening by 2 voxels of the 96 nm level and reaches the border. The
+    largest box without margin keeps 92% of the rest, with the embryos inside. Of 300 fresh crops inside, none is
+    blank (std < 0.02 as trained) and none is more than 10% margin; from the whole store, 2 of 300 are blank and
+    23 are more than 10% margin. Checked in neuroglancer.
+
 # ----------------------------------------------------------------------------------------------------------
 # Volumes outside data/ (corpus/external.yaml). Boxes and their numbers from the non-LMD probe,
 #   /nrs/scicompsoft/orhane/probes/large_volumes/tissue_boxes/  (boxes.py -> out/<name>.json; multibox.py and
@@ -387,7 +502,7 @@ em-mouse-wilson2019-p7-cerebellum/full:
     (tissue_mask.py in the non-LMD probe): 15.1% of the volume, with 4.9% flat padding and 80.0% zero. The box
     holding the most tissue with at most 5% background keeps 57% of the tissue. It ends at z 1632, above the first
     of two bands of missing sections; the tissue below them is left out. Of 300 crops drawn inside, none is blank
-    (std < 0.02 as trained) and 17 are more than 10% background. Not yet checked in neuroglancer.
+    (std < 0.02 as trained) and 17 are more than 10% background. Checked in neuroglancer.
 
 em-cuttlefish-reiser-mpi-s1a/full:
   x: [544, 26048]
@@ -883,7 +998,7 @@ em-zebrafinch-FFN-j0126-areaX/full:
   how: >
     8.5% of the volume is fill (zero), all of it touching the border. The largest all-tissue box keeps 91% of
     the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 hold any fill; from the
-    whole volume, 5 of 300 are blank. Looked at on its picture, 2026-11-16; not yet reviewed by the user.
+    whole volume, 5 of 300 are blank. Checked in neuroglancer.
 
 exm-drosophila-flyliconn-keller-fly-brain-3/full:
   x: [12928, 30592]

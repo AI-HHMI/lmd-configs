@@ -8,14 +8,14 @@
 #
 #   recipe    recipes/lmd_ssl_v3/unlabeled/ext_sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:e7b88dffc9603762
 #   corpus    corpus/census-20261116.csv  sha256:2dd3008b264fc83a  (1187 stores + 69 external volumes)
-#   input     corpus/windows_p1-99.yaml  sha256:ae950e2a09704108
+#   input     corpus/windows_p1-99.yaml  sha256:063e3f9d8b1e3f3f
 #   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
-#   input     corpus/tissue_boxes.yaml  sha256:74cf63d22d020d6c
+#   input     corpus/tissue_boxes.yaml  sha256:dc8d129dac87267e
 #   input     corpus/external.yaml  sha256:03bb29c01616171e
 #   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
 #   miao      0.4.2+fork.4
 #
-# 268 volumes: 7 with a per-volume `resolutions` override, 268 with an intensity window, 86 held to a tissue box.
+# 268 volumes: 7 with a per-volume `resolutions` override, 268 with an intensity window, 93 held to a tissue box.
 # 1008 of 1256 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 4 volume(s) dropped as "too coarse", named below.
@@ -120,7 +120,7 @@
 #     until a copy in smaller blocks exists, or until a training run shows the loader can
 #     carry them.
 #
-# 86 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
+# 93 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
 #     0.2%  em-drosophila-flyem-malecns-16nm/full_box5
 #     0.4%  em-drosophila-flyem-malecns-16nm/full_box4
@@ -138,21 +138,26 @@
 #     2.4%  em-drosophila-fafb-v14/full_box4
 #     2.8%  em-drosophila-fafb-v14/full_box2
 #     3.0%  em-drosophila-flyem-ocellar-z0422-05/full_box2
+#     3.0%  em-greenmonkey-CellMap-jrc-cos7-11/crop-001
 #     3.4%  em-drosophila-flyem-malecns-16nm/full_box1
 #     3.4%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box5
 #     3.5%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box3
 #     3.7%  em-drosophila-flyem-ocellar-z0422-05/full_box1
 #     7.5%  em-drosophila-flyem-mb-z0613-06/full_box2
+#     7.8%  em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland
 #     8.2%  em-drosophila-fafb-v14/full_box1
 #     8.4%  em-mouse-wilson2019-p7-cerebellum/full
 #     8.5%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box4
 #     8.6%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box2
+#     8.6%  em-human-CellMap-jrc-sum159-1/crop-001_fullvol_tissuecrop
+#     9.6%  em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-chann
 #    11.1%  em-drosophila-flyem-mb-z0613-06/full_box1
 #    11.4%  em-celegans-funceworm-jrc-20250908/crop-001
 #    13.5%  em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/full
 #    13.7%  em-drosophila-flyem-optic-lobe/full
 #    13.9%  em-zebrafish-fish2/full
 #    16.9%  em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_ali
+#    17.2%  em-celegans-funceworm-jrc-20250414/crop-001
 #    17.2%  em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2
 #    23.1%  em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3
 #    23.2%  em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
@@ -181,6 +186,7 @@
 #    73.8%  em-celegans-funceworm-jrc-adult-d6a/full
 #    74.7%  em-celegans-funceworm-mcnally-20240612/full
 #    76.2%  em-celegans-funceworm-mcnally-20241007/full
+#    76.3%  em-mouse-CellMap-jrc-mus-nacc-2/crop-001
 #    77.3%  em-mouse-CellMap-jrc-ctl-id8-2/crop-001
 #    78.2%  em-mouse-CellMap-jrc-mus-pacinian-corpuscle/full
 #    79.0%  em-drosophila-fibsem-yakuba-neck/full
@@ -189,6 +195,7 @@
 #    80.8%  em-salamander-jrc-axolotl-heart/crop-002_nucleus005
 #    81.8%  em-zebrafinch-FFN-j0126-areaX/full
 #    82.4%  em-mouse-CellMap-jrc-mus-salivary-1/full
+#    82.6%  em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001
 #    82.8%  em-mouse-CellMap-jrc-mus-thymus-2a/full
 #    82.8%  em-mouse-CellMap-jrc-mus-liver-8/full
 #    83.6%  em-mouse-CellMap-jrc-mus-kidney-4/full
@@ -234,7 +241,7 @@
 # Ladder overrides (coarsest rung, nm):
 #       2.578  em-rat-lucchi-hippocampus/crop-001_train
 #       2.578  em-rat-lucchi-hippocampus/crop-002_test
-#        4.75  em-mouse-CellMap-jrc-mus-nacc-2/crop-001
+#       3.625  em-mouse-CellMap-jrc-mus-nacc-2/crop-001
 #        5.05  em-human-CellMap-aic-desmosome-3/crop-001
 #         6.4  em-drosophila-MitoVerse-kunduri22-spermatocyte/crop-003_train02
 #         6.4  em-drosophila-flyem-cns-mito-gt-v6/crop-039_box038
@@ -263,8 +270,15 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-20250414/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 163
-  normalize_min: 39
+  bounding_box:
+  - - 1008
+    - 3840
+  - - 1680
+    - 4144
+  - - 752
+    - 7104
+  normalize_max: 148
+  normalize_min: 16
   normalize_clip: false
 - name: em-celegans-funceworm-jrc-20250908/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-20250908/crop-001.zarr
@@ -305,15 +319,29 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 33647
-  normalize_min: 32174
+  bounding_box:
+  - - 1280
+    - 3712
+  - - 2736
+    - 4752
+  - - 848
+    - 6688
+  normalize_max: 33374
+  normalize_min: 32059
   normalize_clip: false
 - name: em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: -199
-  normalize_min: -1381
+  bounding_box:
+  - - 448
+    - 11680
+  - - 448
+    - 9200
+  - - 0
+    - 4876
+  normalize_max: -185
+  normalize_min: -1378
   normalize_clip: false
 - name: em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop.zarr
@@ -744,8 +772,15 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-greenmonkey-CellMap-jrc-cos7-11/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 510
-  normalize_min: 192
+  bounding_box:
+  - - 0
+    - 4344
+  - - 168
+    - 480
+  - - 0
+    - 1152
+  normalize_max: 282
+  normalize_min: 169
   normalize_clip: false
 - name: em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop.zarr
@@ -874,8 +909,15 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-sum159-1/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 255
-  normalize_min: 194
+  bounding_box:
+  - - 3952
+    - 9424
+  - - 576
+    - 1536
+  - - 1344
+    - 3648
+  normalize_max: 217
+  normalize_min: 187
   normalize_clip: false
 - name: em-human-CellMap-jrc-sum159-4/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-sum159-4/crop-001_fullvol_tissuecrop.zarr
@@ -1210,12 +1252,19 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-nacc-2/crop-001.zarr
   image_key: raw
   zarr_version: zarr3
+  bounding_box:
+  - - 90
+    - 380
+  - - 0
+    - 1329
+  - - 0
+    - 540
   resolutions:
-  - - 4.75
-    - 4.75
-    - 4.75
-  normalize_max: 1294
-  normalize_min: 1131
+  - - 3.625
+    - 3.625
+    - 3.625
+  normalize_max: 1293
+  normalize_min: 1137
   normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-nacc-3/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-nacc-3/crop-001.zarr
@@ -1291,8 +1340,15 @@ volumes:
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-conrad23-salivary-gland/crop-001_salivary_gland.zarr
   image_key: raw
   zarr_version: zarr3
-  normalize_max: 195
-  normalize_min: 57
+  bounding_box:
+  - - 310
+    - 806
+  - - 214
+    - 672
+  - - 252
+    - 812
+  normalize_max: 198
+  normalize_min: 66
   normalize_clip: false
 - name: em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-001_neg0
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MitoVerse-han24-cerebellum-mossy-fiber/crop-001_neg0.zarr
