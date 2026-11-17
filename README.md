@@ -93,8 +93,8 @@ confounded to that extent. `overlap.py` (below) reports exactly what two configu
 `describe.py` takes either a config or a census file and describes its contents:
 
 ```bash
-python describe.py configs/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml   # one config
-python describe.py corpus/census-20261116.csv                                                              # the whole corpus
+python describe.py configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml   # one config
+python describe.py corpus/census-20261116.csv                                                                  # the whole corpus
 ```
 
 Given a config, it reports the size distribution, the species and modality mix, how far each volume is resampled, 
@@ -110,7 +110,7 @@ To see what a pretraining configuration and an evaluation configuration share, g
 both:
 
 ```bash
-python overlap.py configs/lmd_ssl_v3/unlabeled/8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml \
+python overlap.py configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml \
                   configs/lmd_ssl_v3/labeled/<labeled config>_census20261116.yaml
 ```
 
@@ -151,11 +151,11 @@ You can add or change a config by copying an existing recipe into the experiment
 editing the settings you want to change, renaming it as the build tells you, and rebuilding:
 ```bash
 cd recipes/lmd_ssl_v3/unlabeled
-cp 8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml new.yaml
-# edit the copy: patch: 384 -- then build; it refuses and names the file 8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml
-mv new.yaml 8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml && cd -
+cp ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml new.yaml
+# edit the copy: patch: 384 -- then build; it refuses and names the file ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml
+mv new.yaml ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml && cd -
 bsub -P miaai -n 8 -o build.log \
-    'jobs/build.sh recipes/lmd_ssl_v3/unlabeled/8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml'
+    'jobs/build.sh recipes/lmd_ssl_v3/unlabeled/ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml'
 ```
 `jobs/build.sh` passes its arguments through to `build.py`, so naming a recipe builds only that
 one. Given no arguments, it builds every recipe under `recipes/`, which is the right default for a

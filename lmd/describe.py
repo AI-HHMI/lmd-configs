@@ -240,9 +240,9 @@ def probe_external(vc: dict) -> dict | None:
     if sorted(order) != ["x", "y", "z"] or not m.scales:
         return None
     idx = [names.index(a) for a in "xyz"]
-    outer = list(m.outer_scale) if len(m.outer_scale) == len(names) else [1.0] * len(names)
     levels = [m.scales[k] for k in sorted(m.scales)]
-    vox = [[float(lv.scale_factors[i]) * float(outer[i]) for i in idx] for lv in levels]
+    # miao's scale_factors hold the multiscale-level (outer) scale already (tissue nm for expansion volumes)
+    vox = [[float(lv.scale_factors[i]) for i in idx] for lv in levels]
     if any(x == 0 for x in vox[0]):
         return None
     return {

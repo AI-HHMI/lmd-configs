@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import fnmatch
+import json
 from pathlib import Path
 
 import numpy as np
@@ -105,6 +106,43 @@ def test_a_store_row_reads_as_before():
     assert s.path == DATA / "em-zebrafish-fish2" / "crop-001.zarr"
     assert list(s.stub().items()) == [("name", "em-zebrafish-fish2/crop-001"), ("path", str(s.path)),
                                       ("image_key", "raw"), ("zarr_version", "zarr3")]
+
+
+def _ome_zarr3(root: Path, scales: list[list[float]], outer: list[float], shape=(64, 128, 128)):
+    """A zarr3 OME group with metadata only: one array per scale and a multiscale-level scale."""
+    root.mkdir()
+    for k, _ in enumerate(scales):
+        (root / str(k)).mkdir()
+        (root / str(k) / "zarr.json").write_text(json.dumps({
+            "zarr_format": 3, "node_type": "array", "shape": [n >> k for n in shape],
+            "data_type": "uint16", "fill_value": 0,
+            "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": [32, 32, 32]}},
+            "chunk_key_encoding": {"name": "default", "configuration": {"separator": "/"}},
+            "codecs": [{"name": "bytes", "configuration": {"endian": "little"}}]}))
+    ms = {"axes": [{"name": a, "type": "space", "unit": "nanometer"} for a in "zyx"],
+          "datasets": [{"path": str(k), "coordinateTransformations": [{"type": "scale", "scale": s}]}
+                       for k, s in enumerate(scales)],
+          "coordinateTransformations": [{"type": "scale", "scale": outer}]}
+    (root / "zarr.json").write_text(json.dumps({
+        "zarr_format": 3, "node_type": "group",
+        "attributes": {"ome": {"version": "0.5", "multiscales": [ms]}}}))
+
+
+def test_an_expansion_factor_is_applied_once(tmp_path, monkeypatch):
+    """miao folds a multiscale-level (outer) scale, e.g. 1 / expansion factor, into the level scales
+    it returns. The census row and describe.py's probe applied it a second time until 2026-11-16,
+    and a LICONN volume at 40x came out at 0.098 nm instead of 3.9 nm."""
+    pytest.importorskip("miao")
+    from lmd import census, describe
+    root = tmp_path / "view.zarr"
+    _ome_zarr3(root, [[1000.0, 157.0, 157.0], [1000.0, 314.0, 314.0]], [1 / 40] * 3)
+    entry = External(name="exm-fly-lab-vnc/full", path=root, format="zarr3", covers=(), note="")
+    monkeypatch.setattr(census, "load_external", lambda: {entry.name: entry})
+    (row,) = census.scan_external()
+    assert row["error"] == "" and row["spatial_axes"] == "zyx"
+    assert [float(v) for v in row["voxel_nm"].split(",")] == pytest.approx([25.0, 3.925, 3.925])
+    probe = describe.probe_external({"path": str(root), "image_key": "", "zarr_version": "zarr3"})
+    assert probe["voxel_xyz"] == pytest.approx([3.925, 3.925, 25.0])
 
 
 # --- a build --------------------------------------------------------------------------------

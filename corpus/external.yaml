@@ -27,8 +27,14 @@
 # FIB-SEM samples (no use), the Schulze whole-brain LICONN volume (no response), the naked mole-rat and the
 # CellMap volumes that are not public (permission being checked).
 #
-# Not listed yet, though cleared: FlyEM's AbG and the zebra finch j0126 volume (no OME metadata, so miao cannot
-# open them as they are) and the 15 LICONN volumes (their stored voxel sizes are wrong).
+# Left out by choice, though cleared (2026-11-16): the Hess wafers 60/61 volume (too thin: 402 sections) and the
+# three ExpID47 LICONN volumes (prototype fusions with a seam at every tile border; their owner advises against).
+#
+# Where an owner's own metadata cannot be used (no OME metadata, voxel sizes without a unit or none, no expansion
+# factor), `path` is a metadata wrapper of ours in /groups/miaai/miaai/lmd-external-wrappers/: our metadata plus
+# links to the owner's pyramid levels, nothing copied. Those entries are at the end of the file; the README in
+# that folder lists each wrapper and its owner's store. Eight LICONN volumes are stored with a time and a channel
+# axis: their wrappers are single-channel views (timepoint 0, channel 0), which read as plain 3-D volumes.
 #
 # First written by /nrs/scicompsoft/orhane/probes/lmd_census/external_20261116/make_external.py from the manifest
 # of the non-LMD probe; kept by hand from here on.
@@ -192,12 +198,6 @@ em-unknown-hess-msem-sample68/full:
   format: zarr3
   note: >
     Multi-beam SEM serial sections, sample 68 (33 mFOVs), Hess lab. Species not recorded.
-
-em-unknown-hess-msem-wafers-60-61/full:
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  format: n5
-  note: >
-    Multi-beam SEM serial sections, wafers 60/61, Hess lab. Species not recorded.
 
 em-drosophila-CellMap-jrc-fly-larva-1/full:
   path: /nrs/cellmap/data/jrc_fly-larva-1/jrc_fly-larva-1.zarr/recon-1/em/tem-uint8
@@ -403,3 +403,104 @@ em-mouse-CellMap-jrc-mus-duodenum-1a/full:
   format: zarr2
   note: >
     CellMap jrc_mus-duodenum-1a, the whole volume (public on OpenOrganelle).
+
+# --- read through metadata wrappers of ours (/groups/miaai/miaai/lmd-external-wrappers/) ---
+
+em-drosophila-flyem-abg/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/abg.zarr
+  format: zarr2
+  note: >
+    FlyEM AbG, 8 nm (/nrs/flyem/data/fabg-grayscale.zarr/raw, which has no OME metadata).
+
+em-zebrafinch-FFN-j0126-areaX/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126.zarr
+  format: zarr2
+  covers: ["em-zebrafinch-FFN-j0126-areaX/crop-*"]
+  note: >
+    Zebra finch j0126, the whole realigned volume, 9 x 9 x 20 nm (/nrs/funke/sheridana/zebrafinch/
+    zebrafinch_realigned.zarr/volumes/raw, which has no OME multiscales). LMD holds 33 labeled cubes of it.
+
+exm-drosophila-flyliconn-keller-fly-brain-3/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flybrain3_keller.n5
+  format: n5
+  note: >
+    LICONN fly brain 3 (Keller lab share), imaged at 157 x 157 x 1000 nm. Expansion factor ASSUMED (18x), to
+    be verified with the lab.
+
+exm-mouse-liconn-tavakoli-mouse2/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/mouse_liconn_tavakoli.n5
+  format: n5
+  note: >
+    LICONN mouse volume (Tavakoli lab), imaged at 157 x 157 x 628 nm by its BigStitcher project file; the N5
+    stores no voxel size. Expansion factor ASSUMED (18x), to be verified with the lab.
+
+exm-aphid-liconn-lillvis-aphid4/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/aphid_lillvis.n5
+  format: n5
+  note: >
+    LICONN aphid (Lillvis lab), imaged at 104 x 104 x 180 nm. Expansion factor ASSUMED (18x), to be verified
+    with the lab.
+
+exm-unknown-liconn-lillvis-bis-gasket-20240702/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/bis_gasket_lillvis.n5
+  format: n5
+  note: >
+    LICONN BIS gasket sample (Lillvis lab), imaged at 157 x 157 x 1000 nm. Species not recorded. Expansion
+    factor ASSUMED (18x), to be verified with the lab.
+
+exm-drosophila-flyliconn-vnc-josh-20260713/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyvnc_josh.zarr
+  format: zarr3
+  note: >
+    LICONN fly VNC "Josh" (Keller lab share), imaged at 157 x 157 x 1000 nm, expansion 40x (the lab,
+    2026-11-16). A view of channel 0 of 3.
+
+exm-drosophila-flyliconn-matt-brain-20260611/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flybrain_matt.zarr
+  format: zarr3
+  note: >
+    LICONN fly brain (Matt, 2026-06-11), imaged at 157 x 157 x 1000 nm, expansion 25x (the lab, 2026-11-16).
+    Not intensity corrected, and stitched with less tuning than usual: its tile borders show as brightness steps.
+
+exm-drosophila-flyliconn-matt-brain-dual-20260814/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flybrain_dual_matt.zarr
+  format: zarr3
+  note: >
+    LICONN fly brain, two channels (Matt, 2026-08-14), imaged at 157 x 157 x 1000 nm, expansion 25x (the lab,
+    2026-11-16). A view of channel 0 of 2. Not intensity corrected, and stitched with less tuning than usual:
+    its tile borders show as brightness steps, and one border (y about 17,720) is displaced by 20-55 px.
+
+exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid45_fly4.zarr
+  format: zarr3
+  note: >
+    LICONN FlyID45 fly 4, optic lobe, imaged at 157 x 157 x 1000 nm, expansion 30x (the lab, 2026-11-16).
+
+exm-mouse-mirrorscope-hippocampus-3ch-20250902/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/mouse_hipp_3ch.zarr
+  format: zarr3
+  covers: ["exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/*"]
+  note: >
+    LICONN mouse hippocampus, the fused volume, imaged at 157 x 157 x 629 nm, expansion 18x (LMD's record of
+    the same acquisition, which LMD holds as 81 unstitched tiles). A view of channel 0 of 3.
+
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid25_crop1.zarr
+  format: zarr3
+  note: >
+    LICONN FlyID25, MirrorScope crop 1, fused onto an isotropic grid of 157 nm, expansion 18x (the lab,
+    2026-11-16).
+
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid25_crop2.zarr
+  format: zarr3
+  note: >
+    LICONN FlyID25, MirrorScope crop 2, fused onto an isotropic grid of 157 nm, expansion 18x (the lab,
+    2026-11-16).
+
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid25_crop3.zarr
+  format: zarr3
+  note: >
+    LICONN FlyID25, MirrorScope crop 3, fused onto an isotropic grid of 157 nm, expansion 18x (the lab,
+    2026-11-16).

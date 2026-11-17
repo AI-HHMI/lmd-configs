@@ -1211,7 +1211,6 @@ em-celegans-funceworm-mcnally-20240612,full,2,9,zyx,zyx,,int16,5694x13941x12451,
 em-celegans-funceworm-mcnally-20241007,full,2,13,zyx,zyx,,uint8,5985x14451x10526,"6,6,6",910385687610,1,,,,/groups/funceworm/public/data_external/McNallyCollab/jrc_celegans_20241007.zarr/recon-1/em/fibsem-uint8,
 em-steinernema-funceworm-head-20251017,full,2,13,zyx,zyx,,uint8,17177x5379x8027,"8,8,8",741655331241,1,,,,/nrs/funceworm/FIBSEM_data/20251017_steinernema_head/jrc_steinernema-20251017.zarr/recon-1/em/fibsem-uint8,
 em-unknown-hess-msem-sample68,full,3,6,zyx,zyx,,uint8,1066x105986x103168,"24,8,8",11656031648768,1,,,,/nrs/hess/data_external/MSEM/sample68_33MFOVs_v3e_SIFT20_perc50_intra30_inter100_tkh0_trg0_anch10.zarr,
-em-unknown-hess-msem-wafers-60-61,full,,9,xyz,xyz,,uint8,152061x134996x402,"8,8,8",8252105955912,1,,,,/nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full,n5
 em-drosophila-CellMap-jrc-fly-larva-1,full,2,9,zyx,zyx,,uint8,4816x31616x99840,"35,5,5",15201903575040,1,,,,/nrs/cellmap/data/jrc_fly-larva-1/jrc_fly-larva-1.zarr/recon-1/em/tem-uint8,
 em-drosophila-CellMap-jrc-fly-mb-z0419-20,full,2,8,zyx,zyx,,uint16,25909x18000x30000,"4,4,4",13990860000000,1,,,,/nrs/cellmap/data/jrc_fly-mb-z0419-20/jrc_fly-mb-z0419-20.zarr/recon-1/em/fibsem-uint16,
 em-mouse-CellMap-jrc-mus-hippocampus-1,full,2,15,zyx,zyx,,uint8,24548x17829x17672,"8,8,8",7734438712224,1,,,,/nrs/cellmap/data/jrc_mus-hippocampus-1/jrc_mus-hippocampus-1.zarr/recon-1/em/fibsem-uint8,
@@ -1242,3 +1241,17 @@ em-mouse-CellMap-jrc-mus-cortex-2,full,2,13,zyx,zyx,,uint16,7452x6110x12526,"8,8
 em-mouse-CellMap-jrc-mus-liver-6,full,2,9,zyx,zyx,,uint8,8501x8050x8000,"8,8,8",547464400000,1,,,,/nrs/cellmap/data/jrc_mus-liver-6/jrc_mus-liver-6.zarr/recon-1/em/fibsem-uint8,
 em-mouse-CellMap-jrc-mus-liver-4,full,2,9,zyx,zyx,,uint8,5638x8000x12000,"8,8,8",541248000000,1,,,,/nrs/cellmap/data/jrc_mus-liver-4/jrc_mus-liver-4.zarr/recon-1/em/fibsem-uint8,
 em-mouse-CellMap-jrc-mus-duodenum-1a,full,2,13,zyx,zyx,,uint16,5114x7706x13819,"8,8,8",544585840396,1,,,,/nrs/cellmap/data/jrc_mus-duodenum-1a/jrc_mus-duodenum-1a.zarr/recon-1/em/fibsem-uint16,
+em-drosophila-flyem-abg,full,2,9,zyx,zyx,,uint8,34816x19456x17408,"8,8,8",11791832711168,1,,,,/groups/miaai/miaai/lmd-external-wrappers/abg.zarr,
+em-zebrafinch-FFN-j0126-areaX,full,2,7,zyx,zyx,,uint8,5700x10913x10664,"20,9,9",663344522400,1,,,,/groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126.zarr,
+exm-drosophila-flyliconn-keller-fly-brain-3,full,,10,xyz,xyz,,uint16,49525x67056x3470,"8.722,8.722,55.56",11523690948000,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flybrain3_keller.n5,n5
+exm-mouse-liconn-tavakoli-mouse2,full,,10,xyz,xyz,,uint16,119091x35712x4749,"8.722,8.722,34.89",20197391534208,1,,,,/groups/miaai/miaai/lmd-external-wrappers/mouse_liconn_tavakoli.n5,n5
+exm-aphid-liconn-lillvis-aphid4,full,,14,xyz,xyz,,uint16,13555x10884x8720,"5.778,5.778,10",1286484446400,1,,,,/groups/miaai/miaai/lmd-external-wrappers/aphid_lillvis.n5,n5
+exm-unknown-liconn-lillvis-bis-gasket-20240702,full,,13,xyz,xyz,,uint16,30389x58465x3103,"8.722,8.722,55.56",5513078022155,1,,,,/groups/miaai/miaai/lmd-external-wrappers/bis_gasket_lillvis.n5,n5
+exm-drosophila-flyliconn-vnc-josh-20260713,full,3,8,zyx,zyx,,uint16,7635x100761x50269,"25,3.925,3.925",38672456203215,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flyvnc_josh.zarr,
+exm-drosophila-flyliconn-matt-brain-20260611,full,3,8,zyx,zyx,,uint16,5745x108573x56042,"40,6.28,6.28",34956303139170,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flybrain_matt.zarr,
+exm-drosophila-flyliconn-matt-brain-dual-20260814,full,3,8,zyx,zyx,,uint16,6094x101769x57649,"40,6.28,6.28",35752773307614,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flybrain_dual_matt.zarr,
+exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619,full,3,5,zyx,zyx,,uint16,9070x52570x70027,"33.33,5.233,5.233",33389566867300,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flyid45_fly4.zarr,
+exm-mouse-mirrorscope-hippocampus-3ch-20250902,full,3,9,zyx,zyx,,uint16,3635x83908x51910,"34.94,8.724,8.725",15832839657800,1,,,,/groups/miaai/miaai/lmd-external-wrappers/mouse_hipp_3ch.zarr,
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1,full,3,8,zyx,zyx,,uint16,33515x8995x15696,"8.722,8.722,8.722",4731832702800,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flyid25_crop1.zarr,
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2,full,3,8,zyx,zyx,,uint16,33649x10907x15477,"8.722,8.722,8.722",5680208244711,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flyid25_crop2.zarr,
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3,full,3,8,zyx,zyx,,uint16,32683x8719x11584,"8.722,8.722,8.722",3301012283968,1,,,,/groups/miaai/miaai/lmd-external-wrappers/flyid25_crop3.zarr,

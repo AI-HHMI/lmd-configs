@@ -578,19 +578,6 @@ em-unknown-hess-msem-sample68/full:
     and 16 are more than 10% fill; from the whole volume, 68 of 300 are blank. Approved on the non-LMD pages,
     2026-11-16.
 
-em-unknown-hess-msem-wafers-60-61/full:
-  boxes:
-    - {x: [40896, 92160], y: [47584, 70656], z: [0, 384]}
-    - {x: [91776, 129888], y: [78848, 98560], z: [0, 384]}
-    - {x: [67776, 108032], y: [71232, 78848], z: [0, 384]}
-    - {x: [34624, 57216], y: [36416, 45248], z: [0, 384]}
-    - {x: [77632, 91776], y: [78848, 85760], z: [0, 384]}
-  since: 2026-11-16
-  how: >
-    Its tissue fits no single box. 5 boxes from a texture mask of the tissue (multibox.py), each with at most 5%
-    background, together 67% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0,
-    0, 0, 0. Approved on the non-LMD pages, 2026-11-16.
-
 em-drosophila-CellMap-jrc-fly-larva-1/full:
   x: [27136, 87808]
   y: [3072, 26880]
@@ -876,3 +863,144 @@ em-mouse-CellMap-jrc-mus-duodenum-1a/full:
     3.6% of the volume is fill (zero, or its padding value). The largest all-tissue box keeps 97% of the tissue.
     Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole
     volume, 0 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
+
+em-drosophila-flyem-abg/full:
+  x: [768, 16512]
+  y: [3136, 17920]
+  z: [4608, 34048]
+  since: 2026-11-16
+  how: >
+    35.4% of the volume is not tissue: zero, or resin by FlyEM's tissue mask. The box holding the most tissue
+    with at most 5% of that (5.0% inside) keeps 88% of the tissue. Of 300 crops drawn inside, 7 are blank (std <
+    0.02 as trained) and 12 are more than 10% not tissue; from the whole volume, 60 of 300 are blank. Approved
+    on the non-LMD pages, 2026-11-16.
+
+em-zebrafinch-FFN-j0126-areaX/full:
+  x: [320, 10272]
+  y: [672, 10240]
+  z: [0, 5700]
+  since: 2026-11-16
+  how: >
+    8.5% of the volume is fill (zero), all of it touching the border. The largest all-tissue box keeps 91% of
+    the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 hold any fill; from the
+    whole volume, 5 of 300 are blank. Looked at on its picture, 2026-11-16; not yet reviewed by the user.
+
+exm-drosophila-flyliconn-keller-fly-brain-3/full:
+  x: [12928, 30592]
+  y: [18240, 57792]
+  z: [1120, 2880]
+  since: 2026-11-16
+  how: >
+    Tissue is 26% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 41% of the tissue; 95% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-mouse-liconn-tavakoli-mouse2/full:
+  x: [7360, 99968]
+  y: [0, 35712]
+  z: [1920, 3328]
+  since: 2026-11-16
+  how: >
+    Tissue is 35% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 67% of the tissue; 97% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-aphid-liconn-lillvis-aphid4/full:
+  x: [3168, 11232]
+  y: [192, 10560]
+  z: [1782, 5148]
+  since: 2026-11-16
+  how: >
+    Tissue is 46% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 48% of the tissue; 90% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-unknown-liconn-lillvis-bis-gasket-20240702/full:
+  x: [10880, 23680]
+  y: [10240, 49920]
+  z: [814, 2146]
+  since: 2026-11-16
+  how: >
+    Tissue is 29% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 45% of the tissue; 96% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-drosophila-flyliconn-vnc-josh-20260713/full:
+  x: [8064, 39168]
+  y: [13056, 84864]
+  z: [1760, 4640]
+  since: 2026-11-16
+  how: >
+    Tissue is 31% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 54% of the tissue; 96% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-drosophila-flyliconn-matt-brain-20260611/full:
+  x: [15360, 40960]
+  y: [20608, 101376]
+  z: [2176, 4352]
+  since: 2026-11-16
+  how: >
+    Tissue is 32% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 41% of the tissue; 95% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-drosophila-flyliconn-matt-brain-dual-20260814/full:
+  x: [16512, 44800]
+  y: [12800, 78464]
+  z: [1280, 3584]
+  since: 2026-11-16
+  how: >
+    Tissue is 30% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 41% of the tissue; 96% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full:
+  x: [18304, 56960]
+  y: [1152, 40320]
+  z: [1344, 4416]
+  since: 2026-11-16
+  how: >
+    Tissue is 25% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 55% of the tissue; 94% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-mouse-mirrorscope-hippocampus-3ch-20250902/full:
+  x: [6400, 51264]
+  y: [1728, 53824]
+  z: [2160, 3120]
+  since: 2026-11-16
+  how: >
+    Tissue is 30% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 47% of the tissue; 96% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full:
+  x: [384, 14656]
+  y: [128, 8960]
+  z: [4912, 25344]
+  since: 2026-11-16
+  how: >
+    Tissue is 68% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 79% of the tissue; 94% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full:
+  x: [4224, 14976]
+  y: [256, 10880]
+  z: [7744, 23936]
+  since: 2026-11-16
+  how: >
+    Tissue is 47% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 68% of the tissue; 94% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.
+
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
+  x: [704, 11328]
+  y: [192, 8640]
+  z: [9600, 26848]
+  since: 2026-11-16
+  how: >
+    Tissue is 60% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 5% background (5.0% inside) keeps 77% of the tissue; 95% of the box is bright.
+    Approved on the non-LMD pages, 2026-11-16.

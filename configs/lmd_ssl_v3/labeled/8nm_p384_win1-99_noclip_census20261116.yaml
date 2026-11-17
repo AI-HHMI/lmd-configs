@@ -10,7 +10,7 @@
 #   corpus    corpus/census-20261116.csv  sha256:3225b47a9b32a4b1  (1187 stores)
 #   input     corpus/gt_regions.json  sha256:609328018d5d02a0
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
-#   input     corpus/windows_p1-99.yaml  sha256:a36f2c48abb1adea
+#   input     corpus/windows_p1-99.yaml  sha256:376d2437ec1896ea
 #   builder   lmd/build_labeled.py  sha256:1a9d70e95ba6112e
 #   miao      0.4.2+fork.4
 #

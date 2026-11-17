@@ -12,8 +12,8 @@ max_upsample: 8
 external: true
 
 notes: >
-  lmd_ssl_v3's default unlabeled config with the volumes outside data/: 8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml
-  (LMD's stores only) plus the volumes corpus/external.yaml lists, which are whole volumes in the folders of
-  the labs and project teams that own them (N5, precomputed, zarr), cleared for training on 2026-11-16. They pass
-  the same gates as a store and keep their natural weight (size ** 0.4). An LMD store that is a crop of an
-  external volume held here is left out as "covered": where the two overlap the larger one, the original, is used.
+  lmd_ssl_v3's default unlabeled config: LMD's stores plus the volumes corpus/external.yaml lists, which are
+  whole volumes in the folders of the labs and project teams that own them (N5, precomputed, zarr), cleared
+  for training on 2026-11-16. They pass the same gates as a store and keep their natural weight (size ** 0.4).
+  An LMD store that is a crop of an external volume held here is left out as "covered": where the two overlap
+  the larger one, the original, is used. lmd_ssl_v3 has no unlabeled config without the external volumes.

@@ -6,17 +6,17 @@
 #   rebuild   python build.py recipes/lmd_ssl_v3/unlabeled/ext_sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/lmd_ssl_v3/unlabeled/ext_sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:45441153626371b8
-#   corpus    corpus/census-20261116.csv  sha256:3225b47a9b32a4b1  (1187 stores + 56 external volumes)
-#   input     corpus/windows_p1-99.yaml  sha256:376d2437ec1896ea
+#   recipe    recipes/lmd_ssl_v3/unlabeled/ext_sel-em_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:e7b88dffc9603762
+#   corpus    corpus/census-20261116.csv  sha256:2dd3008b264fc83a  (1187 stores + 69 external volumes)
+#   input     corpus/windows_p1-99.yaml  sha256:ae950e2a09704108
 #   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
-#   input     corpus/tissue_boxes.yaml  sha256:918262bb26b896da
-#   input     corpus/external.yaml  sha256:2550df089a3ca366
+#   input     corpus/tissue_boxes.yaml  sha256:74cf63d22d020d6c
+#   input     corpus/external.yaml  sha256:03bb29c01616171e
 #   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
 #   miao      0.4.2+fork.4
 #
-# 271 volumes: 7 with a per-volume `resolutions` override, 271 with an intensity window, 89 held to a tissue box.
-# 996 of 1243 censused stores were dropped.
+# 268 volumes: 7 with a per-volume `resolutions` override, 268 with an intensity window, 86 held to a tissue box.
+# 1008 of 1256 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 4 volume(s) dropped as "too coarse", named below.
 # window        p1-99 of each volume's stored values -> 0 and 1, NOT clipped (`normalize_clip: false` on every volume): values outside the window fall outside [0, 1]; from corpus/windows_p1-99.yaml
@@ -26,16 +26,16 @@
 #
 # selection    this recipe draws from PART of the census:
 #   modality     em
-#              647 of 1243 censused stores match; the other 596 are dropped as "not selected".
+#              648 of 1256 censused stores match; the other 608 are dropped as "not selected".
 #              modality / species / source are the first three tokens of the parent name.
 #              A selection is this recipe's choice of data, not a judgement about the data:
 #              a store no recipe should use belongs in corpus/quarantine.yaml.
 #
-# external      77 of the 271 entries are outside data/: 53 volume(s) of corpus/external.yaml,
-#               6 of them as several tissue boxes, one entry per box (`<name>_box<k>`), with a `weight`
+# external      74 of the 268 entries are outside data/: 54 volume(s) of corpus/external.yaml,
+#               5 of them as several tissue boxes, one entry per box (`<name>_box<k>`), with a `weight`
 #               that makes its boxes together count as one volume of their total size.
 #
-# 71 store(s) of data/ are left out as "covered": each is a crop of an external volume this
+# 104 store(s) of data/ are left out as "covered": each is a crop of an external volume this
 # config holds (`covers:` in corpus/external.yaml), so its tissue would be drawn twice. Stores per volume:
 #      1  em-drosophila-CellMap-jrc-fly-acc-calyx-1/full
 #      1  em-drosophila-CellMap-jrc-fly-fsb-1/full
@@ -63,6 +63,7 @@
 #      1  em-mouse-CellMap-jrc-mus-sc-zp104a/full
 #      3  em-mouse-CellMap-jrc-mus-skin-1/full
 #      3  em-mouse-CellMap-jrc-mus-thymus-1/full
+#     33  em-zebrafinch-FFN-j0126-areaX/full
 #      6  em-zebrafish-fish2/full
 #
 # Quarantined by corpus/quarantine.yaml:
@@ -119,18 +120,15 @@
 #     until a copy in smaller blocks exists, or until a training run shows the loader can
 #     carry them.
 #
-# 89 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
+# 86 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
 #     0.2%  em-drosophila-flyem-malecns-16nm/full_box5
 #     0.4%  em-drosophila-flyem-malecns-16nm/full_box4
-#     0.5%  em-unknown-hess-msem-wafers-60-61/full_box5
 #     0.7%  em-drosophila-fafb-v14/full_box5
 #     0.8%  em-drosophila-flyem-malecns-16nm/full_box3
-#     0.9%  em-unknown-hess-msem-wafers-60-61/full_box4
 #     1.1%  em-drosophila-flyem-mb-z0613-06/full_box5
 #     1.2%  em-drosophila-flyem-mb-z0613-06/full_box4
 #     1.2%  em-drosophila-flyem-ocellar-z0422-05/full_box5
-#     1.4%  em-unknown-hess-msem-wafers-60-61/full_box3
 #     1.7%  em-drosophila-flyem-mb-z0613-06/full_box3
 #     1.7%  em-drosophila-fafb-v14/full_box3
 #     1.7%  em-drosophila-flyem-ocellar-z0422-05/full_box4
@@ -142,10 +140,8 @@
 #     3.0%  em-drosophila-flyem-ocellar-z0422-05/full_box2
 #     3.4%  em-drosophila-flyem-malecns-16nm/full_box1
 #     3.4%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box5
-#     3.5%  em-unknown-hess-msem-wafers-60-61/full_box2
 #     3.5%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box3
 #     3.7%  em-drosophila-flyem-ocellar-z0422-05/full_box1
-#     5.5%  em-unknown-hess-msem-wafers-60-61/full_box1
 #     7.5%  em-drosophila-flyem-mb-z0613-06/full_box2
 #     8.2%  em-drosophila-fafb-v14/full_box1
 #     8.4%  em-mouse-wilson2019-p7-cerebellum/full
@@ -170,6 +166,7 @@
 #    56.0%  em-greenmonkey-CellMap-jrc-ccl81-covid-1/crop-001
 #    56.3%  em-mouse-CellMap-jrc-mus-cortex-4/full
 #    57.9%  em-mouse-CellMap-jrc-mus-hippocampus-1/full
+#    58.1%  em-drosophila-flyem-abg/full
 #    59.2%  em-celegans-mengwang-jrc-P3-E5-D1-N2-2/full
 #    64.3%  em-mouse-CellMap-jrc-mus-skin-1/full
 #    64.5%  em-drosophila-flyem-yakuba-cns-z0422-17/full
@@ -190,6 +187,7 @@
 #    79.0%  em-drosophila-flyem-z1221-19/full
 #    79.4%  em-mouse-CellMap-jrc-mus-thymus-1/full
 #    80.8%  em-salamander-jrc-axolotl-heart/crop-002_nucleus005
+#    81.8%  em-zebrafinch-FFN-j0126-areaX/full
 #    82.4%  em-mouse-CellMap-jrc-mus-salivary-1/full
 #    82.8%  em-mouse-CellMap-jrc-mus-thymus-2a/full
 #    82.8%  em-mouse-CellMap-jrc-mus-liver-8/full
@@ -215,9 +213,9 @@
 # and were given a finer ladder (median coarsest rung 5.05 nm). Named below.
 #
 # Dropped, by cause:
-#   not selected          596
-#   below floor           319
-#   covered                71
+#   not selected          608
+#   below floor           286
+#   covered               104
 #   quarantined             6
 #   too coarse              4
 #
@@ -258,7 +256,7 @@ output_axes: lcxyz
 samples_per_epoch: 1000
 
 # ---------------------------------------------------------------------------
-# Volumes (271). Per-volume keys override the globals above.
+# Volumes (268). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
 - name: em-celegans-funceworm-jrc-20250414/crop-001
@@ -2379,81 +2377,6 @@ volumes:
   normalize_max: 183
   normalize_min: 32
   normalize_clip: false
-- name: em-unknown-hess-msem-wafers-60-61/full_box1
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 40896
-    - 92160
-  - - 47584
-    - 70656
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.632489
-- name: em-unknown-hess-msem-wafers-60-61/full_box2
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 91776
-    - 129888
-  - - 78848
-    - 98560
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.481714
-- name: em-unknown-hess-msem-wafers-60-61/full_box3
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 67776
-    - 108032
-  - - 71232
-    - 78848
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.281351
-- name: em-unknown-hess-msem-wafers-60-61/full_box4
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 34624
-    - 57216
-  - - 36416
-    - 45248
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.217431
-- name: em-unknown-hess-msem-wafers-60-61/full_box5
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 77632
-    - 91776
-  - - 78848
-    - 85760
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.141716
 - name: em-drosophila-CellMap-jrc-fly-larva-1/full
   path: /nrs/cellmap/data/jrc_fly-larva-1/jrc_fly-larva-1.zarr/recon-1/em/tem-uint8
   image_key: ''
@@ -2838,4 +2761,32 @@ volumes:
     - 5104
   normalize_max: 36259
   normalize_min: 35156
+  normalize_clip: false
+- name: em-drosophila-flyem-abg/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/abg.zarr
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 768
+    - 16512
+  - - 3136
+    - 17920
+  - - 4608
+    - 34048
+  normalize_max: 251
+  normalize_min: 0
+  normalize_clip: false
+- name: em-zebrafinch-FFN-j0126-areaX/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126.zarr
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 320
+    - 10272
+  - - 672
+    - 10240
+  - - 0
+    - 5700
+  normalize_max: 237
+  normalize_min: 55
   normalize_clip: false

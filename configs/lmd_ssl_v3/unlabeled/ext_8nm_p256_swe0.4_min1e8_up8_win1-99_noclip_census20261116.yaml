@@ -6,17 +6,17 @@
 #   rebuild   python build.py recipes/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
-#   recipe    recipes/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:3f8072d12c74043f
-#   corpus    corpus/census-20261116.csv  sha256:3225b47a9b32a4b1  (1187 stores + 56 external volumes)
-#   input     corpus/windows_p1-99.yaml  sha256:376d2437ec1896ea
+#   recipe    recipes/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:5258dc857a378e21
+#   corpus    corpus/census-20261116.csv  sha256:2dd3008b264fc83a  (1187 stores + 69 external volumes)
+#   input     corpus/windows_p1-99.yaml  sha256:ae950e2a09704108
 #   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
-#   input     corpus/tissue_boxes.yaml  sha256:918262bb26b896da
-#   input     corpus/external.yaml  sha256:2550df089a3ca366
+#   input     corpus/tissue_boxes.yaml  sha256:74cf63d22d020d6c
+#   input     corpus/external.yaml  sha256:03bb29c01616171e
 #   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
 #   miao      0.4.2+fork.4
 #
-# 349 volumes: 7 with a per-volume `resolutions` override, 349 with an intensity window, 92 held to a tissue box.
-# 918 of 1243 censused stores were dropped.
+# 358 volumes: 7 with a per-volume `resolutions` override, 358 with an intensity window, 101 held to a tissue box.
+# 918 of 1256 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 6 volume(s) dropped as "too coarse", named below.
 # window        p1-99 of each volume's stored values -> 0 and 1, NOT clipped (`normalize_clip: false` on every volume): values outside the window fall outside [0, 1]; from corpus/windows_p1-99.yaml
@@ -24,11 +24,11 @@
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
 #
-# external      77 of the 349 entries are outside data/: 53 volume(s) of corpus/external.yaml,
-#               6 of them as several tissue boxes, one entry per box (`<name>_box<k>`), with a `weight`
+# external      86 of the 358 entries are outside data/: 66 volume(s) of corpus/external.yaml,
+#               5 of them as several tissue boxes, one entry per box (`<name>_box<k>`), with a `weight`
 #               that makes its boxes together count as one volume of their total size.
 #
-# 71 store(s) of data/ are left out as "covered": each is a crop of an external volume this
+# 185 store(s) of data/ are left out as "covered": each is a crop of an external volume this
 # config holds (`covers:` in corpus/external.yaml), so its tissue would be drawn twice. Stores per volume:
 #      1  em-drosophila-CellMap-jrc-fly-acc-calyx-1/full
 #      1  em-drosophila-CellMap-jrc-fly-fsb-1/full
@@ -56,10 +56,12 @@
 #      1  em-mouse-CellMap-jrc-mus-sc-zp104a/full
 #      3  em-mouse-CellMap-jrc-mus-skin-1/full
 #      3  em-mouse-CellMap-jrc-mus-thymus-1/full
+#     33  em-zebrafinch-FFN-j0126-areaX/full
 #      6  em-zebrafish-fish2/full
+#     81  exm-mouse-mirrorscope-hippocampus-3ch-20250902/full
 #
 # Quarantined by corpus/quarantine.yaml:
-#   *-unstitched/*  (347 volumes, PERMANENT — never lifted)
+#   *-unstitched/*  (266 volumes, PERMANENT — never lifted)
 #     Unstitched crops are not a mosaic covering a large area — they are near-duplicate views
 #     of the same tissue. Measured from the BigStitcher dataset.xml the tiles carry: all 105
 #     tiles of FlyID45 come from one source file and their positions span 625 x 541 x 943 px,
@@ -112,18 +114,15 @@
 #     until a copy in smaller blocks exists, or until a training run shows the loader can
 #     carry them.
 #
-# 92 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
+# 101 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
 #     0.2%  em-drosophila-flyem-malecns-16nm/full_box5
 #     0.4%  em-drosophila-flyem-malecns-16nm/full_box4
-#     0.5%  em-unknown-hess-msem-wafers-60-61/full_box5
 #     0.7%  em-drosophila-fafb-v14/full_box5
 #     0.8%  em-drosophila-flyem-malecns-16nm/full_box3
-#     0.9%  em-unknown-hess-msem-wafers-60-61/full_box4
 #     1.1%  em-drosophila-flyem-mb-z0613-06/full_box5
 #     1.2%  em-drosophila-flyem-mb-z0613-06/full_box4
 #     1.2%  em-drosophila-flyem-ocellar-z0422-05/full_box5
-#     1.4%  em-unknown-hess-msem-wafers-60-61/full_box3
 #     1.7%  em-drosophila-flyem-mb-z0613-06/full_box3
 #     1.7%  em-drosophila-fafb-v14/full_box3
 #     1.7%  em-drosophila-flyem-ocellar-z0422-05/full_box4
@@ -135,37 +134,48 @@
 #     3.0%  em-drosophila-flyem-ocellar-z0422-05/full_box2
 #     3.4%  em-drosophila-flyem-malecns-16nm/full_box1
 #     3.4%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box5
-#     3.5%  em-unknown-hess-msem-wafers-60-61/full_box2
 #     3.5%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box3
 #     3.7%  em-drosophila-flyem-ocellar-z0422-05/full_box1
-#     5.5%  em-unknown-hess-msem-wafers-60-61/full_box1
 #     7.5%  em-drosophila-flyem-mb-z0613-06/full_box2
 #     8.2%  em-drosophila-fafb-v14/full_box1
 #     8.4%  em-mouse-wilson2019-p7-cerebellum/full
 #     8.5%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box4
 #     8.6%  em-drosophila-flyem-mb-alpha-lobe-z0419-25/full_box2
+#    10.7%  exm-drosophila-flyliconn-keller-fly-brain-3/full
 #    11.1%  em-drosophila-flyem-mb-z0613-06/full_box1
 #    11.4%  em-celegans-funceworm-jrc-20250908/crop-001
+#    12.0%  exm-drosophila-flyliconn-matt-brain-dual-20260814/full
+#    12.3%  exm-unknown-liconn-lillvis-bis-gasket-20240702/full
+#    12.9%  exm-drosophila-flyliconn-matt-brain-20260611/full
 #    13.0%  exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe
 #    13.5%  em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/full
 #    13.7%  em-drosophila-flyem-optic-lobe/full
 #    13.9%  em-zebrafish-fish2/full
+#    13.9%  exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full
+#    14.2%  exm-mouse-mirrorscope-hippocampus-3ch-20250902/full
+#    16.6%  exm-drosophila-flyliconn-vnc-josh-20260713/full
 #    16.9%  em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_ali
 #    17.2%  em-mouse-MitoVerse-muller21-pancreas/crop-006_lowglucose_cell2
+#    21.9%  exm-aphid-liconn-lillvis-aphid4/full
+#    23.1%  exm-mouse-liconn-tavakoli-mouse2/full
 #    23.1%  em-mouse-MitoVerse-muller21-pancreas/crop-003_highglucose_cell3
 #    23.2%  em-mouse-MitoVerse-muller21-pancreas/crop-002_highglucose_cell2
 #    24.2%  em-mouse-MitoVerse-muller21-pancreas/crop-005_lowglucose_cell1
 #    24.9%  em-mouse-MitoVerse-muller21-pancreas/crop-001_highglucose_cell1
 #    25.2%  exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central
 #    29.8%  em-drosophila-CellMap-jrc-fly-larva-1/full
+#    32.6%  exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full
 #    33.0%  em-drosophila-flyem-hemibrain/full
 #    36.2%  em-mouse-CellMap-jrc-mus-sc-zp104a/full
 #    37.4%  em-drosophila-CellMap-jrc-fly-mb-z0419-20/full
+#    46.9%  exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full
 #    48.6%  exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x
 #    49.2%  em-mouse-CellMap-jrc-mus-guard-hair-follicle/full
+#    54.4%  exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full
 #    56.0%  em-greenmonkey-CellMap-jrc-ccl81-covid-1/crop-001
 #    56.3%  em-mouse-CellMap-jrc-mus-cortex-4/full
 #    57.9%  em-mouse-CellMap-jrc-mus-hippocampus-1/full
+#    58.1%  em-drosophila-flyem-abg/full
 #    59.2%  em-celegans-mengwang-jrc-P3-E5-D1-N2-2/full
 #    64.3%  em-mouse-CellMap-jrc-mus-skin-1/full
 #    64.5%  em-drosophila-flyem-yakuba-cns-z0422-17/full
@@ -186,6 +196,7 @@
 #    79.0%  em-drosophila-flyem-z1221-19/full
 #    79.4%  em-mouse-CellMap-jrc-mus-thymus-1/full
 #    80.8%  em-salamander-jrc-axolotl-heart/crop-002_nucleus005
+#    81.8%  em-zebrafinch-FFN-j0126-areaX/full
 #    82.4%  em-mouse-CellMap-jrc-mus-salivary-1/full
 #    82.8%  em-mouse-CellMap-jrc-mus-thymus-2a/full
 #    82.8%  em-mouse-CellMap-jrc-mus-liver-8/full
@@ -211,10 +222,10 @@
 # and were given a finer ladder (median coarsest rung 5.05 nm). Named below.
 #
 # Dropped, by cause:
-#   quarantined           355
-#   below floor           355
+#   below floor           322
+#   quarantined           274
+#   covered               185
 #   multi-channel         130
-#   covered                71
 #   too coarse              6
 #   time axis               1
 #
@@ -493,87 +504,6 @@
 #   quarantined          exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-u   *-unstitched/* since 2026-09-01
 #   quarantined          exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/c   */crop-*_deconvolved since 2026-11-16
 #   quarantined          exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser   */crop-*_deconvolved since 2026-11-16
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
-#   quarantined          exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/cr   *-unstitched/* since 2026-09-01
 #   too coarse           em-celegans-CellMap-jrc-dauer-larva/full                       70 nm z vs 8 nm rung = 8.8x (cap 8x)
 #   too coarse           em-human-PyTC-bvem-temporallobe/crop-001_temporallobe          264 nm z vs 8 nm rung = 33.0x (cap 8x)
 #   too coarse           em-macaque-PyTC-bvem-stg/crop-001_stg                          240 nm z vs 8 nm rung = 30.0x (cap 8x)
@@ -606,7 +536,7 @@ output_axes: lcxyz
 samples_per_epoch: 1000
 
 # ---------------------------------------------------------------------------
-# Volumes (349). Per-volume keys override the globals above.
+# Volumes (358). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
 - name: em-celegans-funceworm-jrc-20250414/crop-001
@@ -3294,81 +3224,6 @@ volumes:
   normalize_max: 183
   normalize_min: 32
   normalize_clip: false
-- name: em-unknown-hess-msem-wafers-60-61/full_box1
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 40896
-    - 92160
-  - - 47584
-    - 70656
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.632489
-- name: em-unknown-hess-msem-wafers-60-61/full_box2
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 91776
-    - 129888
-  - - 78848
-    - 98560
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.481714
-- name: em-unknown-hess-msem-wafers-60-61/full_box3
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 67776
-    - 108032
-  - - 71232
-    - 78848
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.281351
-- name: em-unknown-hess-msem-wafers-60-61/full_box4
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 34624
-    - 57216
-  - - 36416
-    - 45248
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.217431
-- name: em-unknown-hess-msem-wafers-60-61/full_box5
-  path: /nrs/hess/data/hess_wafers_60_61/export/hess_wafers_60_61.n5/slab-align/run_20251219_110000/pass03-sofima-full
-  image_key: ''
-  format: n5
-  bounding_box:
-  - - 77632
-    - 91776
-  - - 78848
-    - 85760
-  - - 0
-    - 384
-  normalize_max: 240
-  normalize_min: 46
-  normalize_clip: false
-  weight: 0.141716
 - name: em-drosophila-CellMap-jrc-fly-larva-1/full
   path: /nrs/cellmap/data/jrc_fly-larva-1/jrc_fly-larva-1.zarr/recon-1/em/tem-uint8
   image_key: ''
@@ -3753,4 +3608,200 @@ volumes:
     - 5104
   normalize_max: 36259
   normalize_min: 35156
+  normalize_clip: false
+- name: em-drosophila-flyem-abg/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/abg.zarr
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 768
+    - 16512
+  - - 3136
+    - 17920
+  - - 4608
+    - 34048
+  normalize_max: 251
+  normalize_min: 0
+  normalize_clip: false
+- name: em-zebrafinch-FFN-j0126-areaX/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126.zarr
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 320
+    - 10272
+  - - 672
+    - 10240
+  - - 0
+    - 5700
+  normalize_max: 237
+  normalize_min: 55
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-keller-fly-brain-3/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flybrain3_keller.n5
+  image_key: ''
+  format: n5
+  bounding_box:
+  - - 12928
+    - 30592
+  - - 18240
+    - 57792
+  - - 1120
+    - 2880
+  normalize_max: 843
+  normalize_min: 259
+  normalize_clip: false
+- name: exm-mouse-liconn-tavakoli-mouse2/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/mouse_liconn_tavakoli.n5
+  image_key: ''
+  format: n5
+  bounding_box:
+  - - 7360
+    - 99968
+  - - 0
+    - 35712
+  - - 1920
+    - 3328
+  normalize_max: 1950
+  normalize_min: 25
+  normalize_clip: false
+- name: exm-aphid-liconn-lillvis-aphid4/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/aphid_lillvis.n5
+  image_key: ''
+  format: n5
+  bounding_box:
+  - - 3168
+    - 11232
+  - - 192
+    - 10560
+  - - 1782
+    - 5148
+  normalize_max: 597
+  normalize_min: 0
+  normalize_clip: false
+- name: exm-unknown-liconn-lillvis-bis-gasket-20240702/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/bis_gasket_lillvis.n5
+  image_key: ''
+  format: n5
+  bounding_box:
+  - - 10880
+    - 23680
+  - - 10240
+    - 49920
+  - - 814
+    - 2146
+  normalize_max: 24231
+  normalize_min: 3232
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-vnc-josh-20260713/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyvnc_josh.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 8064
+    - 39168
+  - - 13056
+    - 84864
+  - - 1760
+    - 4640
+  normalize_max: 319
+  normalize_min: 5
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-matt-brain-20260611/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flybrain_matt.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 15360
+    - 40960
+  - - 20608
+    - 101376
+  - - 2176
+    - 4352
+  normalize_max: 3790
+  normalize_min: 674
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-matt-brain-dual-20260814/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flybrain_dual_matt.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 16512
+    - 44800
+  - - 12800
+    - 78464
+  - - 1280
+    - 3584
+  normalize_max: 1674
+  normalize_min: 201
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid45_fly4.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 18304
+    - 56960
+  - - 1152
+    - 40320
+  - - 1344
+    - 4416
+  normalize_max: 1945
+  normalize_min: 533
+  normalize_clip: false
+- name: exm-mouse-mirrorscope-hippocampus-3ch-20250902/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/mouse_hipp_3ch.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 6400
+    - 51264
+  - - 1728
+    - 53824
+  - - 2160
+    - 3120
+  normalize_max: 1269
+  normalize_min: 11
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid25_crop1.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 384
+    - 14656
+  - - 128
+    - 8960
+  - - 4912
+    - 25344
+  normalize_max: 1410
+  normalize_min: 205
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid25_crop2.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 4224
+    - 14976
+  - - 256
+    - 10880
+  - - 7744
+    - 23936
+  normalize_max: 1232
+  normalize_min: 200
+  normalize_clip: false
+- name: exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full
+  path: /groups/miaai/miaai/lmd-external-wrappers/flyid25_crop3.zarr
+  image_key: ''
+  zarr_version: zarr3
+  bounding_box:
+  - - 704
+    - 11328
+  - - 192
+    - 8640
+  - - 9600
+    - 26848
+  normalize_max: 1235
+  normalize_min: 204
   normalize_clip: false

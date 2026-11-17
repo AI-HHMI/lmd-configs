@@ -16,6 +16,5 @@ external: true
 notes: >
   lmd_ssl_v3's EM only unlabeled config with the volumes outside data/:
   ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml (the default with external volumes) restricted to the
-  em- stores and volumes. Until the external ExM (LICONN) volumes are listed in corpus/external.yaml, every
-  external volume is EM, so this differs from the default with external volumes only by LMD's ExM stores, and
-  no ExM-only counterpart with external volumes exists yet.
+  em- stores and volumes, for testing whether combined EM/ExM pretraining helps a single modality. Its ExM
+  counterpart is ext_sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml.

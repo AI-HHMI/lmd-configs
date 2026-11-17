@@ -94,8 +94,9 @@ def scan_external() -> list[dict]:
             if any(u not in NM_UNITS for u in units):
                 raise ValueError(f"voxel sizes are in {units}, not nm; miao would read the "
                                  "numbers as nm")
-            outer = list(m.outer_scale) if len(m.outer_scale) == len(names) else [1.0] * len(names)
-            vox = [float(s0.scale_factors[i]) * float(outer[i]) for i in spatial]
+            # miao has the multiscale-level (outer) scale in scale_factors already: for an expansion
+            # volume these are tissue nm, imaged / expansion factor. Applying it here divides twice.
+            vox = [float(s0.scale_factors[i]) for i in spatial]
             shape = [int(s0.shape[i]) for i in spatial]
             row.update(
                 n_levels=len(m.scales), axes="".join(names),

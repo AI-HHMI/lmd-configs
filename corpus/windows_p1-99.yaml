@@ -152,6 +152,9 @@ em-drosophila-fafb-v14/full:
 em-drosophila-fibsem-yakuba-neck/full:
   normalize_max: 166
   normalize_min: 51
+em-drosophila-flyem-abg/full:
+  normalize_max: 251
+  normalize_min: 0
 em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000:
   normalize_max: 252
   normalize_min: 1
@@ -1724,6 +1727,9 @@ em-zebrafinch-FFN-j0126-areaX/crop-032_z5405-5555_y10490-10640_x3406-3556:
 em-zebrafinch-FFN-j0126-areaX/crop-033_z734-884_y9561-9711_x563-713:
   normalize_max: 232
   normalize_min: 48
+em-zebrafinch-FFN-j0126-areaX/full:
+  normalize_max: 237
+  normalize_min: 55
 em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop:
   normalize_max: 175
   normalize_min: 42
@@ -1955,6 +1961,9 @@ em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0:
 em-zebrafish-fish2/full:
   normalize_max: 232
   normalize_min: 29
+exm-aphid-liconn-lillvis-aphid4/full:
+  normalize_max: 597
+  normalize_min: 0
 exm-danionella-tavakolischulze-DID15/crop-001_3hr_40XW001:
   normalize_max: 842
   normalize_min: 291
@@ -2228,6 +2237,15 @@ exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW003/crop-001_full
 exm-drosophila-flyliconn-FlyID25-20260216_MOPS_2ndGel_B1_40XW/crop-001_fullvol:
   normalize_max: 707
   normalize_min: 272
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full:
+  normalize_max: 1410
+  normalize_min: 205
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full:
+  normalize_max: 1232
+  normalize_min: 200
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
+  normalize_max: 1235
+  normalize_min: 204
 exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001:
   normalize_max: 620
   normalize_min: 245
@@ -2489,6 +2507,9 @@ exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-081_set
 exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-082_setup348:
   normalize_max: 965
   normalize_min: 188
+exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full:
+  normalize_max: 1945
+  normalize_min: 533
 exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-001_setup4:
   normalize_max: 470
   normalize_min: 182
@@ -2861,6 +2882,9 @@ exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW002-20261024/crop-001:
 exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW003-20261024/crop-001:
   normalize_max: 1010
   normalize_min: 394
+exm-drosophila-flyliconn-keller-fly-brain-3/full:
+  normalize_max: 843
+  normalize_min: 259
 exm-drosophila-flyliconn-matt-260601-60X-B2-1-027/crop-001:
   normalize_max: 1893
   normalize_min: 820
@@ -2903,12 +2927,21 @@ exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol:
 exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-002_deconvolved:
   normalize_max: 837
   normalize_min: 69
+exm-drosophila-flyliconn-matt-brain-20260611/full:
+  normalize_max: 3790
+  normalize_min: 674
+exm-drosophila-flyliconn-matt-brain-dual-20260814/full:
+  normalize_max: 1674
+  normalize_min: 201
 exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol:
   normalize_max: 2096.39
   normalize_min: 570.032
 exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol:
   normalize_max: 1038
   normalize_min: 386
+exm-drosophila-flyliconn-vnc-josh-20260713/full:
+  normalize_max: 319
+  normalize_min: 5
 exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol:
   normalize_max: 1139
   normalize_min: 389
@@ -2996,6 +3029,15 @@ exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004
 exm-mouse-liconn-hippocampus-multiview-sim-20260613_18x_0.025BIS_Acq2_Pos8_shrofflab/crop-001:
   normalize_max: 708
   normalize_min: 6
+exm-mouse-liconn-tavakoli-mouse2/full:
+  normalize_max: 1950
+  normalize_min: 25
+exm-mouse-mirrorscope-hippocampus-3ch-20250902/full:
+  normalize_max: 1269
+  normalize_min: 11
+exm-unknown-liconn-lillvis-bis-gasket-20240702/full:
+  normalize_max: 24231
+  normalize_min: 3232
 exm-zebrafish-PyTC-nucexm-brain/crop-001_vol1:
   normalize_max: 201
   normalize_min: 27

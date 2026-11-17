@@ -182,6 +182,9 @@ em-drosophila-fafb-v14/full:
 em-drosophila-fibsem-yakuba-neck/full:
   normalize_max: 169
   normalize_min: 17
+em-drosophila-flyem-abg/full:
+  normalize_max: 254
+  normalize_min: 0
 em-drosophila-flyem-cns-mito-gt-v6/crop-001_box000:
   normalize_max: 255
   normalize_min: 0
@@ -1754,6 +1757,9 @@ em-zebrafinch-FFN-j0126-areaX/crop-032_z5405-5555_y10490-10640_x3406-3556:
 em-zebrafinch-FFN-j0126-areaX/crop-033_z734-884_y9561-9711_x563-713:
   normalize_max: 245
   normalize_min: 22
+em-zebrafinch-FFN-j0126-areaX/full:
+  normalize_max: 250
+  normalize_min: 23
 em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop:
   normalize_max: 186
   normalize_min: 0
@@ -1985,6 +1991,9 @@ em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0:
 em-zebrafish-fish2/full:
   normalize_max: 245
   normalize_min: 7
+exm-aphid-liconn-lillvis-aphid4/full:
+  normalize_max: 1138
+  normalize_min: 0
 exm-danionella-tavakolischulze-DID15/crop-001_3hr_40XW001:
   normalize_max: 1351
   normalize_min: 258
@@ -2258,6 +2267,15 @@ exm-drosophila-flyliconn-FlyID25-20260216_MESFix_2ndGel_B1_40XW003/crop-001_full
 exm-drosophila-flyliconn-FlyID25-20260216_MOPS_2ndGel_B1_40XW/crop-001_fullvol:
   normalize_max: 1164
   normalize_min: 237
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full:
+  normalize_max: 2202
+  normalize_min: 195
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full:
+  normalize_max: 1967
+  normalize_min: 190
+exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
+  normalize_max: 1987
+  normalize_min: 194
 exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001:
   normalize_max: 832
   normalize_min: 214
@@ -2519,6 +2537,9 @@ exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-081_set
 exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-082_setup348:
   normalize_max: 1449
   normalize_min: 176
+exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full:
+  normalize_max: 3399
+  normalize_min: 512
 exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-001_setup4:
   normalize_max: 708
   normalize_min: 169
@@ -2891,6 +2912,9 @@ exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW002-20261024/crop-001:
 exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW003-20261024/crop-001:
   normalize_max: 1953
   normalize_min: 356
+exm-drosophila-flyliconn-keller-fly-brain-3/full:
+  normalize_max: 1140
+  normalize_min: 223
 exm-drosophila-flyliconn-matt-260601-60X-B2-1-027/crop-001:
   normalize_max: 2918
   normalize_min: 750
@@ -2933,12 +2957,21 @@ exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol:
 exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-002_deconvolved:
   normalize_max: 1810
   normalize_min: 36
+exm-drosophila-flyliconn-matt-brain-20260611/full:
+  normalize_max: 5700
+  normalize_min: 622
+exm-drosophila-flyliconn-matt-brain-dual-20260814/full:
+  normalize_max: 2857
+  normalize_min: 192
 exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol:
   normalize_max: 5281.46
   normalize_min: 503.352
 exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol:
   normalize_max: 2096
   normalize_min: 352
+exm-drosophila-flyliconn-vnc-josh-20260713/full:
+  normalize_max: 466
+  normalize_min: 0
 exm-drosophila-nernlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol:
   normalize_max: 1585
   normalize_min: 336
@@ -3044,6 +3077,9 @@ exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004
 exm-mouse-liconn-hippocampus-multiview-sim-20260613_18x_0.025BIS_Acq2_Pos8_shrofflab/crop-001:
   normalize_max: 1450
   normalize_min: 0
+exm-mouse-liconn-tavakoli-mouse2/full:
+  normalize_max: 5445
+  normalize_min: 13
 exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-001_setup196:
   normalize_max: 881
   normalize_min: 0
@@ -3287,6 +3323,12 @@ exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-080_setup332:
 exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-081_setup333:
   normalize_max: 1063
   normalize_min: 0
+exm-mouse-mirrorscope-hippocampus-3ch-20250902/full:
+  normalize_max: 1942
+  normalize_min: 6
+exm-unknown-liconn-lillvis-bis-gasket-20240702/full:
+  normalize_max: 33740
+  normalize_min: 3082
 exm-zebrafish-PyTC-nucexm-brain/crop-001_vol1:
   normalize_max: 228
   normalize_min: 19
