@@ -404,6 +404,85 @@ em-mouse-CellMap-jrc-mus-duodenum-1a/full:
   note: >
     CellMap jrc_mus-duodenum-1a, the whole volume (public on OpenOrganelle).
 
+# --- full volumes of CellMap datasets of which LMD holds a tissue crop (added 2026-11-17) ---
+# LMD's `crop-001_fullvol_tissuecrop` store of each is a box inside the imaged field; the share of the volume's
+# tissue that box holds is in the note (tissue = textured voxels on a coarse level, measured the same way inside
+# and outside the crop: /nrs/scicompsoft/orhane/probes/lmd_census/full_vs_lmd_20261117/). All ten are in the public
+# bucket janelia-cosem-datasets and published on OpenOrganelle, which is their permission (the user, 2026-11-17);
+# they are not rows of the permissions sheet. jrc_ctl-id8-1 was left out: one cell in resin, nothing to gain.
+
+em-mouse-CellMap-jrc-mus-liver-zon-2/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-zon-2/jrc_mus-liver-zon-2.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-zon-2/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-zon-2, the whole volume (public on OpenOrganelle). LMD's crop holds 78% of its tissue.
+
+em-mouse-CellMap-jrc-mus-liver-zon-1/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-zon-1/jrc_mus-liver-zon-1.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-zon-1/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-zon-1, the whole volume (public on OpenOrganelle). LMD's crop holds 70% of its tissue.
+
+em-zebrafish-CellMap-jrc-zf-cardiac-1/full:
+  path: /nrs/cellmap/data/jrc_zf-cardiac-1/jrc_zf-cardiac-1.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-*"]
+  note: >
+    CellMap jrc_zf-cardiac-1, the whole volume (public on OpenOrganelle). LMD's crop holds 26% of its tissue.
+    A third of the imaged field is resin around the heart; its tissue box keeps the resin and leaves out the
+    blank margins.
+
+em-mouse-CellMap-jrc-mus-heart-1/full:
+  path: /nrs/cellmap/data/jrc_mus-heart-1/jrc_mus-heart-1.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-heart-1/crop-*"]
+  note: >
+    CellMap jrc_mus-heart-1, the whole volume (public on OpenOrganelle). LMD's crop holds 16% of its tissue.
+
+em-mouse-CellMap-jrc-mus-kidney-3/full:
+  path: /nrs/cellmap/data/jrc_mus-kidney-3/jrc_mus-kidney-3.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-kidney-3/crop-*"]
+  note: >
+    CellMap jrc_mus-kidney-3, the whole volume (public on OpenOrganelle). LMD's crop holds 5% of its tissue.
+
+em-mouse-CellMap-jrc-mus-liver-3/full:
+  path: /nrs/cellmap/data/jrc_mus-liver-3/jrc_mus-liver-3.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver-3/crop-*"]
+  note: >
+    CellMap jrc_mus-liver-3, the whole volume (public on OpenOrganelle). LMD's crop holds 17% of its tissue.
+
+em-human-CellMap-jrc-ut21-1413-003/full:
+  path: /nrs/cellmap/data/jrc_ut21-1413-003/jrc_ut21-1413-003.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-human-CellMap-jrc-ut21-1413-003/crop-*"]
+  note: >
+    CellMap jrc_ut21-1413-003, the whole volume (public on OpenOrganelle). LMD's crop holds 70% of its tissue.
+
+em-mouse-CellMap-jrc-mus-kidney/full:
+  path: /nrs/cellmap/data/jrc_mus-kidney/jrc_mus-kidney.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-kidney/crop-*"]
+  note: >
+    CellMap jrc_mus-kidney, the whole volume (public on OpenOrganelle). LMD's crop holds 53% of its tissue.
+
+em-mouse-CellMap-jrc-mus-liver/full:
+  path: /nrs/cellmap/data/jrc_mus-liver/jrc_mus-liver.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-mouse-CellMap-jrc-mus-liver/crop-*"]
+  note: >
+    CellMap jrc_mus-liver, the whole volume (public on OpenOrganelle). LMD's crop holds 68% of its tissue.
+
+em-drosophila-CellMap-jrc-fly-mb-1a/full:
+  path: /nrs/cellmap/data/jrc_fly-mb-1a/jrc_fly-mb-1a.zarr/recon-1/em/fibsem-uint8
+  format: zarr2
+  covers: ["em-drosophila-CellMap-jrc-fly-mb-1a/crop-*"]
+  note: >
+    CellMap jrc_fly-mb-1a, the whole volume (public on OpenOrganelle). LMD's crop holds 32% of its tissue.
+
 # --- read through metadata wrappers of ours (/groups/miaai/miaai/lmd-external-wrappers/) ---
 
 em-drosophila-flyem-abg/full:

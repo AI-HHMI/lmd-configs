@@ -7,16 +7,16 @@
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
 #   recipe    recipes/lmd_ssl_v3/unlabeled/ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:b6cd9fc2225efed6
-#   corpus    corpus/census-20261116.csv  sha256:2dd3008b264fc83a  (1187 stores + 69 external volumes)
-#   input     corpus/windows_p1-99.yaml  sha256:063e3f9d8b1e3f3f
+#   corpus    corpus/census-20261116.csv  sha256:35297dc51ce97b02  (1187 stores + 79 external volumes)
+#   input     corpus/windows_p1-99.yaml  sha256:fc37f62f8aa7e9ff
 #   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
-#   input     corpus/tissue_boxes.yaml  sha256:dc8d129dac87267e
-#   input     corpus/external.yaml  sha256:03bb29c01616171e
+#   input     corpus/tissue_boxes.yaml  sha256:2d888005252a0238
+#   input     corpus/external.yaml  sha256:5ea14f1f9ebd523c
 #   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
 #   miao      0.4.2+fork.4
 #
-# 358 volumes: 33 with a per-volume `resolutions` override, 358 with an intensity window, 109 held to a tissue box.
-# 918 of 1256 censused stores were dropped.
+# 358 volumes: 33 with a per-volume `resolutions` override, 358 with an intensity window, 119 held to a tissue box.
+# 928 of 1266 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 6 volume(s) dropped as "too coarse", named below.
 # window        p1-99 of each volume's stored values -> 0 and 1, NOT clipped (`normalize_clip: false` on every volume): values outside the window fall outside [0, 1]; from corpus/windows_p1-99.yaml
@@ -24,31 +24,40 @@
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
 #
-# external      86 of the 358 entries are outside data/: 66 volume(s) of corpus/external.yaml,
+# external      96 of the 358 entries are outside data/: 76 volume(s) of corpus/external.yaml,
 #               5 of them as several tissue boxes, one entry per box (`<name>_box<k>`), with a `weight`
 #               that makes its boxes together count as one volume of their total size.
 #
-# 185 store(s) of data/ are left out as "covered": each is a crop of an external volume this
+# 195 store(s) of data/ are left out as "covered": each is a crop of an external volume this
 # config holds (`covers:` in corpus/external.yaml), so its tissue would be drawn twice. Stores per volume:
 #      1  em-drosophila-CellMap-jrc-fly-acc-calyx-1/full
 #      1  em-drosophila-CellMap-jrc-fly-fsb-1/full
+#      1  em-drosophila-CellMap-jrc-fly-mb-1a/full
 #      2  em-drosophila-CellMap-jrc-fly-mb-z0419-20/full
 #      6  em-drosophila-fafb-v14/full
 #      8  em-drosophila-flyem-hemibrain/full
 #      2  em-human-CellMap-jrc-hum-airway-14953vc/full
+#      1  em-human-CellMap-jrc-ut21-1413-003/full
 #      1  em-mouse-CellMap-jrc-mus-cortex-2/full
 #      1  em-mouse-CellMap-jrc-mus-cortex-4/full
 #      2  em-mouse-CellMap-jrc-mus-guard-hair-follicle/full
+#      1  em-mouse-CellMap-jrc-mus-heart-1/full
 #      1  em-mouse-CellMap-jrc-mus-heart-4/full
 #      1  em-mouse-CellMap-jrc-mus-heart-6/full
 #      2  em-mouse-CellMap-jrc-mus-hippocampus-1/full
 #      3  em-mouse-CellMap-jrc-mus-kidney-2/full
+#      1  em-mouse-CellMap-jrc-mus-kidney-3/full
 #      1  em-mouse-CellMap-jrc-mus-kidney-4/full
+#      1  em-mouse-CellMap-jrc-mus-kidney/full
 #      2  em-mouse-CellMap-jrc-mus-liver-2/full
+#      1  em-mouse-CellMap-jrc-mus-liver-3/full
 #      2  em-mouse-CellMap-jrc-mus-liver-4/full
 #      3  em-mouse-CellMap-jrc-mus-liver-5/full
 #      3  em-mouse-CellMap-jrc-mus-liver-6/full
 #      1  em-mouse-CellMap-jrc-mus-liver-8/full
+#      1  em-mouse-CellMap-jrc-mus-liver-zon-1/full
+#      1  em-mouse-CellMap-jrc-mus-liver-zon-2/full
+#      1  em-mouse-CellMap-jrc-mus-liver/full
 #      1  em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/full
 #      2  em-mouse-CellMap-jrc-mus-pacinian-corpuscle/full
 #      2  em-mouse-CellMap-jrc-mus-pancreas-4/full
@@ -57,6 +66,7 @@
 #      3  em-mouse-CellMap-jrc-mus-skin-1/full
 #      3  em-mouse-CellMap-jrc-mus-thymus-1/full
 #     33  em-zebrafinch-FFN-j0126-areaX/full
+#      1  em-zebrafish-CellMap-jrc-zf-cardiac-1/full
 #      6  em-zebrafish-fish2/full
 #     81  exm-mouse-mirrorscope-hippocampus-3ch-20250902/full
 #
@@ -114,7 +124,7 @@
 #     until a copy in smaller blocks exists, or until a training run shows the loader can
 #     carry them.
 #
-# 109 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
+# 119 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
 #     0.2%  em-drosophila-flyem-malecns-16nm/full_box5
 #     0.4%  em-drosophila-flyem-malecns-16nm/full_box4
@@ -171,9 +181,12 @@
 #    29.8%  em-drosophila-CellMap-jrc-fly-larva-1/full
 #    32.6%  exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full
 #    33.0%  em-drosophila-flyem-hemibrain/full
+#    34.3%  em-drosophila-CellMap-jrc-fly-mb-1a/full
 #    36.2%  em-mouse-CellMap-jrc-mus-sc-zp104a/full
 #    37.4%  em-drosophila-CellMap-jrc-fly-mb-z0419-20/full
+#    41.0%  em-zebrafish-CellMap-jrc-zf-cardiac-1/full
 #    46.9%  exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full
+#    48.6%  em-mouse-CellMap-jrc-mus-heart-1/full
 #    48.6%  exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x
 #    49.2%  em-mouse-CellMap-jrc-mus-guard-hair-follicle/full
 #    54.4%  exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full
@@ -188,11 +201,14 @@
 #    67.4%  em-mouse-CellMap-jrc-mus-skin-2a/full
 #    69.6%  em-drosophila-flyem-z0721-04c/full
 #    70.4%  em-steinernema-funceworm-head-20251017/full
+#    70.8%  em-human-CellMap-jrc-ut21-1413-003/full
 #    71.3%  em-mouse-CellMap-jrc-mus-granule-neurons-2/crop-001
 #    71.8%  em-drosophila-CellMap-jrc-fly-acc-calyx-1/full
 #    72.3%  em-drosophila-CellMap-jrc-fly-fsb-1/full
 #    73.4%  em-unknown-hess-msem-sample68/full
+#    73.4%  em-mouse-CellMap-jrc-mus-liver-zon-2/full
 #    73.8%  em-celegans-funceworm-jrc-adult-d6a/full
+#    74.2%  em-mouse-CellMap-jrc-mus-liver-zon-1/full
 #    74.7%  em-celegans-funceworm-mcnally-20240612/full
 #    75.1%  exm-mouse-liconn-ExPID82-1/crop-001_fullvol
 #    76.2%  em-celegans-funceworm-mcnally-20241007/full
@@ -211,9 +227,13 @@
 #    83.6%  em-mouse-CellMap-jrc-mus-kidney-4/full
 #    84.3%  em-salamander-jrc-axolotl-heart/crop-003_nucleus006
 #    86.4%  em-mouse-CellMap-jrc-mus-kidney-2/full
+#    86.4%  em-mouse-CellMap-jrc-mus-liver-3/full
+#    86.7%  em-mouse-CellMap-jrc-mus-kidney-3/full
 #    87.0%  em-mouse-CellMap-jrc-mus-heart-4/full
+#    87.2%  em-mouse-CellMap-jrc-mus-liver/full
 #    87.3%  em-drosophila-flyem-yakuba-z0521-31/full
 #    87.9%  em-drosophila-flyem-z0721-13/full
+#    87.9%  em-mouse-CellMap-jrc-mus-kidney/full
 #    88.2%  em-drosophila-flyem-z1221-05/full
 #    90.1%  em-mouse-CellMap-jrc-mus-liver-2/full
 #    90.2%  em-mouse-CellMap-jrc-mus-cortex-2/full
@@ -232,7 +252,7 @@
 # Dropped, by cause:
 #   below floor           322
 #   quarantined           274
-#   covered               185
+#   covered               195
 #   multi-channel         130
 #   too coarse              6
 #   time axis               1
@@ -649,13 +669,6 @@ volumes:
     - 4876
   normalize_max: -185
   normalize_min: -1378
-  normalize_clip: false
-- name: em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 178
-  normalize_min: 0
   normalize_clip: false
 - name: em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol_tissuecrop.zarr
@@ -1281,13 +1294,6 @@ volumes:
   normalize_max: 188
   normalize_min: 161
   normalize_clip: false
-- name: em-human-CellMap-jrc-ut21-1413-003/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-CellMap-jrc-ut21-1413-003/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 169
-  normalize_min: 35
-  normalize_clip: false
 - name: em-human-H01-cortex/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-human-H01-cortex/crop-001.zarr
   image_key: raw
@@ -1541,47 +1547,12 @@ volumes:
   normalize_max: 10201
   normalize_min: 6680
   normalize_clip: false
-- name: em-mouse-CellMap-jrc-mus-heart-1/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-heart-1/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 202
-  normalize_min: 93
-  normalize_clip: false
-- name: em-mouse-CellMap-jrc-mus-kidney/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 184
-  normalize_min: 55
-  normalize_clip: false
-- name: em-mouse-CellMap-jrc-mus-kidney-3/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-3/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 193
-  normalize_min: 96
-  normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol_tissuecrop
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol_tissuecrop.zarr
   image_key: raw
   zarr_version: zarr3
   normalize_max: 162
   normalize_min: 38
-  normalize_clip: false
-- name: em-mouse-CellMap-jrc-mus-liver/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 184
-  normalize_min: 56
-  normalize_clip: false
-- name: em-mouse-CellMap-jrc-mus-liver-3/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-3/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 194
-  normalize_min: 95
   normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-liver-7/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-7/crop-001.zarr
@@ -1596,20 +1567,6 @@ volumes:
   zarr_version: zarr3
   normalize_max: 236
   normalize_min: 46
-  normalize_clip: false
-- name: em-mouse-CellMap-jrc-mus-liver-zon-1/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-zon-1/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 197
-  normalize_min: 0
-  normalize_clip: false
-- name: em-mouse-CellMap-jrc-mus-liver-zon-2/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-liver-zon-2/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 195
-  normalize_min: 41
   normalize_clip: false
 - name: em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-001
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-CellMap-jrc-mus-meissner-corpuscle-1/crop-001.zarr
@@ -2104,13 +2061,6 @@ volumes:
     - 4492
   normalize_max: 175
   normalize_min: 40
-  normalize_clip: false
-- name: em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop
-  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop.zarr
-  image_key: raw
-  zarr_version: zarr3
-  normalize_max: 175
-  normalize_min: 42
   normalize_clip: false
 - name: em-zebrafish-fish1/crop-001_x27648_y32963_z3143
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish1/crop-001_x27648_y32963_z3143.zarr
@@ -3802,6 +3752,146 @@ volumes:
     - 5104
   normalize_max: 36259
   normalize_min: 35156
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-zon-2/full
+  path: /nrs/cellmap/data/jrc_mus-liver-zon-2/jrc_mus-liver-zon-2.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 2752
+    - 23616
+  - - 704
+    - 18688
+  - - 0
+    - 53312
+  normalize_max: 194
+  normalize_min: 44
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-zon-1/full
+  path: /nrs/cellmap/data/jrc_mus-liver-zon-1/jrc_mus-liver-zon-1.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 512
+    - 22592
+  - - 2688
+    - 19712
+  - - 0
+    - 49600
+  normalize_max: 187
+  normalize_min: 33
+  normalize_clip: false
+- name: em-zebrafish-CellMap-jrc-zf-cardiac-1/full
+  path: /nrs/cellmap/data/jrc_zf-cardiac-1/jrc_zf-cardiac-1.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 3264
+    - 16512
+  - - 3520
+    - 16192
+  - - 0
+    - 40128
+  normalize_max: 172
+  normalize_min: 26
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-heart-1/full
+  path: /nrs/cellmap/data/jrc_mus-heart-1/jrc_mus-heart-1.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 2208
+    - 18368
+  - - 4160
+    - 15808
+  - - 0
+    - 16960
+  normalize_max: 197
+  normalize_min: 65
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-kidney-3/full
+  path: /nrs/cellmap/data/jrc_mus-kidney-3/jrc_mus-kidney-3.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 320
+    - 17696
+  - - 608
+    - 14112
+  - - 0
+    - 20384
+  normalize_max: 188
+  normalize_min: 60
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver-3/full
+  path: /nrs/cellmap/data/jrc_mus-liver-3/jrc_mus-liver-3.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 704
+    - 16960
+  - - 256
+    - 14144
+  - - 0
+    - 18016
+  normalize_max: 193
+  normalize_min: 59
+  normalize_clip: false
+- name: em-human-CellMap-jrc-ut21-1413-003/full
+  path: /nrs/cellmap/data/jrc_ut21-1413-003/jrc_ut21-1413-003.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 1504
+    - 13568
+  - - 160
+    - 10304
+  - - 0
+    - 16288
+  normalize_max: 169
+  normalize_min: 41
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-kidney/full
+  path: /nrs/cellmap/data/jrc_mus-kidney/jrc_mus-kidney.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 512
+    - 12032
+  - - 192
+    - 7680
+  - - 0
+    - 22176
+  normalize_max: 184
+  normalize_min: 58
+  normalize_clip: false
+- name: em-mouse-CellMap-jrc-mus-liver/full
+  path: /nrs/cellmap/data/jrc_mus-liver/jrc_mus-liver.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 256
+    - 12480
+  - - 256
+    - 11840
+  - - 0
+    - 8928
+  normalize_max: 183
+  normalize_min: 46
+  normalize_clip: false
+- name: em-drosophila-CellMap-jrc-fly-mb-1a/full
+  path: /nrs/cellmap/data/jrc_fly-mb-1a/jrc_fly-mb-1a.zarr/recon-1/em/fibsem-uint8
+  image_key: ''
+  zarr_version: zarr2
+  bounding_box:
+  - - 1440
+    - 7680
+  - - 1456
+    - 7072
+  - - 0
+    - 9504
+  normalize_max: 179
+  normalize_min: 52
   normalize_clip: false
 - name: em-drosophila-flyem-abg/full
   path: /groups/miaai/miaai/lmd-external-wrappers/abg.zarr

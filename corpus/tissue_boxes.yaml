@@ -1119,3 +1119,122 @@ exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
     Tissue is 60% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
     the most tissue with at most 5% background (5.0% inside) keeps 77% of the tissue; 95% of the box is bright.
     Approved on the non-LMD pages, 2026-11-16.
+
+# ----------------------------------------------------------------------------------------------------------
+# Full CellMap volumes added on 2026-11-17 in place of LMD's tissue crops of them (corpus/external.yaml).
+# Boxes and their numbers from /nrs/scicompsoft/orhane/probes/lmd_census/full_vs_lmd_20261117/ (full_vs_lmd.py
+# box: boxes.py of the non-LMD probe -> out/<dataset>.json). Same rule as the CellMap volumes above: the
+# all-tissue box where it keeps at least 80% of the tissue, else the box with at most 5% fill.
+# ----------------------------------------------------------------------------------------------------------
+
+em-mouse-CellMap-jrc-mus-liver-zon-2/full:
+  x: [2752, 23616]
+  y: [704, 18688]
+  z: [0, 53312]
+  since: 2026-11-17
+  how: >
+    13.2% of the volume is fill (zero). The largest all-tissue box keeps 86% of the tissue. Of 300 crops drawn
+    inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole volume, 28 of 300
+    are blank. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-mus-liver-zon-1/full:
+  x: [512, 22592]
+  y: [2688, 19712]
+  z: [0, 49600]
+  since: 2026-11-17
+  how: >
+    21.9% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (5.0% inside) keeps
+    92% of the tissue; the largest all-tissue box keeps 66%. Of 300 crops drawn inside, 13 are blank (std < 0.02
+    as trained) and 19 are more than 10% fill; from the whole volume, 44 of 300 are blank. Checked in
+    neuroglancer.
+
+em-zebrafish-CellMap-jrc-zf-cardiac-1/full:
+  x: [3264, 16512]
+  y: [3520, 16192]
+  z: [0, 40128]
+  since: 2026-11-17
+  how: >
+    30.2% of the volume is fill (zero), at the margins of the imaged field, and about a third of the field is
+    resin around the heart, which is not zero. One box at the user's word (2026-11-17: a single box; the light
+    gray resin may stay), and of the two single boxes shown to them the user chose this one: the largest box with
+    no fill. It keeps 60% of the imaged volume and 65% of the heart's tissue by a texture mask; 29% of the box is
+    resin. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the
+    whole volume, 72 of 300 are blank. Tried before it the same day: five boxes that left the resin out (56% of
+    the tissue; multi/zf_five_boxes_20261117/ in the probe folder), then the box with at most 5% fill, x [2176,
+    17984], y [2688, 17984] (85% of the tissue, 11 of 300 crops blank). Both single boxes are drawn in
+    zf_boxes.html in the probe folder. Chosen by the user, 2026-11-17.
+
+em-mouse-CellMap-jrc-mus-heart-1/full:
+  x: [2208, 18368]
+  y: [4160, 15808]
+  z: [0, 16960]
+  since: 2026-11-17
+  how: >
+    37.9% of the volume is fill (zero): the imaged field is sheared along z. The box holding the most tissue with
+    at most 5% fill (5.0% inside) keeps 75% of the tissue; the largest all-tissue box keeps 34%. Of 300 crops
+    drawn inside, 6 are blank (std < 0.02 as trained) and 16 are more than 10% fill; from the whole volume, 103
+    of 300 are blank. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-mus-kidney-3/full:
+  x: [320, 17696]
+  y: [608, 14112]
+  z: [0, 20384]
+  since: 2026-11-17
+  how: >
+    14.5% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (5.0% inside) keeps
+    97% of the tissue; the largest all-tissue box keeps 40%. Of 300 crops drawn inside, 8 are blank (std < 0.02
+    as trained) and 11 are more than 10% fill; from the whole volume, 26 of 300 are blank. Checked in
+    neuroglancer.
+
+em-mouse-CellMap-jrc-mus-liver-3/full:
+  x: [704, 16960]
+  y: [256, 14144]
+  z: [0, 18016]
+  since: 2026-11-17
+  how: >
+    14.7% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (4.9% inside) keeps
+    97% of the tissue; the largest all-tissue box keeps 55%. Of 300 crops drawn inside, 7 are blank (std < 0.02
+    as trained) and 15 are more than 10% fill; from the whole volume, 34 of 300 are blank. Checked in
+    neuroglancer.
+
+em-human-CellMap-jrc-ut21-1413-003/full:
+  x: [1504, 13568]
+  y: [160, 10304]
+  z: [0, 16288]
+  since: 2026-11-17
+  how: >
+    10.5% of the volume is fill (zero). The largest all-tissue box keeps 80% of the tissue. Of 300 crops drawn
+    inside, 2 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole volume, 28 of 300
+    are blank. Checked in neuroglancer.
+
+em-mouse-CellMap-jrc-mus-kidney/full:
+  x: [512, 12032]
+  y: [192, 7680]
+  z: [0, 22176]
+  since: 2026-11-17
+  how: >
+    13.0% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (4.9% inside) keeps
+    98% of the tissue; the largest all-tissue box keeps 45%. Of 300 crops drawn inside, 2 are blank (std < 0.02
+    as trained) and 7 are more than 10% fill; from the whole volume, 18 of 300 are blank. Checked in
+    neuroglancer.
+
+em-mouse-CellMap-jrc-mus-liver/full:
+  x: [256, 12480]
+  y: [256, 11840]
+  z: [0, 8928]
+  since: 2026-11-17
+  how: >
+    3.0% of the volume is fill (zero). The largest all-tissue box keeps 91% of the tissue. Of 300 crops drawn
+    inside, 2 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole volume, 2 of 300
+    are blank. Checked in neuroglancer.
+
+em-drosophila-CellMap-jrc-fly-mb-1a/full:
+  x: [1440, 7680]
+  y: [1456, 7072]
+  z: [0, 9504]
+  since: 2026-11-17
+  how: >
+    45.6% of the volume is fill (zero): the imaged field has an irregular outline. The box holding the most tissue
+    with at most 5% fill (5.0% inside) keeps 61% of the tissue; the largest all-tissue box keeps 37%. Of 300
+    crops drawn inside, 0 are blank (std < 0.02 as trained) and 16 are more than 10% fill; from the whole
+    volume, 89 of 300 are blank. Checked in neuroglancer.

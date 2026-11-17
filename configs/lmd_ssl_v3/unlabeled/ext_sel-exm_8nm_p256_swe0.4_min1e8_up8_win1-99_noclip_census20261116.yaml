@@ -7,16 +7,16 @@
 #   verify    python build.py --check          # regenerates, diffs, writes nothing
 #
 #   recipe    recipes/lmd_ssl_v3/unlabeled/ext_sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:756889950218c973
-#   corpus    corpus/census-20261116.csv  sha256:2dd3008b264fc83a  (1187 stores + 69 external volumes)
-#   input     corpus/windows_p1-99.yaml  sha256:063e3f9d8b1e3f3f
+#   corpus    corpus/census-20261116.csv  sha256:35297dc51ce97b02  (1187 stores + 79 external volumes)
+#   input     corpus/windows_p1-99.yaml  sha256:fc37f62f8aa7e9ff
 #   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
-#   input     corpus/tissue_boxes.yaml  sha256:dc8d129dac87267e
-#   input     corpus/external.yaml  sha256:03bb29c01616171e
+#   input     corpus/tissue_boxes.yaml  sha256:2d888005252a0238
+#   input     corpus/external.yaml  sha256:5ea14f1f9ebd523c
 #   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
 #   miao      0.4.2+fork.4
 #
 # 90 volumes: 0 with a per-volume `resolutions` override, 90 with an intensity window, 16 held to a tissue box.
-# 1166 of 1256 censused stores were dropped.
+# 1176 of 1266 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 2 volume(s) dropped as "too coarse", named below.
 # window        p1-99 of each volume's stored values -> 0 and 1, NOT clipped (`normalize_clip: false` on every volume): values outside the window fall outside [0, 1]; from corpus/windows_p1-99.yaml
@@ -26,7 +26,7 @@
 #
 # selection    this recipe draws from PART of the census:
 #   modality     exm
-#              450 of 1256 censused stores match; the other 806 are dropped as "not selected".
+#              450 of 1266 censused stores match; the other 816 are dropped as "not selected".
 #              modality / species / source are the first three tokens of the parent name.
 #              A selection is this recipe's choice of data, not a judgement about the data:
 #              a store no recipe should use belongs in corpus/quarantine.yaml.
@@ -113,7 +113,7 @@
 #    75.1%  exm-mouse-liconn-ExPID82-1/crop-001_fullvol
 #
 # Dropped, by cause:
-#   not selected          806
+#   not selected          816
 #   quarantined           268
 #   covered                81
 #   multi-channel           9

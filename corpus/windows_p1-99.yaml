@@ -86,6 +86,9 @@ em-drosophila-CellMap-jrc-fly-larva-1/full:
 em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop:
   normalize_max: 178
   normalize_min: 0
+em-drosophila-CellMap-jrc-fly-mb-1a/full:
+  normalize_max: 179
+  normalize_min: 52
 em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-001:
   normalize_max: 2163
   normalize_min: 0
@@ -887,6 +890,9 @@ em-human-CellMap-jrc-sum159-4/crop-001_fullvol_tissuecrop:
 em-human-CellMap-jrc-ut21-1413-003/crop-001_fullvol_tissuecrop:
   normalize_max: 169
   normalize_min: 35
+em-human-CellMap-jrc-ut21-1413-003/full:
+  normalize_max: 169
+  normalize_min: 41
 em-human-H01-cortex/crop-001:
   normalize_max: 255
   normalize_min: 0
@@ -1016,6 +1022,9 @@ em-mouse-CellMap-jrc-mus-guard-hair-follicle/full:
 em-mouse-CellMap-jrc-mus-heart-1/crop-001_fullvol_tissuecrop:
   normalize_max: 202
   normalize_min: 93
+em-mouse-CellMap-jrc-mus-heart-1/full:
+  normalize_max: 197
+  normalize_min: 65
 em-mouse-CellMap-jrc-mus-heart-4/crop-001:
   normalize_max: 38337
   normalize_min: 37700
@@ -1052,6 +1061,9 @@ em-mouse-CellMap-jrc-mus-kidney-2/full:
 em-mouse-CellMap-jrc-mus-kidney-3/crop-001_fullvol_tissuecrop:
   normalize_max: 193
   normalize_min: 96
+em-mouse-CellMap-jrc-mus-kidney-3/full:
+  normalize_max: 188
+  normalize_min: 60
 em-mouse-CellMap-jrc-mus-kidney-4/crop-001:
   normalize_max: 35909
   normalize_min: 34351
@@ -1064,6 +1076,9 @@ em-mouse-CellMap-jrc-mus-kidney-glomerulus-2/crop-001_fullvol_tissuecrop:
 em-mouse-CellMap-jrc-mus-kidney/crop-001_fullvol_tissuecrop:
   normalize_max: 184
   normalize_min: 55
+em-mouse-CellMap-jrc-mus-kidney/full:
+  normalize_max: 184
+  normalize_min: 58
 em-mouse-CellMap-jrc-mus-liver-2/crop-001:
   normalize_max: 181
   normalize_min: 64
@@ -1076,6 +1091,9 @@ em-mouse-CellMap-jrc-mus-liver-2/full:
 em-mouse-CellMap-jrc-mus-liver-3/crop-001_fullvol_tissuecrop:
   normalize_max: 194
   normalize_min: 95
+em-mouse-CellMap-jrc-mus-liver-3/full:
+  normalize_max: 193
+  normalize_min: 59
 em-mouse-CellMap-jrc-mus-liver-4/crop-001:
   normalize_max: 162
   normalize_min: 84
@@ -1124,12 +1142,21 @@ em-mouse-CellMap-jrc-mus-liver-8/full:
 em-mouse-CellMap-jrc-mus-liver-zon-1/crop-001_fullvol_tissuecrop:
   normalize_max: 197
   normalize_min: 0
+em-mouse-CellMap-jrc-mus-liver-zon-1/full:
+  normalize_max: 187
+  normalize_min: 33
 em-mouse-CellMap-jrc-mus-liver-zon-2/crop-001_fullvol_tissuecrop:
   normalize_max: 195
   normalize_min: 41
+em-mouse-CellMap-jrc-mus-liver-zon-2/full:
+  normalize_max: 194
+  normalize_min: 44
 em-mouse-CellMap-jrc-mus-liver/crop-001_fullvol_tissuecrop:
   normalize_max: 184
   normalize_min: 56
+em-mouse-CellMap-jrc-mus-liver/full:
+  normalize_max: 183
+  normalize_min: 46
 em-mouse-CellMap-jrc-mus-lung-2a/full:
   normalize_max: 34354
   normalize_min: 32924
@@ -1733,6 +1760,9 @@ em-zebrafinch-FFN-j0126-areaX/full:
 em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop:
   normalize_max: 175
   normalize_min: 42
+em-zebrafish-CellMap-jrc-zf-cardiac-1/full:
+  normalize_max: 172
+  normalize_min: 26
 em-zebrafish-PyTC-nucmm-brain/crop-001_z0000_y0576_x0768:
   normalize_max: 183
   normalize_min: 21
