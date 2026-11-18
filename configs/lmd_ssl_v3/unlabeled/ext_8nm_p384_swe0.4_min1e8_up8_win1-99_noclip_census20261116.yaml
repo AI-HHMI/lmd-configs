@@ -8,15 +8,15 @@
 #
 #   recipe    recipes/lmd_ssl_v3/unlabeled/ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:b6cd9fc2225efed6
 #   corpus    corpus/census-20261116.csv  sha256:35297dc51ce97b02  (1187 stores + 79 external volumes)
-#   input     corpus/windows_p1-99.yaml  sha256:fc37f62f8aa7e9ff
-#   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
-#   input     corpus/tissue_boxes.yaml  sha256:2d888005252a0238
-#   input     corpus/external.yaml  sha256:5ea14f1f9ebd523c
+#   input     corpus/windows_p1-99.yaml  sha256:9ae4ca8f11497fe6
+#   input     corpus/quarantine.yaml  sha256:9c20dd17ae9a5c25
+#   input     corpus/tissue_boxes.yaml  sha256:34eb57d28d85ddce
+#   input     corpus/external.yaml  sha256:1fbc6d5051f06418
 #   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
-#   miao      0.4.2+fork.4
+#   miao      0.4.2+fork.5
 #
-# 358 volumes: 33 with a per-volume `resolutions` override, 358 with an intensity window, 119 held to a tissue box.
-# 928 of 1266 censused stores were dropped.
+# 360 volumes: 33 with a per-volume `resolutions` override, 360 with an intensity window, 121 held to a tissue box.
+# 926 of 1266 censused stores were dropped.
 # size floor    100,000,000 level-0 spatial voxels (0.1 G)
 # resolution cap max_upsample 8x8x8 (x, y, z): native voxel / finest rung may not exceed this; 6 volume(s) dropped as "too coarse", named below.
 # window        p1-99 of each volume's stored values -> 0 and 1, NOT clipped (`normalize_clip: false` on every volume): values outside the window fall outside [0, 1]; from corpus/windows_p1-99.yaml
@@ -24,7 +24,7 @@
 # `python describe.py <this file>` reports what the surviving set adds up to: size distribution,
 # species / modality mix, sampling concentration, and bytes read per epoch.
 #
-# external      96 of the 358 entries are outside data/: 76 volume(s) of corpus/external.yaml,
+# external      98 of the 360 entries are outside data/: 78 volume(s) of corpus/external.yaml,
 #               5 of them as several tissue boxes, one entry per box (`<name>_box<k>`), with a `weight`
 #               that makes its boxes together count as one volume of their total size.
 #
@@ -115,16 +115,8 @@
 #     were cut from has them: it is em-celegans-CellMap-jrc-dauer-larva/full in
 #     corpus/external.yaml, which this pattern leaves alone, and a config that holds it leaves
 #     these crops out as covered.
-#   em-cuttlefish-reiser-*/full  (2 volumes, paused since 2026-11-16; ask Emin Orhan)
-#     The two cuttlefish volumes of corpus/external.yaml are stored in 1024^3 gzip blocks, so
-#     every read decompresses about 1 GB for each block it touches. Measured on 2026-11-16
-#     through miao, 100 training crops (256^3 at 8 nm) from each: 10.5 and 10.2 s per crop
-#     (median), against 0.3 s on average for the other external volumes. At 3.8% of the draws
-#     of the default config with external volumes they added 0.4 s to its mean sample. Paused
-#     until a copy in smaller blocks exists, or until a training run shows the loader can
-#     carry them.
 #
-# 119 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
+# 121 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:
 #     0.2%  em-drosophila-flyem-malecns-16nm/full_box5
 #     0.4%  em-drosophila-flyem-malecns-16nm/full_box4
@@ -213,6 +205,7 @@
 #    75.1%  exm-mouse-liconn-ExPID82-1/crop-001_fullvol
 #    76.2%  em-celegans-funceworm-mcnally-20241007/full
 #    76.3%  em-mouse-CellMap-jrc-mus-nacc-2/crop-001
+#    76.4%  em-cuttlefish-reiser-mpi-s-dec-5a/full
 #    77.3%  em-mouse-CellMap-jrc-ctl-id8-2/crop-001
 #    78.2%  em-mouse-CellMap-jrc-mus-pacinian-corpuscle/full
 #    79.0%  em-drosophila-fibsem-yakuba-neck/full
@@ -226,6 +219,7 @@
 #    82.8%  em-mouse-CellMap-jrc-mus-liver-8/full
 #    83.6%  em-mouse-CellMap-jrc-mus-kidney-4/full
 #    84.3%  em-salamander-jrc-axolotl-heart/crop-003_nucleus006
+#    85.8%  em-cuttlefish-reiser-mpi-s1a/full
 #    86.4%  em-mouse-CellMap-jrc-mus-kidney-2/full
 #    86.4%  em-mouse-CellMap-jrc-mus-liver-3/full
 #    86.7%  em-mouse-CellMap-jrc-mus-kidney-3/full
@@ -251,15 +245,13 @@
 #
 # Dropped, by cause:
 #   below floor           322
-#   quarantined           274
+#   quarantined           272
 #   covered               195
 #   multi-channel         130
 #   too coarse              6
 #   time axis               1
 #
 # Counted-only causes are mechanical and stated in the recipe. These are named:
-#   quarantined          em-cuttlefish-reiser-mpi-s-dec-5a/full                         em-cuttlefish-reiser-*/full since 2026-11-16
-#   quarantined          em-cuttlefish-reiser-mpi-s1a/full                              em-cuttlefish-reiser-*/full since 2026-11-16
 #   quarantined          em-celegans-CellMap-jrc-dauer-larva/crop-001                   em-celegans-CellMap-jrc-dauer-larva/crop-* since 2026-11-16
 #   quarantined          em-celegans-CellMap-jrc-dauer-larva/crop-002                   em-celegans-CellMap-jrc-dauer-larva/crop-* since 2026-11-16
 #   quarantined          em-celegans-CellMap-jrc-dauer-larva/crop-003                   em-celegans-CellMap-jrc-dauer-larva/crop-* since 2026-11-16
@@ -590,7 +582,7 @@ output_axes: lcxyz
 samples_per_epoch: 1000
 
 # ---------------------------------------------------------------------------
-# Volumes (358). Per-volume keys override the globals above.
+# Volumes (360). Per-volume keys override the globals above.
 # ---------------------------------------------------------------------------
 volumes:
 - name: em-celegans-funceworm-jrc-20250414/crop-001
@@ -2947,6 +2939,20 @@ volumes:
   normalize_max: 217
   normalize_min: 48
   normalize_clip: false
+- name: em-cuttlefish-reiser-mpi-s-dec-5a/full
+  path: /nrs/reiser/data/jrc_sepia_MPI-S-DEC_5A/jrc_sepia_MPI-S-DEC_5A.n5/em/fibsem-uint8_block_1024
+  image_key: ''
+  format: n5
+  bounding_box:
+  - - 4352
+    - 36160
+  - - 896
+    - 17472
+  - - 0
+    - 30208
+  normalize_max: 178
+  normalize_min: 48
+  normalize_clip: false
 - name: em-mouse-wilson2019-p7-cerebellum/full
   path: /nrs/jls/data_external/Carolyn/ng_precomputed/em_p7_mouse_wilson2019
   image_key: ''
@@ -2960,6 +2966,20 @@ volumes:
     - 1632
   normalize_max: 249
   normalize_min: 2
+  normalize_clip: false
+- name: em-cuttlefish-reiser-mpi-s1a/full
+  path: /nrs/reiser/data/jrc_sepia_MPI-S1A/jrc_sepia_MPI-S1A.n5/render/jrc_sepia_MPI_S1A/v2_acquire_align_destreak_ic2d___1024_blocks
+  image_key: ''
+  format: n5
+  bounding_box:
+  - - 544
+    - 26048
+  - - 672
+    - 12480
+  - - 0
+    - 18944
+  normalize_max: 176
+  normalize_min: 46
   normalize_clip: false
 - name: em-drosophila-flyem-ocellar-z0422-05/full_box1
   path: /groups/flyem/data/scratchspace/flyemflows/ocellar/Z0422_05_Ocellar.precomputed/v9-clahe-jpeg

@@ -55,6 +55,9 @@
 #   lmd_ssl_v3, 2026-11-17: lmd_boxes.py runs the box tools of the non-LMD probe on them, worm_mask.py makes the
 #   masks of the two embryo stores; out/, out_margin/ and multi/ hold the numbers and pictures, screen_before/_after
 #   the crops)
+#   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3/probes/cuttlefish/  (the low-x edge of the cuttlefish
+#   volume mpi-s-dec-5a, 2026-11-18: box_5a.py sorts the volume into fill, resin and tissue and proposes edges,
+#   box_5a/ holds its numbers and picture, crop_check.py draws the 300 check crops)
 #
 # An entry whose `how` ends "Not yet checked in neuroglancer" is a proposal nobody has looked at in the viewer; the
 # views page lists those at its top. Replace the sentence with "Checked in neuroglancer." once it has been.
@@ -480,15 +483,20 @@ em-drosophila-flyem-hemibrain/full:
     2026-11-16.
 
 em-cuttlefish-reiser-mpi-s-dec-5a/full:
-  x: [640, 36160]
+  x: [4352, 36160]
   y: [896, 17472]
   z: [0, 30208]
-  since: 2026-11-16
+  since: 2026-11-18
   how: >
-    15.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (4.9% inside) keeps 97% of the tissue. Of 300 crops drawn inside, 7 are blank (std < 0.02 as trained)
-    and 16 are more than 10% fill; from the whole volume, 33 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    15.1% of the volume is fill (zero, or its padding value), and a wedge of embedding resin lies along the low
+    end of x. The box holding the most tissue with at most 5% fill started at x = 640 (approved on the non-LMD
+    pages, 2026-11-16). On the config page the user asked for it to leave out the blank margin at the low end
+    of x and some of the resin (2026-11-18). x now starts at 4352, where a slab across the box becomes more
+    tissue than resin (blocks of 1.5 um at 192 nm voxels: a std above 4.4 gray levels counts as tissue). That
+    keeps 96% of the tissue of the earlier box and removes all of the low-x margin and about 57% of the resin
+    wedge; 2.8% of the box is fill and about 4% resin. Of 300 crops drawn inside, 2 are blank (std < 0.02 as
+    trained) and 8 are more than 10% fill; from the whole volume, 33 of 300 are blank. Edge agreed with the
+    user, 2026-11-18.
 
 em-mouse-wilson2019-p7-cerebellum/full:
   x: [12032, 39040]

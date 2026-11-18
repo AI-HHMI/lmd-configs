@@ -78,15 +78,3 @@ entries:
       Paused until they have such boxes. The whole volume they were cut from has them: it is
       em-celegans-CellMap-jrc-dauer-larva/full in corpus/external.yaml, which this pattern leaves
       alone, and a config that holds it leaves these crops out as covered.
-
-  - match: "em-cuttlefish-reiser-*/full"
-    kind: pause
-    since: 2026-11-16
-    ask: Emin Orhan
-    reason: >
-      The two cuttlefish volumes of corpus/external.yaml are stored in 1024^3 gzip blocks, so
-      every read decompresses about 1 GB for each block it touches. Measured on 2026-11-16 through
-      miao, 100 training crops (256^3 at 8 nm) from each: 10.5 and 10.2 s per crop (median),
-      against 0.3 s on average for the other external volumes. At 3.8% of the draws of the default
-      config with external volumes they added 0.4 s to its mean sample. Paused until a copy in
-      smaller blocks exists, or until a training run shows the loader can carry them.

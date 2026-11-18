@@ -89,6 +89,8 @@ em-cuttlefish-reiser-mpi-s-dec-5a/full:
   format: n5
   note: >
     Cuttlefish (Sepia) brain, sample MPI-S-DEC_5A, FIB-SEM (Reiser lab).
+    Stored in 1024^3 gzip blocks, so a 256^3 crop takes about 6 s to read. Paused for that from 2026-11-16 to
+    2026-11-18; a training run then showed the loader carries it with no loss of throughput.
 
 em-mouse-wilson2019-p7-cerebellum/full:
   path: /nrs/jls/data_external/Carolyn/ng_precomputed/em_p7_mouse_wilson2019
@@ -101,6 +103,8 @@ em-cuttlefish-reiser-mpi-s1a/full:
   format: n5
   note: >
     Cuttlefish (Sepia) brain, sample MPI-S1A, FIB-SEM (Reiser lab).
+    Stored in 1024^3 gzip blocks, so a 256^3 crop takes about 6 s to read. Paused for that from 2026-11-16 to
+    2026-11-18; a training run then showed the loader carries it with no loss of throughput.
 
 em-drosophila-flyem-ocellar-z0422-05/full:
   path: /groups/flyem/data/scratchspace/flyemflows/ocellar/Z0422_05_Ocellar.precomputed/v9-clahe-jpeg

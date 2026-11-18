@@ -8,12 +8,12 @@
 #
 #   recipe    recipes/lmd_ssl_v3/unlabeled/ext_sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml  sha256:756889950218c973
 #   corpus    corpus/census-20261116.csv  sha256:35297dc51ce97b02  (1187 stores + 79 external volumes)
-#   input     corpus/windows_p1-99.yaml  sha256:fc37f62f8aa7e9ff
-#   input     corpus/quarantine.yaml  sha256:16e41c05f1b8d59d
-#   input     corpus/tissue_boxes.yaml  sha256:2d888005252a0238
-#   input     corpus/external.yaml  sha256:5ea14f1f9ebd523c
+#   input     corpus/windows_p1-99.yaml  sha256:9ae4ca8f11497fe6
+#   input     corpus/quarantine.yaml  sha256:9c20dd17ae9a5c25
+#   input     corpus/tissue_boxes.yaml  sha256:34eb57d28d85ddce
+#   input     corpus/external.yaml  sha256:1fbc6d5051f06418
 #   builder   lmd/build_unlabeled.py  sha256:bf16921d3bb871c5
-#   miao      0.4.2+fork.4
+#   miao      0.4.2+fork.5
 #
 # 90 volumes: 0 with a per-volume `resolutions` override, 90 with an intensity window, 16 held to a tissue box.
 # 1176 of 1266 censused stores were dropped.
@@ -84,14 +84,6 @@
 #     were cut from has them: it is em-celegans-CellMap-jrc-dauer-larva/full in
 #     corpus/external.yaml, which this pattern leaves alone, and a config that holds it leaves
 #     these crops out as covered.
-#   em-cuttlefish-reiser-*/full  (0 volumes, paused since 2026-11-16; ask Emin Orhan)
-#     The two cuttlefish volumes of corpus/external.yaml are stored in 1024^3 gzip blocks, so
-#     every read decompresses about 1 GB for each block it touches. Measured on 2026-11-16
-#     through miao, 100 training crops (256^3 at 8 nm) from each: 10.5 and 10.2 s per crop
-#     (median), against 0.3 s on average for the other external volumes. At 3.8% of the draws
-#     of the default config with external volumes they added 0.4 s to its mean sample. Paused
-#     until a copy in smaller blocks exists, or until a training run shows the loader can
-#     carry them.
 #
 # 16 volume(s) held to a box by corpus/tissue_boxes.yaml, where the rest of the store is not tissue:
 # sampled, sized and weighted inside it. Share of the store each box keeps:

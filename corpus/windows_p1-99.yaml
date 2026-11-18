@@ -63,8 +63,8 @@ em-celegans-mengwang-jrc-P3-E5-D1-N2-2/full:
   normalize_max: 172
   normalize_min: 63
 em-cuttlefish-reiser-mpi-s-dec-5a/full:
-  normalize_max: 176
-  normalize_min: 47
+  normalize_max: 178
+  normalize_min: 48
 em-cuttlefish-reiser-mpi-s1a/full:
   normalize_max: 176
   normalize_min: 46

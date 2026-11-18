@@ -1,0 +1,18 @@
+kind: unlabeled
+title: lmd-v0.0.1 pretraining — lmd_ssl_v3 size exponent 0.2 with external volumes — all data, single scale (8 nm) — p1-99 windows, unclipped
+corpus: census-20261116
+
+ladder_nm: [8]
+patch: 256
+window: [1, 99]
+normalize_clip: false
+size_weighting_exponent: 0.2
+min_voxels: 1e8
+max_upsample: 8
+external: true
+
+notes: >
+  lmd_ssl_v3's size-exponent sweep, low end: ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml (the default
+  with external volumes) with a volume drawn in proportion to size ** 0.2 instead of size ** 0.4, so small
+  volumes are drawn more often. The volumes, their boxes and their windows are the default's. The high end
+  of the sweep is ext_8nm_p256_swe0.8_min1e8_up8_win1-99_noclip.yaml.
