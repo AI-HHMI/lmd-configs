@@ -1,11 +1,10 @@
 kind: labeled
-title: lmd-v0.0.1 lmd_ssl_v3 labeled set FAST (cells / neurons) — single scale (8 nm) — p1-99 windows, unclipped
+title: lmd-v0.0.1 lmd_ssl_v3 labeled set (cells / neurons) — variable resolution, 4-16 nm per patch — p0.1-99.9 windows, clipped
 corpus: census-20261116
 
-ladder_nm: [8]
+resolution_range_nm: [4, 16]
 patch: 256
-window: [1, 99]
-normalize_clip: false
+max_upsample: 8
 
 gates:
   # An annotated region that is mostly unannotated cannot be scored without a validity mask, and
@@ -16,12 +15,14 @@ gates:
   # Distinct labels miao must actually DELIVER per patch.
   min_distinct_labels: 5
 
-crop_regions_to: [512, 512, 512]
-
 notes: >
-  A cheap sibling of 8nm_p256_win1-99_noclip.yaml: identical volumes, labels and gates; the only difference
-  is that each measured region is cropped to a centred 512^3 box, so a checkpoint can be scored
-  between experiments rather than overnight. Confirm any ranking on the uncropped set.
+  lmd_ssl_v3's labeled set (8nm_p256: same volumes, labels, rejections and gates) for
+  fine-tuning at variable resolution: each 256^3 patch is read at one isotropic voxel size drawn
+  log-uniformly from 4-16 nm, the range of the variable-resolution unlabeled config. A volume that
+  cannot supply the whole range reads a clipped one: max_upsample 8 raises its fine end to native
+  voxel / 8, and its coarse end falls to the coarsest voxel size at which its box holds a 256^3 patch.
+  The delivered-id gate draws its patches at seeded random voxel sizes. For training only; evaluate
+  on the fixed 8 nm config.
 
 volumes:
   - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices

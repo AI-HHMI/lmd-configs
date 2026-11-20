@@ -1,11 +1,9 @@
 kind: unlabeled
-title: lmd-v0.0.1 pretraining — lmd_ssl_v3 large patch with external volumes — all data, single scale (8 nm), 384^3 — p1-99 windows, unclipped
+title: lmd-v0.0.1 pretraining — lmd_ssl_v3 large patch with external volumes — all data, single scale (8 nm), 384^3 — p0.1-99.9 windows, clipped
 corpus: census-20261116
 
 ladder_nm: [8]
 patch: 384
-window: [1, 99]
-normalize_clip: false
 size_weighting_exponent: 0.4
 min_voxels: 1e8
 max_upsample: 8
@@ -13,6 +11,6 @@ external: true
 
 notes: >
   lmd_ssl_v3's 384^3 unlabeled config with the volumes outside data/, for the patch-8 model (48^3 tokens):
-  ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml (the default with external volumes) with patch 384. A
+  ext_8nm_p256_swe0.4_min1e8_up8.yaml (the default with external volumes) with patch 384. A
   volume, or a tissue box of one, too small for a 384^3 window at 8 nm moves to a finer ladder unless
   max_upsample drops it.

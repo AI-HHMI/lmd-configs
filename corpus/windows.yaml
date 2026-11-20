@@ -43,6 +43,40 @@
 # line), and the other 171 use 128-255 of them, so a window stretches those 1.0-2x. Evidence:
 # /nrs/scicompsoft/orhane/probes/uint8_windows/ (windows.jsonl).
 # ---------------------------------------------------------------------------
+# Batch 4 (2026-11-20): 53 windows of volumes held by the lmd_ssl_v3 configs, derived again when those
+# configs moved from p1-99 unclipped windows to this pair, clipped. All 347 volumes of the eleven
+# lmd_ssl_v3 configs were measured afresh with `measure.py --windows`'s own function (150 blocks, the
+# same seed, inside their tissue boxes) and compared with their entries here: 294 agreed exactly.
+# The other 53 were removed and entered again by `measure.py --windows --window 0.1 99.9`:
+#   26 8-bit volumes whose zero or white fill the rule of before 2026-11-16 had left in the
+#      percentiles (cos7-1a [0, 208] -> [79, 208]; the three CREMI training crops [0, 176-182] ->
+#      [50-54, 176-182]);
+#    4 volumes whose entry predated their tissue box, now measured inside it;
+#   23 16-bit ExM volumes whose entry no longer equalled the measurement (window width 0.87 to
+#      1.07 times the old one; entries from the older script, or stores rewritten since).
+# Evidence: /nrs/scicompsoft/orhane/probes/lmd_census/reclip_20261120/ (fresh_windows_*.jsonl,
+# step2_*.log, windows.before_step2_*.yaml).
+# ---------------------------------------------------------------------------
+# Batch 5 (2026-11-20, afternoon): the windows of the 48 volumes whose tissue boxes were drawn again that
+# day (corpus/tissue_boxes.yaml: at most 1% background in a box), now measured inside the new boxes.
+#   45 were removed and entered again by `measure.py --windows --window 0.1 99.9`.
+#    3 of them, and em-mouse-CellMap-jrc-mus-thymus-2a/full whose box did not change, are SET BY HAND to
+#      p0.5 / p99.5. They are the only entries of this file that are not its pair:
+#        em-celegans-funceworm-jrc-adult-d6a/full     [30234, 36126]   (p0.1 / p99.9 was [23313, 36284])
+#        em-mouse-CellMap-jrc-mus-thymus-2a/full      [36442, 37688]   (p0.1 / p99.9 was [35405, 37759])
+#        exm-aphid-liconn-lillvis-aphid4/full         [49, 871]        (p0.1 / p99.9 was [0, 1138])
+#        exm-mouse-liconn-tavakoli-mouse2/full        [45, 2204]       (p0.1 / p99.9 was [13, 5445])
+#      Rare extreme voxels set their p0.1 / p99.9 windows, so ordinary tissue used a narrow band of [0, 1]:
+#      50-73% of their training crops had a std under 0.05 (2.2% of all crops of lmd_ssl_v3; 0.3% with these
+#      windows, counted over 30,000 crops). Rule: the widest of p0.5-99.5, p1-99, p2-98 under which the
+#      middle 90% of the voxels (p5 to p95) fills at least 40% of the window; all four came out p0.5-99.5
+#      (42-48%; 24-31% under p0.1-99.9). Measured with this tool's sampling (150 blocks, the same seed,
+#      inside the tissue boxes, the fill spike stripped) by ladder.py. `measure.py --windows` never
+#      overwrites an entry and reports these four as disagreeing with a fresh measurement: that is
+#      expected. If one of them is ever removed, derive it again by this rule, not by the tool.
+# Evidence: /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3/probes/blank_crops/tighter_20261120/
+# (candidates.json, ladder_new.json, rebuild/: the registries before, the logs).
+# ---------------------------------------------------------------------------
 
 em-celegans-CellMap-jrc-dauer-larva/crop-001:
   normalize_max: 255
@@ -66,17 +100,17 @@ em-celegans-funceworm-jrc-20250414/crop-001:
   normalize_max: 155
   normalize_min: 0
 em-celegans-funceworm-jrc-20250908/crop-001:
-  normalize_max: 185
-  normalize_min: 3
+  normalize_max: 167
+  normalize_min: 0
 em-celegans-funceworm-jrc-3fold-2/crop-001:
   normalize_max: 184
   normalize_min: 10
 em-celegans-funceworm-jrc-P3-E5-D1-N2/crop-001_ch0-jrc_P3_E5_D1_N2_trimmed_align_v2:
-  normalize_max: 200
-  normalize_min: 3
+  normalize_max: 170
+  normalize_min: 28
 em-celegans-funceworm-jrc-adult-d6a/full:
-  normalize_max: 36284
-  normalize_min: 23313
+  normalize_max: 36126
+  normalize_min: 30234
 em-celegans-funceworm-jrc-comma-1/crop-001_ch0-jrc_c-elegans-comma-1-two-channel_c0:
   normalize_max: 33512
   normalize_min: 31676
@@ -87,14 +121,14 @@ em-celegans-funceworm-mcnally-20240612/full:
   normalize_max: 6882
   normalize_min: 3076
 em-celegans-funceworm-mcnally-20241007/full:
-  normalize_max: 193
-  normalize_min: 1
+  normalize_max: 192
+  normalize_min: 0
 em-celegans-mengwang-jrc-P3-E5-D1-N2-2/full:
-  normalize_max: 179
-  normalize_min: 22
+  normalize_max: 168
+  normalize_min: 9
 em-cuttlefish-reiser-mpi-s-dec-5a/full:
-  normalize_max: 188
-  normalize_min: 20
+  normalize_max: 189
+  normalize_min: 12
 em-cuttlefish-reiser-mpi-s1a/full:
   normalize_max: 186
   normalize_min: 17
@@ -108,17 +142,17 @@ em-drosophila-CellMap-jrc-fly-fsb-1/crop-001:
   normalize_max: 4647
   normalize_min: 1889
 em-drosophila-CellMap-jrc-fly-fsb-1/full:
-  normalize_max: 4827
-  normalize_min: 654
+  normalize_max: 4725
+  normalize_min: 414
 em-drosophila-CellMap-jrc-fly-larva-1/full:
   normalize_max: 255
-  normalize_min: 2
+  normalize_min: 0
 em-drosophila-CellMap-jrc-fly-mb-1a/crop-001_fullvol_tissuecrop:
   normalize_max: 188
   normalize_min: 0
 em-drosophila-CellMap-jrc-fly-mb-1a/full:
-  normalize_max: 188
-  normalize_min: 20
+  normalize_max: 186
+  normalize_min: 21
 em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-001:
   normalize_max: 2729
   normalize_min: 0
@@ -126,8 +160,8 @@ em-drosophila-CellMap-jrc-fly-mb-z0419-20/crop-002:
   normalize_max: 2835
   normalize_min: 46
 em-drosophila-CellMap-jrc-fly-mb-z0419-20/full:
-  normalize_max: 3845
-  normalize_min: 179
+  normalize_max: 4501
+  normalize_min: 214
 em-drosophila-CellMap-jrc-fly-vnc-1/crop-001_fullvol_tissuecrop:
   normalize_max: 225
   normalize_min: 163
@@ -163,13 +197,13 @@ em-drosophila-banc/crop-004_vnc:
   normalize_min: 0
 em-drosophila-cremi/crop-001_sampleA_train_padded:
   normalize_max: 176
-  normalize_min: 0
+  normalize_min: 54
 em-drosophila-cremi/crop-002_sampleB_train_padded:
   normalize_max: 182
-  normalize_min: 0
+  normalize_min: 54
 em-drosophila-cremi/crop-003_sampleC_train_padded:
   normalize_max: 182
-  normalize_min: 0
+  normalize_min: 50
 em-drosophila-cremi/crop-004_sampleAplus_test_padded:
   normalize_max: 176
   normalize_min: 0
@@ -183,8 +217,8 @@ em-drosophila-fafb-v14/full:
   normalize_max: 200
   normalize_min: 48
 em-drosophila-fibsem-yakuba-neck/full:
-  normalize_max: 169
-  normalize_min: 17
+  normalize_max: 163
+  normalize_min: 25
 em-drosophila-flyem-abg/full:
   normalize_max: 254
   normalize_min: 0
@@ -807,8 +841,8 @@ em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000:
   normalize_max: 255
   normalize_min: 1
 em-drosophila-flyem-hemibrain/full:
-  normalize_max: 249
-  normalize_min: 8
+  normalize_max: 230
+  normalize_min: 27
 em-drosophila-flyem-malecns-16nm/full:
   normalize_max: 172
   normalize_min: 30
@@ -823,25 +857,25 @@ em-drosophila-flyem-ocellar-z0422-05/full:
   normalize_min: 4
 em-drosophila-flyem-optic-lobe/full:
   normalize_max: 255
-  normalize_min: 1
+  normalize_min: 0
 em-drosophila-flyem-simulans-z0421-19/full:
   normalize_max: 173
-  normalize_min: 31
+  normalize_min: 34
 em-drosophila-flyem-yakuba-cns-z0422-17/full:
-  normalize_max: 186
-  normalize_min: 11
+  normalize_max: 188
+  normalize_min: 32
 em-drosophila-flyem-yakuba-z0521-31/full:
-  normalize_max: 176
-  normalize_min: 21
+  normalize_max: 178
+  normalize_min: 39
 em-drosophila-flyem-z0721-04c/full:
   normalize_max: 197
   normalize_min: 41
 em-drosophila-flyem-z0721-13/full:
-  normalize_max: 199
-  normalize_min: 33
+  normalize_max: 208
+  normalize_min: 38
 em-drosophila-flyem-z1221-05/full:
-  normalize_max: 202
-  normalize_min: 36
+  normalize_max: 197
+  normalize_min: 43
 em-drosophila-flyem-z1221-19/full:
   normalize_max: 191
   normalize_min: 48
@@ -853,10 +887,10 @@ em-greenmonkey-CellMap-jrc-cos7-11/crop-001:
   normalize_min: 143
 em-greenmonkey-CellMap-jrc-cos7-1a/crop-001_fullvol_tissuecrop:
   normalize_max: 208
-  normalize_min: 0
+  normalize_min: 79
 em-greenmonkey-CellMap-jrc-cos7-1b/crop-001_fullvol_tissuecrop:
   normalize_max: 209
-  normalize_min: 0
+  normalize_min: 78
 em-human-CellMap-aic-desmosome-3/crop-001:
   normalize_max: 65091
   normalize_min: 62541
@@ -906,7 +940,7 @@ em-human-CellMap-jrc-hum-airway-14953vc/full:
   normalize_max: 192
   normalize_min: 23
 em-human-CellMap-jrc-jurkat-1/crop-001_fullvol_tissuecrop:
-  normalize_max: 255
+  normalize_max: 238
   normalize_min: 212
 em-human-CellMap-jrc-macrophage-2/crop-001_fullvol_tissuecrop:
   normalize_max: 249
@@ -958,16 +992,16 @@ em-human-PyTC-axonem-cortex/crop-005_z0475_y1792_x1792:
   normalize_min: 6
 em-human-PyTC-axonem-cortex/crop-006_z0950_y0000_x0000:
   normalize_max: 236
-  normalize_min: 0
+  normalize_min: 8
 em-human-PyTC-axonem-cortex/crop-007_z0950_y0000_x3584:
   normalize_max: 240
-  normalize_min: 0
+  normalize_min: 9
 em-human-PyTC-axonem-cortex/crop-008_z0950_y3584_x0000:
   normalize_max: 238
-  normalize_min: 0
+  normalize_min: 6
 em-human-PyTC-axonem-cortex/crop-009_z0950_y3584_x3584:
   normalize_max: 237
-  normalize_min: 0
+  normalize_min: 7
 em-human-PyTC-bvem-temporallobe/crop-001_temporallobe:
   normalize_max: 255
   normalize_min: 72
@@ -976,7 +1010,7 @@ em-hydra-zhang2025/crop-001_x106212_y65861_z226:
   normalize_min: 0
 em-hydra-zhang2025/crop-002_x33815_y86408_z95:
   normalize_max: 255
-  normalize_min: 0
+  normalize_min: 1
 em-hydra-zhang2025/crop-003_x114198_y54198_z0:
   normalize_max: 255
   normalize_min: 0
@@ -999,13 +1033,13 @@ em-mouse-CellMap-jrc-ctl-id8-2/crop-001:
   normalize_max: 188
   normalize_min: 136
 em-mouse-CellMap-jrc-ctl-id8-3/crop-001:
-  normalize_max: 255
+  normalize_max: 229
   normalize_min: 64
 em-mouse-CellMap-jrc-ctl-id8-4/crop-001:
-  normalize_max: 255
+  normalize_max: 170
   normalize_min: 89
 em-mouse-CellMap-jrc-ctl-id8-5/crop-001:
-  normalize_max: 255
+  normalize_max: 207
   normalize_min: 151
 em-mouse-CellMap-jrc-mus-cortex-2/crop-001:
   normalize_max: 35978
@@ -1020,8 +1054,8 @@ em-mouse-CellMap-jrc-mus-cortex-4/crop-001:
   normalize_max: 35543
   normalize_min: 34272
 em-mouse-CellMap-jrc-mus-cortex-4/full:
-  normalize_max: 35658
-  normalize_min: 34264
+  normalize_max: 35742
+  normalize_min: 34266
 em-mouse-CellMap-jrc-mus-duodenum-1a/full:
   normalize_max: 36346
   normalize_min: 34869
@@ -1047,14 +1081,14 @@ em-mouse-CellMap-jrc-mus-guard-hair-follicle/crop-002:
   normalize_max: 249
   normalize_min: 15
 em-mouse-CellMap-jrc-mus-guard-hair-follicle/full:
-  normalize_max: 245
-  normalize_min: 18
+  normalize_max: 246
+  normalize_min: 15
 em-mouse-CellMap-jrc-mus-heart-1/crop-001_fullvol_tissuecrop:
   normalize_max: 210
   normalize_min: 74
 em-mouse-CellMap-jrc-mus-heart-1/full:
-  normalize_max: 207
-  normalize_min: 44
+  normalize_max: 211
+  normalize_min: 46
 em-mouse-CellMap-jrc-mus-heart-4/crop-001:
   normalize_max: 38414
   normalize_min: 37581
@@ -1074,8 +1108,8 @@ em-mouse-CellMap-jrc-mus-hippocampus-1/crop-002:
   normalize_max: 195
   normalize_min: 28
 em-mouse-CellMap-jrc-mus-hippocampus-1/full:
-  normalize_max: 194
-  normalize_min: 14
+  normalize_max: 196
+  normalize_min: 34
 em-mouse-CellMap-jrc-mus-kidney-2/crop-001:
   normalize_max: 193
   normalize_min: 5
@@ -1086,14 +1120,14 @@ em-mouse-CellMap-jrc-mus-kidney-2/crop-003:
   normalize_max: 196
   normalize_min: 27
 em-mouse-CellMap-jrc-mus-kidney-2/full:
-  normalize_max: 208
-  normalize_min: 17
+  normalize_max: 194
+  normalize_min: 29
 em-mouse-CellMap-jrc-mus-kidney-3/crop-001_fullvol_tissuecrop:
   normalize_max: 199
   normalize_min: 84
 em-mouse-CellMap-jrc-mus-kidney-3/full:
-  normalize_max: 199
-  normalize_min: 33
+  normalize_max: 203
+  normalize_min: 14
 em-mouse-CellMap-jrc-mus-kidney-4/crop-001:
   normalize_max: 36010
   normalize_min: 33815
@@ -1108,7 +1142,7 @@ em-mouse-CellMap-jrc-mus-kidney/crop-001_fullvol_tissuecrop:
   normalize_min: 2
 em-mouse-CellMap-jrc-mus-kidney/full:
   normalize_max: 190
-  normalize_min: 38
+  normalize_min: 22
 em-mouse-CellMap-jrc-mus-liver-2/crop-001:
   normalize_max: 188
   normalize_min: 39
@@ -1122,8 +1156,8 @@ em-mouse-CellMap-jrc-mus-liver-3/crop-001_fullvol_tissuecrop:
   normalize_max: 205
   normalize_min: 43
 em-mouse-CellMap-jrc-mus-liver-3/full:
-  normalize_max: 206
-  normalize_min: 38
+  normalize_max: 207
+  normalize_min: 32
 em-mouse-CellMap-jrc-mus-liver-4/crop-001:
   normalize_max: 168
   normalize_min: 51
@@ -1159,10 +1193,10 @@ em-mouse-CellMap-jrc-mus-liver-6/full:
   normalize_min: 31
 em-mouse-CellMap-jrc-mus-liver-7/crop-001:
   normalize_max: 226
-  normalize_min: 0
+  normalize_min: 13
 em-mouse-CellMap-jrc-mus-liver-7/crop-002:
   normalize_max: 243
-  normalize_min: 0
+  normalize_min: 11
 em-mouse-CellMap-jrc-mus-liver-8/crop-001:
   normalize_max: 36185
   normalize_min: 34384
@@ -1173,14 +1207,14 @@ em-mouse-CellMap-jrc-mus-liver-zon-1/crop-001_fullvol_tissuecrop:
   normalize_max: 204
   normalize_min: 0
 em-mouse-CellMap-jrc-mus-liver-zon-1/full:
-  normalize_max: 197
-  normalize_min: 4
+  normalize_max: 199
+  normalize_min: 10
 em-mouse-CellMap-jrc-mus-liver-zon-2/crop-001_fullvol_tissuecrop:
   normalize_max: 204
   normalize_min: 0
 em-mouse-CellMap-jrc-mus-liver-zon-2/full:
-  normalize_max: 202
-  normalize_min: 0
+  normalize_max: 201
+  normalize_min: 4
 em-mouse-CellMap-jrc-mus-liver/crop-001_fullvol_tissuecrop:
   normalize_max: 189
   normalize_min: 22
@@ -1203,8 +1237,8 @@ em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/crop-001:
   normalize_max: 248
   normalize_min: 13
 em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/full:
-  normalize_max: 248
-  normalize_min: 15
+  normalize_max: 247
+  normalize_min: 14
 em-mouse-CellMap-jrc-mus-nacc-1/crop-001_fullvol:
   normalize_max: 255
   normalize_min: 21
@@ -1230,7 +1264,7 @@ em-mouse-CellMap-jrc-mus-pancreas-1/crop-001:
   normalize_max: 14249
   normalize_min: 5665
 em-mouse-CellMap-jrc-mus-pancreas-2/crop-001:
-  normalize_max: 255
+  normalize_max: 247
   normalize_min: 233
 em-mouse-CellMap-jrc-mus-pancreas-3/crop-001:
   normalize_max: 993
@@ -1242,8 +1276,8 @@ em-mouse-CellMap-jrc-mus-pancreas-4/crop-002:
   normalize_max: 186
   normalize_min: 15
 em-mouse-CellMap-jrc-mus-pancreas-4/full:
-  normalize_max: 195
-  normalize_min: 26
+  normalize_max: 196
+  normalize_min: 46
 em-mouse-CellMap-jrc-mus-salivary-1/crop-001_crop1000:
   normalize_max: 187
   normalize_min: 67
@@ -1276,13 +1310,13 @@ em-mouse-CellMap-jrc-mus-salivary-1/crop-010_crop999:
   normalize_min: 69
 em-mouse-CellMap-jrc-mus-salivary-1/full:
   normalize_max: 207
-  normalize_min: 9
+  normalize_min: 13
 em-mouse-CellMap-jrc-mus-sc-zp104a/crop-001:
   normalize_max: 211
   normalize_min: 137
 em-mouse-CellMap-jrc-mus-sc-zp104a/full:
-  normalize_max: 212
-  normalize_min: 136
+  normalize_max: 211
+  normalize_min: 135
 em-mouse-CellMap-jrc-mus-sc-zp105a/crop-001:
   normalize_max: 228
   normalize_min: 180
@@ -1297,7 +1331,7 @@ em-mouse-CellMap-jrc-mus-skin-1/crop-003:
   normalize_min: 43
 em-mouse-CellMap-jrc-mus-skin-1/full:
   normalize_max: 197
-  normalize_min: 19
+  normalize_min: 11
 em-mouse-CellMap-jrc-mus-skin-2a/full:
   normalize_max: 38557
   normalize_min: 37384
@@ -1311,11 +1345,11 @@ em-mouse-CellMap-jrc-mus-thymus-1/crop-003:
   normalize_max: 203
   normalize_min: 72
 em-mouse-CellMap-jrc-mus-thymus-1/full:
-  normalize_max: 206
-  normalize_min: 72
+  normalize_max: 208
+  normalize_min: 59
 em-mouse-CellMap-jrc-mus-thymus-2a/full:
-  normalize_max: 37759
-  normalize_min: 35405
+  normalize_max: 37688
+  normalize_min: 36442
 em-mouse-Jiefu-cerebellum/crop-001:
   normalize_max: 192
   normalize_min: 39
@@ -1444,13 +1478,13 @@ em-mouse-MitoVerse-xiao18-auditory-cortex/crop-001_vol0:
   normalize_min: 0
 em-mouse-PYR-ca3-hippocampus/crop-001_ca3:
   normalize_max: 241
-  normalize_min: 0
+  normalize_min: 1
 em-mouse-PYR-ca3-hippocampus/crop-002_ca3:
   normalize_max: 240
   normalize_min: 0
 em-mouse-PYR-ca3-hippocampus/crop-003_ca3:
   normalize_max: 241
-  normalize_min: 0
+  normalize_min: 1
 em-mouse-PyTC-axonem-cortex/crop-001_z0000_y3584_x0000:
   normalize_max: 255
   normalize_min: 0
@@ -1678,10 +1712,10 @@ em-salamander-jrc-axolotl-liver/crop-003_nucleus004:
   normalize_min: 11
 em-steinernema-funceworm-head-20251017/full:
   normalize_max: 213
-  normalize_min: 108
+  normalize_min: 115
 em-unknown-hess-msem-sample68/full:
-  normalize_max: 221
-  normalize_min: 15
+  normalize_max: 216
+  normalize_min: 17
 em-unknown-hess-msem-wafers-60-61/full:
   normalize_max: 255
   normalize_min: 28
@@ -1791,8 +1825,8 @@ em-zebrafish-CellMap-jrc-zf-cardiac-1/crop-001_fullvol_tissuecrop:
   normalize_max: 186
   normalize_min: 0
 em-zebrafish-CellMap-jrc-zf-cardiac-1/full:
-  normalize_max: 187
-  normalize_min: 0
+  normalize_max: 189
+  normalize_min: 6
 em-zebrafish-PyTC-nucmm-brain/crop-001_z0000_y0576_x0768:
   normalize_max: 192
   normalize_min: 1
@@ -1980,26 +2014,26 @@ em-zebrafish-fish1/crop-008_gt-em_x61364_y37130_z2000:
   normalize_max: 242
   normalize_min: 6
 em-zebrafish-fish1/crop-009_gt-roi1_x80000_y35000_z1350:
-  normalize_max: 255
-  normalize_min: 0
+  normalize_max: 243
+  normalize_min: 6
 em-zebrafish-fish1/crop-010_gt-roi12_x89000_y60000_z2000:
   normalize_max: 245
   normalize_min: 6
 em-zebrafish-fish1/crop-011_gt-roi2_x80000_y60000_z1350:
-  normalize_max: 255
-  normalize_min: 0
+  normalize_max: 244
+  normalize_min: 6
 em-zebrafish-fish1/crop-012_gt-roi3_x68000_y37500_z1350:
-  normalize_max: 255
-  normalize_min: 0
+  normalize_max: 243
+  normalize_min: 6
 em-zebrafish-fish1/crop-013_gt-roi4_x66500_y53500_z1350:
-  normalize_max: 255
-  normalize_min: 0
+  normalize_max: 243
+  normalize_min: 8
 em-zebrafish-fish1/crop-014_gt-roi5_x55000_y29000_z1350:
   normalize_max: 246
-  normalize_min: 0
+  normalize_min: 8
 em-zebrafish-fish1/crop-015_gt-roi6_x55000_y63000_z1350:
   normalize_max: 245
-  normalize_min: 0
+  normalize_min: 8
 em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0:
   normalize_max: 251
   normalize_min: 0
@@ -2019,11 +2053,11 @@ em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0:
   normalize_max: 253
   normalize_min: 1
 em-zebrafish-fish2/full:
-  normalize_max: 245
-  normalize_min: 7
+  normalize_max: 246
+  normalize_min: 12
 exm-aphid-liconn-lillvis-aphid4/full:
-  normalize_max: 1138
-  normalize_min: 0
+  normalize_max: 871
+  normalize_min: 49
 exm-danionella-tavakolischulze-DID15/crop-001_3hr_40XW001:
   normalize_max: 1351
   normalize_min: 258
@@ -2034,8 +2068,8 @@ exm-drosophila-flyliconn-ExPID06B-Brain2-PFA-AA-epox/crop-001_fullvol:
   normalize_max: 478
   normalize_min: 123
 exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_normalized:
-  normalize_max: 630
-  normalize_min: 178
+  normalize_max: 633
+  normalize_min: 177
 exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002/crop-001_raw:
   normalize_max: 523
   normalize_min: 135
@@ -2298,17 +2332,17 @@ exm-drosophila-flyliconn-FlyID25-20260216_MOPS_2ndGel_B1_40XW/crop-001_fullvol:
   normalize_max: 1164
   normalize_min: 237
 exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full:
-  normalize_max: 2202
-  normalize_min: 195
+  normalize_max: 2163
+  normalize_min: 205
 exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full:
-  normalize_max: 1967
-  normalize_min: 190
+  normalize_max: 1836
+  normalize_min: 207
 exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
-  normalize_max: 1987
+  normalize_max: 1986
   normalize_min: 194
 exm-drosophila-flyliconn-FlyID25-mitochondria-20260216_MOPS_2ndGel_B1_40XW003/crop-001:
-  normalize_max: 832
-  normalize_min: 214
+  normalize_max: 828
+  normalize_min: 217
 exm-drosophila-flyliconn-FlyID26-20260221_2ndgel_S4_B1_40XW/crop-001_fullvol:
   normalize_max: 954
   normalize_min: 215
@@ -2568,8 +2602,8 @@ exm-drosophila-flyliconn-FlyID41-mirrorscope-S1-20260605-unstitched/crop-082_set
   normalize_max: 1449
   normalize_min: 176
 exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full:
-  normalize_max: 3399
-  normalize_min: 512
+  normalize_max: 3925
+  normalize_min: 511
 exm-drosophila-flyliconn-FlyID45-mirrorscope-fly1-20260615-unstitched/crop-001_setup4:
   normalize_max: 708
   normalize_min: 169
@@ -2889,26 +2923,26 @@ exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_clahe:
   normalize_max: 2512
   normalize_min: 356
 exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-40XW003-20260619/crop-001_raw:
-  normalize_max: 2447
-  normalize_min: 347
+  normalize_max: 2512
+  normalize_min: 356
 exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_clahe:
   normalize_max: 170
   normalize_min: 20
 exm-drosophila-flyliconn-FlyID47-2ndgel-DUP-S7-B2-40XW-20260620/crop-001_raw:
-  normalize_max: 168
-  normalize_min: 21
+  normalize_max: 170
+  normalize_min: 20
 exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_clahe:
   normalize_max: 879
   normalize_min: 181
 exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW007-20260619/crop-001_raw:
-  normalize_max: 971
-  normalize_min: 175
+  normalize_max: 879
+  normalize_min: 183
 exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_clahe:
   normalize_max: 1121
   normalize_min: 189
 exm-drosophila-flyliconn-FlyID47-2ndgel-S2-40XW009-20260619/crop-001_raw:
-  normalize_max: 1145
-  normalize_min: 191
+  normalize_max: 1121
+  normalize_min: 189
 exm-drosophila-flyliconn-FlyID47-2ndgel-S7-40XW004-20260619/crop-001:
   normalize_max: 2488
   normalize_min: 443
@@ -2919,17 +2953,17 @@ exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol:
   normalize_max: 1489
   normalize_min: 221
 exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001:
-  normalize_max: 1526
+  normalize_max: 1613
   normalize_min: 206
 exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001:
-  normalize_max: 1448
+  normalize_max: 1475
   normalize_min: 210
 exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central:
-  normalize_max: 4967
-  normalize_min: 381
+  normalize_max: 4988
+  normalize_min: 650
 exm-drosophila-flyliconn-FlyID49-mirrorscope-lobe-20260702/crop-001_lobe:
-  normalize_max: 4859
-  normalize_min: 487
+  normalize_max: 5476
+  normalize_min: 635
 exm-drosophila-flyliconn-FlyID69-2ndgel-S19-40XW001-20261024/crop-001:
   normalize_max: 1177
   normalize_min: 257
@@ -2943,44 +2977,44 @@ exm-drosophila-flyliconn-FlyID69-2ndgel-S9-40XW003-20261024/crop-001:
   normalize_max: 1953
   normalize_min: 356
 exm-drosophila-flyliconn-keller-fly-brain-3/full:
-  normalize_max: 1140
-  normalize_min: 223
+  normalize_max: 1158
+  normalize_min: 245
 exm-drosophila-flyliconn-matt-260601-60X-B2-1-027/crop-001:
-  normalize_max: 2918
-  normalize_min: 750
+  normalize_max: 2961
+  normalize_min: 727
 exm-drosophila-flyliconn-matt-260601-60X-B2-1-028/crop-001:
-  normalize_max: 2924
-  normalize_min: 726
+  normalize_max: 2928
+  normalize_min: 722
 exm-drosophila-flyliconn-matt-260601-60X-B2-1-029/crop-001:
-  normalize_max: 1876
-  normalize_min: 456
+  normalize_max: 1915
+  normalize_min: 469
 exm-drosophila-flyliconn-matt-260601-60X-B2-2-030/crop-001:
-  normalize_max: 1951
-  normalize_min: 394
+  normalize_max: 1940
+  normalize_min: 414
 exm-drosophila-flyliconn-matt-260601-60X-B2-2-031/crop-001:
-  normalize_max: 1761
-  normalize_min: 408
+  normalize_max: 1707
+  normalize_min: 415
 exm-drosophila-flyliconn-matt-260601-60X-B2-2-032/crop-001:
-  normalize_max: 2908
-  normalize_min: 687
+  normalize_max: 2882
+  normalize_min: 708
 exm-drosophila-flyliconn-matt-260601-60X-B4-1-040/crop-001:
-  normalize_max: 2331
-  normalize_min: 546
+  normalize_max: 2371
+  normalize_min: 520
 exm-drosophila-flyliconn-matt-260601-60X-B4-1-041/crop-001:
-  normalize_max: 3114
-  normalize_min: 782
+  normalize_max: 3063
+  normalize_min: 748
 exm-drosophila-flyliconn-matt-260601-60X-B4-1-042/crop-001:
-  normalize_max: 3107
-  normalize_min: 700
+  normalize_max: 3089
+  normalize_min: 735
 exm-drosophila-flyliconn-matt-260601-60X-B4-2-043/crop-001:
-  normalize_max: 1568
-  normalize_min: 329
+  normalize_max: 1576
+  normalize_min: 344
 exm-drosophila-flyliconn-matt-260601-60X-B4-2-044/crop-001:
-  normalize_max: 2790
-  normalize_min: 720
+  normalize_max: 2834
+  normalize_min: 721
 exm-drosophila-flyliconn-matt-260601-60X-B4-2-045/crop-001:
-  normalize_max: 2729
-  normalize_min: 684
+  normalize_max: 2857
+  normalize_min: 701
 exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol:
   normalize_max: 7830
   normalize_min: 2195
@@ -2988,11 +3022,11 @@ exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-002_deconvolved:
   normalize_max: 1810
   normalize_min: 36
 exm-drosophila-flyliconn-matt-brain-20260611/full:
-  normalize_max: 5700
-  normalize_min: 622
+  normalize_max: 5736
+  normalize_min: 755
 exm-drosophila-flyliconn-matt-brain-dual-20260814/full:
-  normalize_max: 2857
-  normalize_min: 192
+  normalize_max: 3396
+  normalize_min: 202
 exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol:
   normalize_max: 5281.46
   normalize_min: 503.352
@@ -3000,8 +3034,8 @@ exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol:
   normalize_max: 2096
   normalize_min: 352
 exm-drosophila-flyliconn-vnc-josh-20260713/full:
-  normalize_max: 466
-  normalize_min: 0
+  normalize_max: 479
+  normalize_min: 2
 exm-drosophila-nernlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol:
   normalize_max: 1585
   normalize_min: 336
@@ -3018,8 +3052,8 @@ exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-002_30X_fullvol:
   normalize_max: 1479.9
   normalize_min: 35.55
 exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001:
-  normalize_max: 1130
-  normalize_min: 301
+  normalize_max: 1085
+  normalize_min: 295
 exm-mouse-liconn-ExPID108-cortex-spinningdisk/crop-001_CortexL3_32x_40XW003:
   normalize_max: 659
   normalize_min: 142
@@ -3096,20 +3130,20 @@ exm-mouse-liconn-RID19-retina-confocal/crop-002_stitched_32x:
   normalize_max: 834
   normalize_min: 237
 exm-mouse-liconn-RID19-retina-lightsheet/crop-001_RID19_32x:
-  normalize_max: 8211
-  normalize_min: 174
+  normalize_max: 5500
+  normalize_min: 350
 exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001:
-  normalize_max: 584
-  normalize_min: 172
+  normalize_max: 585
+  normalize_min: 165
 exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001:
-  normalize_max: 919
-  normalize_min: 219
+  normalize_max: 943
+  normalize_min: 220
 exm-mouse-liconn-hippocampus-multiview-sim-20260613_18x_0.025BIS_Acq2_Pos8_shrofflab/crop-001:
   normalize_max: 1450
   normalize_min: 0
 exm-mouse-liconn-tavakoli-mouse2/full:
-  normalize_max: 5445
-  normalize_min: 13
+  normalize_max: 2204
+  normalize_min: 45
 exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-001_setup196:
   normalize_max: 881
   normalize_min: 0
@@ -3354,11 +3388,11 @@ exm-mouse-mirrorscope-hippocampus-3ch-20250902-unstitched/crop-081_setup333:
   normalize_max: 1063
   normalize_min: 0
 exm-mouse-mirrorscope-hippocampus-3ch-20250902/full:
-  normalize_max: 1942
+  normalize_max: 1810
   normalize_min: 6
 exm-unknown-liconn-lillvis-bis-gasket-20240702/full:
-  normalize_max: 33740
-  normalize_min: 3082
+  normalize_max: 33463
+  normalize_min: 3296
 exm-zebrafish-PyTC-nucexm-brain/crop-001_vol1:
   normalize_max: 228
   normalize_min: 19

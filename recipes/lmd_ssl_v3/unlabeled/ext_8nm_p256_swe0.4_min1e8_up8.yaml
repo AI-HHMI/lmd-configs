@@ -1,11 +1,9 @@
 kind: unlabeled
-title: lmd-v0.0.1 pretraining — lmd_ssl_v3 default with external volumes — all data, single scale (8 nm) — p1-99 windows, unclipped
+title: lmd-v0.0.1 pretraining — lmd_ssl_v3 default with external volumes — all data, single scale (8 nm) — p0.1-99.9 windows, clipped
 corpus: census-20261116
 
 ladder_nm: [8]
 patch: 256
-window: [1, 99]
-normalize_clip: false
 size_weighting_exponent: 0.4
 min_voxels: 1e8
 max_upsample: 8

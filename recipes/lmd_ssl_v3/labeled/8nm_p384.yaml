@@ -1,11 +1,9 @@
 kind: labeled
-title: lmd-v0.0.1 lmd_ssl_v3 labeled set (cells / neurons) — single scale (8 nm) — p1-99 windows, unclipped
+title: lmd-v0.0.1 lmd_ssl_v3 labeled set (cells / neurons) — single scale (8 nm), 384^3 — p0.1-99.9 windows, clipped
 corpus: census-20261116
 
 ladder_nm: [8]
-patch: 256
-window: [1, 99]
-normalize_clip: false
+patch: 384
 
 gates:
   # An annotated region that is mostly unannotated cannot be scored without a validity mask, and
@@ -17,14 +15,9 @@ gates:
   min_distinct_labels: 5
 
 notes: >
-  lmd_ssl_v3's labeled set (cells / neurons) on census-20261116, with p1-99 windows that are not
-  clipped (normalize_clip: false). Built with the miao fork, whose label path keeps 64-bit ids, so
-  MICrONS and PYR are no longer gated out. It is the archived instance_seg v2 set with these
-  changes: MICrONS on its manual label (manual_gt-cell-seg_m1300-JJ-paintera) instead of the
-  partially proofread seg_m1300; Jiefu rejected (over-fragmented labels); five Drosophila ExM stores
-  with dated cell snapshots listed for the gates to judge, on their newest snapshot in this census
-  (snap_11132026), FlyID49 40XW002 among them since 2026-11-16. The fit/test split is made in the experiment
-  (mia-train-experiments/lmd_ssl_v3), which copies this config.
+  lmd_ssl_v3's labeled set at 384^3, for fine-tuning the patch-8 large-patch model (U5, 384^3) at its own patch:
+  8nm_p256.yaml with patch 384. A volume whose box cannot hold a 384^3 window at 8 nm is moved to a
+  finer ladder (upsampled), the builder's default, as in the unlabeled configs.
 
 volumes:
   - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices

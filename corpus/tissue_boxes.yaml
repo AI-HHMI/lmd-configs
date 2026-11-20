@@ -58,6 +58,14 @@
 #   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3/probes/cuttlefish/  (the low-x edge of the cuttlefish
 #   volume mpi-s-dec-5a, 2026-11-18: box_5a.py sorts the volume into fill, resin and tissue and proposes edges,
 #   box_5a/ holds its numbers and picture, crop_check.py draws the 300 check crops)
+#   /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3/probes/blank_crops/tighter_20261120/  (48 volumes
+#   outside data/ boxed again on 2026-11-20 under one rule, after 1.7% of lmd_ssl_v3's training crops were found
+#   blank: a box holds at most 1% background -- fill, empty gel by a texture mask, embedding resin by a tissue
+#   mask (lumen enclosed by tissue counts as tissue) and, in the optic lobe, blocks that are empty at 8 nm; a
+#   block-shaped volume keeps one box, a brain-shaped one gets up to five, each further box at least 1,000 voxels
+#   on every side and adding at least 2% of the tissue. multibox_min.py draws the boxes (boxes_1pct/, masks/),
+#   candidates.py writes the entries, review/lmd_ssl_v3_reboxed.html shows them, rule_census.py counts the blank
+#   crops of a config: 0.35% of 30,000 with these boxes, 1.72% before)
 #
 # An entry whose `how` ends "Not yet checked in neuroglancer" is a proposal nobody has looked at in the viewer; the
 # views page lists those at its top. Replace the sentence with "Checked in neuroglancer." once it has been.
@@ -413,15 +421,17 @@ em-celegans-funceworm-jrc_HPF-TAOTO-ME-S2_6x6nm_RegAffine-flattened/crop-001:
 # ----------------------------------------------------------------------------------------------------------
 
 em-zebrafish-fish2/full:
-  x: [25856, 148480]
-  y: [38400, 76800]
-  z: [3072, 10176]
-  since: 2026-11-16
+  boxes:
+    - {x: [34048, 134912], y: [38400, 74240], z: [3328, 10176]}
+    - {x: [47872, 113152], y: [40960, 71680], z: [1792, 3328]}
+    - {x: [65280, 104448], y: [74240, 87040], z: [4608, 10176]}
+    - {x: [60928, 104448], y: [25600, 38400], z: [5376, 10176]}
+  since: 2026-11-20
   how: >
-    76.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 58% of the tissue. Of 300 crops drawn inside, 10 are blank (std < 0.02 as trained)
-    and 13 are more than 10% fill; from the whole volume, 222 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    76.1% of the volume is fill (zero, or its padding value). Its tissue fits no single box. 4 boxes
+    (multibox_min.py), each with at most 1% fill and every further box at least 1,000 voxels on each side,
+    together 60% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 1, 1, 2, 3. The
+    box in use until 2026-11-20 kept 58% of the tissue. Not yet checked in neuroglancer.
 
 em-drosophila-fafb-v14/full:
   boxes:
@@ -450,53 +460,60 @@ em-drosophila-flyem-malecns-16nm/full:
     4, 2, 0. Approved on the non-LMD pages, 2026-11-16.
 
 em-drosophila-flyem-optic-lobe/full:
-  x: [6784, 29952]
-  y: [18432, 49536]
-  z: [25600, 43008]
-  since: 2026-11-16
+  boxes:
+    - {x: [6912, 28416], y: [19584, 48384], z: [27648, 40960]}
+    - {x: [15104, 24064], y: [18176, 46208], z: [21504, 27648]}
+    - {x: [11520, 28416], y: [26496, 43776], z: [40960, 44032]}
+    - {x: [28416, 32384], y: [25088, 42752], z: [30720, 40960]}
+    - {x: [11392, 24448], y: [14848, 19584], z: [27648, 36864]}
+  since: 2026-11-20
   how: >
-    75.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 57% of the tissue. Of 300 crops drawn inside, 12 are blank (std < 0.02 as trained)
-    and 12 are more than 10% fill; from the whole volume, 244 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    75.5% of the volume is fill. A mask (optic_mask.py) adds two kinds of background the fill rule misses:
+    dark flat background that is not zero (values 1-30 on the 1024 nm level, 2.9% of the volume) and blocks
+    that are empty at 8 nm although the levels from 64 nm up hold tissue there (3.9% of the tissue, on a
+    2,048-voxel grid at the periphery; hole_scan.py). Its tissue fits no single box. 5 boxes
+    (multibox_min.py), each with at most 1% background and every further box at least 1,000 voxels on each
+    side, together 64% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 2, 2, 3,
+    0, 2. The box in use until 2026-11-20 kept 57% of the tissue. Not yet checked in neuroglancer.
 
 em-drosophila-flyem-yakuba-cns-z0422-17/full:
-  x: [1280, 28800]
-  y: [3840, 26240]
-  z: [4096, 65664]
-  since: 2026-11-16
+  boxes:
+    - {x: [6976, 25024], y: [10176, 23040], z: [9856, 56320]}
+    - {x: [9472, 22656], y: [5120, 10176], z: [20544, 50752]}
+    - {x: [10240, 22400], y: [12800, 21120], z: [56320, 65664]}
+    - {x: [10816, 23744], y: [12800, 22400], z: [4224, 9856]}
+  since: 2026-11-20
   how: >
-    29.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 88% of the tissue. Of 300 crops drawn inside, 8 are blank (std < 0.02 as trained)
-    and 9 are more than 10% fill; from the whole volume, 79 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    29.2% of the volume is fill and 25.9% is embedding resin, by a tissue mask (texture, threshold 2.42; lumen
+    enclosed by tissue counts as tissue). Its tissue fits no single box. 4 boxes (multibox_min.py), each with
+    at most 1% fill or resin and every further box at least 1,000 voxels on each side, together 57% of the
+    tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 1, 1, 0, 0. The box in use until
+    2026-11-20 kept 88% of what is not fill (resin counted as tissue then). Not yet checked in neuroglancer.
 
 em-drosophila-flyem-hemibrain/full:
-  x: [8256, 35776]
-  y: [8064, 27840]
-  z: [0, 34368]
-  since: 2026-11-16
+  boxes:
+    - {x: [9024, 35008], y: [8896, 26944], z: [0, 29184]}
+    - {x: [7424, 35136], y: [26944, 32256], z: [10432, 34368]}
+    - {x: [10624, 27520], y: [8960, 26944], z: [29184, 34368]}
+    - {x: [14592, 28352], y: [4480, 8896], z: [4736, 31744]}
+    - {x: [8064, 35328], y: [32256, 35904], z: [13248, 23808]}
+  since: 2026-11-20
   how: >
-    49.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 64% of the tissue. Of 300 crops drawn inside, 8 are blank (std < 0.02 as trained)
-    and 18 are more than 10% fill; from the whole volume, 145 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    49.6% of the volume is fill (zero, or its padding value). Its tissue fits no single box. 5 boxes
+    (multibox_min.py), each with at most 1% fill and every further box at least 1,000 voxels on each side,
+    together 76% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 1, 2, 0, 3, 2.
+    The box in use until 2026-11-20 kept 64% of the tissue. Not yet checked in neuroglancer.
 
 em-cuttlefish-reiser-mpi-s-dec-5a/full:
-  x: [4352, 36160]
-  y: [896, 17472]
+  x: [4352, 35392]
+  y: [1280, 17024]
   z: [0, 30208]
-  since: 2026-11-18
+  since: 2026-11-20
   how: >
-    15.1% of the volume is fill (zero, or its padding value), and a wedge of embedding resin lies along the low
-    end of x. The box holding the most tissue with at most 5% fill started at x = 640 (approved on the non-LMD
-    pages, 2026-11-16). On the config page the user asked for it to leave out the blank margin at the low end
-    of x and some of the resin (2026-11-18). x now starts at 4352, where a slab across the box becomes more
-    tissue than resin (blocks of 1.5 um at 192 nm voxels: a std above 4.4 gray levels counts as tissue). That
-    keeps 96% of the tissue of the earlier box and removes all of the low-x margin and about 57% of the resin
-    wedge; 2.8% of the box is fill and about 4% resin. Of 300 crops drawn inside, 2 are blank (std < 0.02 as
-    trained) and 8 are more than 10% fill; from the whole volume, 33 of 300 are blank. Edge agreed with the
-    user, 2026-11-18.
+    15.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (0.9% inside) keeps 84% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 2 are more than 10% fill. The low end of x stays at 4352, the edge agreed with the user on 2026-11-18
+    (a resin wedge). The box in use until 2026-11-20 kept 96% of the tissue. Not yet checked in neuroglancer.
 
 em-mouse-wilson2019-p7-cerebellum/full:
   x: [12032, 39040]
@@ -549,15 +566,15 @@ em-drosophila-flyem-mb-alpha-lobe-z0419-25/full:
     drawn in each box: 0, 0, 0, 0, 0. Approved on the non-LMD pages, 2026-11-16.
 
 em-drosophila-flyem-z1221-05/full:
-  x: [224, 12768]
-  y: [192, 10272]
+  x: [512, 12736]
+  y: [704, 10016]
   z: [0, 15744]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    12.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 98% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
-    and 16 are more than 10% fill; from the whole volume, 15 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    12.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 91% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 98% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-drosophila-flyem-z1221-19/full:
   x: [512, 12480]
@@ -570,15 +587,15 @@ em-drosophila-flyem-z1221-19/full:
     volume, 9 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-drosophila-flyem-z0721-13/full:
-  x: [256, 12992]
-  y: [416, 9184]
+  x: [576, 12512]
+  y: [448, 8960]
   z: [0, 11392]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    13.7% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 99% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained)
-    and 17 are more than 10% fill; from the whole volume, 15 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    13.7% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 93% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 4 are more than 10% fill. The box in use until 2026-11-20 kept 99% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-drosophila-flyem-mb-z0613-06/full:
   boxes:
@@ -604,59 +621,66 @@ em-drosophila-flyem-z0721-04c/full:
     the whole volume, 18 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-drosophila-flyem-simulans-z0421-19/full:
-  x: [208, 13952]
-  y: [160, 9904]
+  x: [240, 13808]
+  y: [384, 9680]
   z: [0, 7264]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    8.3% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 100% of the tissue. Of 300 crops drawn inside, 7 are blank (std < 0.02 as trained)
-    and 11 are more than 10% fill; from the whole volume, 7 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    8.3% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 98% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
+    and 2 are more than 10% fill. The box in use until 2026-11-20 kept 100% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-drosophila-flyem-yakuba-z0521-31/full:
-  x: [608, 13856]
-  y: [352, 7920]
-  z: [0, 7472]
-  since: 2026-11-16
+  x: [2112, 13392]
+  y: [512, 5296]
+  z: [0, 6256]
+  since: 2026-11-20
   how: >
-    14.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 98% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
-    and 15 are more than 10% fill; from the whole volume, 17 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    14.5% of the volume is fill and 23.2% is embedding resin, by a tissue mask (texture, threshold 1.77; lumen
+    enclosed by tissue counts as tissue). The box holding the most tissue with at most 1% fill or resin (1.0%
+    inside) keeps 64% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 4 are
+    more than 10% fill or resin. The box in use until 2026-11-20 kept 98% of what is not fill (resin counted
+    as tissue then). Not yet checked in neuroglancer.
 
 em-celegans-funceworm-jrc-adult-d6a/full:
-  x: [608, 9888]
-  y: [1216, 10272]
-  z: [0, 30784]
-  since: 2026-11-16
+  x: [864, 9664]
+  y: [1280, 9728]
+  z: [0, 30304]
+  since: 2026-11-20
   how: >
-    23.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 93% of the tissue. Of 300 crops drawn inside, 9 are blank (std < 0.02 as trained)
-    and 18 are more than 10% fill; from the whole volume, 32 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    23.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 84% of the tissue. Of 300 crops drawn inside, 5 are blank (std < 0.02 as trained)
+    and 5 are more than 10% fill. The box in use until 2026-11-20 kept 93% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-celegans-mengwang-jrc-P3-E5-D1-N2-2/full:
-  x: [2304, 10016]
-  y: [384, 7872]
-  z: [0, 25280]
-  since: 2026-11-16
+  boxes:
+    - {x: [3552, 8192], y: [2112, 6912], z: [544, 25280]}
+    - {x: [8192, 9472], y: [2272, 6912], z: [10880, 25280]}
+    - {x: [4864, 8192], y: [960, 2112], z: [15232, 25280]}
+    - {x: [2304, 3552], y: [3168, 6368], z: [160, 10048]}
+  since: 2026-11-20
   how: >
-    32.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (4.9% inside) keeps 85% of the tissue. Of 300 crops drawn inside, 6 are blank (std < 0.02 as trained)
-    and 15 are more than 10% fill; from the whole volume, 76 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    32.5% of the volume is fill and 26.0% is embedding resin, by a tissue mask (texture, threshold 2.49; lumen
+    enclosed by tissue counts as tissue). Its tissue fits no single box. 4 boxes (multibox_min.py), each with
+    at most 1% fill or resin and every further box at least 1,000 voxels on each side, together 72% of the
+    tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0, 0, 0. The box in use until
+    2026-11-20 kept 85% of what is not fill (resin counted as tissue then). Not yet checked in neuroglancer.
 
 em-drosophila-fibsem-yakuba-neck/full:
-  x: [768, 15360]
-  y: [1024, 8448]
-  z: [0, 15744]
-  since: 2026-11-16
+  boxes:
+    - {x: [5376, 10752], y: [3328, 6144], z: [1568, 15744]}
+    - {x: [640, 3456], y: [1536, 5888], z: [9505, 14440]}
+    - {x: [13824, 14976], y: [2048, 6144], z: [2937, 14446]}
+    - {x: [768, 1920], y: [1280, 8320], z: [6721, 9505]}
+  since: 2026-11-20
   how: >
-    16.0% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (4.8% inside) keeps 94% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
-    and 8 are more than 10% fill; from the whole volume, 28 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    16.0% of the volume is fill and 34.4% is embedding resin, by a tissue mask (texture, threshold 3.74; lumen
+    enclosed by tissue counts as tissue). Its tissue fits no single box. 4 boxes (multibox_min.py), each with
+    at most 1% fill or resin and every further box at least 1,000 voxels on each side, together 38% of the
+    tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0, 0, 0. The box in use until
+    2026-11-20 kept 94% of what is not fill (resin counted as tissue then). Not yet checked in neuroglancer.
 
 em-celegans-funceworm-mcnally-20240612/full:
   x: [448, 12048]
@@ -669,70 +693,73 @@ em-celegans-funceworm-mcnally-20240612/full:
     the whole volume, 26 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-celegans-funceworm-mcnally-20241007/full:
-  x: [400, 10128]
-  y: [1184, 13104]
+  x: [592, 10096]
+  y: [1792, 12480]
   z: [0, 5984]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    19.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 91% of the tissue. Of 300 crops drawn inside, 5 are blank (std < 0.02 as trained)
-    and 15 are more than 10% fill; from the whole volume, 30 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    19.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 83% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 2 are more than 10% fill. The box in use until 2026-11-20 kept 91% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-steinernema-funceworm-head-20251017/full:
-  x: [1024, 7424]
-  y: [192, 4944]
-  z: [0, 17168]
-  since: 2026-11-16
+  x: [1232, 7040]
+  y: [336, 4928]
+  z: [0, 17024]
+  since: 2026-11-20
   how: >
-    26.9% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 93% of the tissue. Of 300 crops drawn inside, 3 are blank (std < 0.02 as trained)
-    and 19 are more than 10% fill; from the whole volume, 47 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    26.9% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 84% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 93% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-unknown-hess-msem-sample68/full:
-  x: [7872, 96576]
-  y: [6208, 97536]
+  x: [8128, 94144]
+  y: [10752, 93024]
   z: [0, 1056]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    23.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 94% of the tissue. Of 300 crops drawn inside, 10 are blank (std < 0.02 as trained)
-    and 16 are more than 10% fill; from the whole volume, 68 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    23.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 85% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 5 are more than 10% fill. The box in use until 2026-11-20 kept 94% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-drosophila-CellMap-jrc-fly-larva-1/full:
-  x: [27136, 87808]
-  y: [3072, 26880]
-  z: [503, 3637]
-  since: 2026-11-16
+  boxes:
+    - {x: [27136, 83456], y: [4608, 25344], z: [706, 3537]}
+    - {x: [25856, 87552], y: [768, 4608], z: [1506, 3140]}
+    - {x: [43776, 69120], y: [25344, 29952], z: [693, 2947]}
+    - {x: [25856, 39168], y: [12032, 27648], z: [3621, 4655]}
+    - {x: [83456, 94464], y: [4608, 15104], z: [790, 2644]}
+  since: 2026-11-20
   how: >
-    48.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 59% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
-    and 16 are more than 10% fill; from the whole volume, 118 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    48.2% of the volume is fill (zero, or its padding value). Its tissue fits no single box. 5 boxes
+    (multibox_min.py), each with at most 1% fill and every further box at least 1,000 voxels on each side,
+    together 59% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0, 0, 0, 0.
+    The box in use until 2026-11-20 kept 59% of the tissue. Not yet checked in neuroglancer.
 
 em-drosophila-CellMap-jrc-fly-mb-z0419-20/full:
-  x: [10880, 29440]
-  y: [1152, 16512]
-  z: [7488, 25856]
-  since: 2026-11-16
+  x: [10816, 29440]
+  y: [1152, 16896]
+  z: [11520, 25856]
+  since: 2026-11-20
   how: >
-    41.7% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 62% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
-    and 19 are more than 10% fill; from the whole volume, 115 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    41.7% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 52% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 0 are more than 10% fill. The box in use until 2026-11-20 kept 62% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-hippocampus-1/full:
-  x: [2656, 17312]
-  y: [3808, 16512]
-  z: [480, 24544]
-  since: 2026-11-16
+  x: [2656, 16896]
+  y: [3840, 15360]
+  z: [2048, 24544]
+  since: 2026-11-20
   how: >
-    34.8% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 85% of the tissue. Of 300 crops drawn inside, 8 are blank (std < 0.02 as trained)
-    and 15 are more than 10% fill; from the whole volume, 97 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    34.8% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 73% of the tissue. Of 300 crops drawn inside, 1 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 85% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-human-CellMap-jrc-hum-airway-14953vc/full:
   x: [416, 26272]
@@ -755,37 +782,38 @@ em-mouse-CellMap-jrc-mus-pacinian-corpuscle/full:
     volume, 4 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-mouse-CellMap-jrc-mus-skin-1/full:
-  x: [2656, 15360]
-  y: [640, 13152]
+  x: [3040, 14272]
+  y: [1248, 13152]
   z: [0, 19680]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    27.8% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 86% of the tissue. Of 300 crops drawn inside, 9 are blank (std < 0.02 as trained)
-    and 18 are more than 10% fill; from the whole volume, 76 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    27.8% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 75% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 86% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-thymus-1/full:
-  x: [704, 17696]
-  y: [928, 13440]
+  x: [1024, 17696]
+  y: [1536, 12800]
   z: [0, 14496]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    18.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 94% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
-    and 10 are more than 10% fill; from the whole volume, 39 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    18.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 86% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 4 are more than 10% fill. The box in use until 2026-11-20 kept 94% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-pancreas-4/full:
-  x: [288, 18272]
-  y: [256, 14112]
+  x: [2624, 13056]
+  y: [640, 9600]
   z: [0, 14368]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    7.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (4.9% inside) keeps 100% of the tissue. Of 300 crops drawn inside, 6 are blank (std < 0.02 as trained)
-    and 19 are more than 10% fill; from the whole volume, 9 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    7.1% of the volume is fill and 18.9% is embedding resin, by a tissue mask (texture, threshold 2.8; lumen
+    enclosed by tissue counts as tissue). The box holding the most tissue with at most 1% fill or resin (1.0%
+    inside) keeps 50% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 2 are
+    more than 10% fill or resin. The box in use until 2026-11-20 kept 100% of what is not fill (resin counted
+    as tissue then). Not yet checked in neuroglancer.
 
 em-drosophila-CellMap-jrc-fly-acc-calyx-1/full:
   x: [768, 12544]
@@ -798,15 +826,15 @@ em-drosophila-CellMap-jrc-fly-acc-calyx-1/full:
     the whole volume, 6 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-mouse-CellMap-jrc-mus-salivary-1/full:
-  x: [256, 13472]
-  y: [224, 13536]
+  x: [1312, 13376]
+  y: [512, 13280]
   z: [0, 14880]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    18.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 97% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained)
-    and 16 are more than 10% fill; from the whole volume, 37 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    18.2% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 88% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 97% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-heart-6/full:
   x: [1696, 12480]
@@ -819,37 +847,37 @@ em-mouse-CellMap-jrc-mus-heart-6/full:
     the whole volume, 40 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-mouse-CellMap-jrc-mus-guard-hair-follicle/full:
-  x: [960, 13760]
-  y: [2464, 12672]
-  z: [864, 12384]
-  since: 2026-11-16
+  x: [1248, 13472]
+  y: [2816, 12320]
+  z: [1728, 11808]
+  since: 2026-11-20
   how: >
-    37.3% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 76% of the tissue. Of 300 crops drawn inside, 6 are blank (std < 0.02 as trained)
-    and 14 are more than 10% fill; from the whole volume, 91 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    37.3% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 62% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 2 are more than 10% fill. The box in use until 2026-11-20 kept 76% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-kidney-2/full:
-  x: [288, 12864]
-  y: [864, 12096]
+  x: [480, 12672]
+  y: [1152, 11520]
   z: [0, 13792]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    14.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (4.9% inside) keeps 97% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained)
-    and 10 are more than 10% fill; from the whole volume, 30 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    14.1% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 90% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 6 are more than 10% fill. The box in use until 2026-11-20 kept 97% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-drosophila-CellMap-jrc-fly-fsb-1/full:
-  x: [992, 10784]
-  y: [1248, 13120]
+  x: [1216, 10304]
+  y: [1536, 12832]
   z: [0, 11276]
-  since: 2026-11-16
+  since: 2026-11-20
   how: >
-    22.0% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 89% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
-    and 16 are more than 10% fill; from the whole volume, 33 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    22.0% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 82% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 1 are more than 10% fill. The box in use until 2026-11-20 kept 89% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-celegans-CellMap-jrc-dauer-larva/full:
   boxes:
@@ -875,15 +903,15 @@ em-mouse-CellMap-jrc-mus-liver-2/full:
     volume, 1 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-mouse-CellMap-jrc-mus-cortex-4/full:
-  x: [1728, 13056]
-  y: [640, 6400]
-  z: [0, 12832]
-  since: 2026-11-16
+  x: [2432, 12672]
+  y: [1120, 6400]
+  z: [288, 12832]
+  since: 2026-11-20
   how: >
-    32.4% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 81% of the tissue. Of 300 crops drawn inside, 7 are blank (std < 0.02 as trained)
-    and 14 are more than 10% fill; from the whole volume, 76 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    32.4% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 68% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 0 are more than 10% fill. The box in use until 2026-11-20 kept 81% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-kidney-4/full:
   x: [512, 21152]
@@ -896,15 +924,15 @@ em-mouse-CellMap-jrc-mus-kidney-4/full:
     volume, 5 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-mouse-CellMap-jrc-mus-meissner-corpuscle-2/full:
-  x: [4576, 8928]
-  y: [928, 6912]
-  z: [1792, 8704]
-  since: 2026-11-16
+  x: [4608, 8640]
+  y: [1152, 6912]
+  z: [2304, 8448]
+  since: 2026-11-20
   how: >
-    78.9% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 64% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
-    and 16 are more than 10% fill; from the whole volume, 218 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    78.9% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 53% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 64% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-heart-4/full:
   x: [640, 17440]
@@ -947,15 +975,15 @@ em-mouse-CellMap-jrc-mus-lung-2a/full:
     volume, 1 of 300 are blank. Approved on the non-LMD pages, 2026-11-16.
 
 em-mouse-CellMap-jrc-mus-sc-zp104a/full:
-  x: [1312, 6784]
-  y: [1104, 5280]
-  z: [0, 12688]
-  since: 2026-11-16
+  x: [1712, 6752]
+  y: [1600, 5136]
+  z: [0, 12528]
+  since: 2026-11-20
   how: >
-    46.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 5%
-    fill (5.0% inside) keeps 66% of the tissue. Of 300 crops drawn inside, 4 are blank (std < 0.02 as trained)
-    and 13 are more than 10% fill; from the whole volume, 103 of 300 are blank. Approved on the non-LMD pages,
-    2026-11-16.
+    46.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 53% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 66% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-skin-2a/full:
   x: [512, 12336]
@@ -1009,124 +1037,176 @@ em-zebrafinch-FFN-j0126-areaX/full:
     whole volume, 5 of 300 are blank. Checked in neuroglancer.
 
 exm-drosophila-flyliconn-keller-fly-brain-3/full:
-  x: [12928, 30592]
-  y: [18240, 57792]
-  z: [1120, 2880]
-  since: 2026-11-16
+  boxes:
+    - {x: [14144, 27200], y: [18304, 56320], z: [1280, 2800]}
+    - {x: [27200, 35968], y: [13696, 41088], z: [1120, 2480]}
+    - {x: [8640, 14144], y: [32320, 46528], z: [1280, 3120]}
+    - {x: [35968, 43584], y: [12480, 22848], z: [1584, 3040]}
+    - {x: [15168, 30592], y: [56320, 60544], z: [1984, 3200]}
+  since: 2026-11-20
   how: >
-    Tissue is 26% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 41% of the tissue; 95% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 25% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 5 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 49% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 0, 0, 0, 0, 2. The box in use until 2026-11-20 kept 41% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-mouse-liconn-tavakoli-mouse2/full:
-  x: [7360, 99968]
-  y: [0, 35712]
-  z: [1920, 3328]
-  since: 2026-11-16
+  boxes:
+    - {x: [9792, 102400], y: [0, 30016], z: [2048, 3104]}
+    - {x: [4224, 57600], y: [30016, 35712], z: [2304, 3520]}
+    - {x: [64576, 99968], y: [30016, 35712], z: [1856, 3072]}
+  since: 2026-11-20
   how: >
-    Tissue is 35% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 67% of the tissue; 97% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 33% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 3 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 53% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 1, 0, 1. The box in use until 2026-11-20 kept 67% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-aphid-liconn-lillvis-aphid4/full:
-  x: [3168, 11232]
-  y: [192, 10560]
-  z: [1782, 5148]
-  since: 2026-11-16
+  boxes:
+    - {x: [4256, 10112], y: [192, 10592], z: [1368, 4374]}
+    - {x: [10304, 12416], y: [128, 6688], z: [3528, 5778]}
+    - {x: [2304, 4256], y: [5248, 10080], z: [2178, 4950]}
+    - {x: [3328, 9632], y: [1280, 2624], z: [5004, 6732]}
+  since: 2026-11-20
   how: >
-    Tissue is 46% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 48% of the tissue; 90% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 44% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 4 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 45% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 4, 0, 0, 0. The box in use until 2026-11-20 kept 48% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-unknown-liconn-lillvis-bis-gasket-20240702/full:
-  x: [10880, 23680]
-  y: [10240, 49920]
-  z: [814, 2146]
-  since: 2026-11-16
+  boxes:
+    - {x: [8896, 20480], y: [16640, 43520], z: [814, 2146]}
+    - {x: [14016, 26240], y: [7680, 16640], z: [814, 1998]}
+    - {x: [10816, 24320], y: [43520, 52480], z: [1406, 2442]}
+    - {x: [20480, 23808], y: [16640, 36352], z: [814, 1850]}
+  since: 2026-11-20
   how: >
-    Tissue is 29% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 45% of the tissue; 96% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 26% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 4 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 51% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 1, 2, 1, 1. The box in use until 2026-11-20 kept 45% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-drosophila-flyliconn-vnc-josh-20260713/full:
-  x: [8064, 39168]
-  y: [13056, 84864]
-  z: [1760, 4640]
-  since: 2026-11-16
+  boxes:
+    - {x: [9088, 36864], y: [14976, 84864], z: [2080, 4320]}
+    - {x: [9088, 38144], y: [10880, 26112], z: [960, 2080]}
+    - {x: [14720, 38016], y: [34816, 52224], z: [4320, 5440]}
+    - {x: [36864, 42624], y: [12800, 45696], z: [2080, 4160]}
+    - {x: [18176, 35968], y: [67072, 80640], z: [4320, 5440]}
+  since: 2026-11-20
   how: >
-    Tissue is 31% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 54% of the tissue; 96% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 29% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 5 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 52% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 0, 1, 0, 0, 0. The box in use until 2026-11-20 kept 54% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-drosophila-flyliconn-matt-brain-20260611/full:
-  x: [15360, 40960]
-  y: [20608, 101376]
-  z: [2176, 4352]
-  since: 2026-11-16
+  boxes:
+    - {x: [19072, 42368], y: [57472, 99072], z: [2560, 4736]}
+    - {x: [15232, 35840], y: [13824, 53632], z: [1536, 4096]}
+    - {x: [7552, 15232], y: [11392, 30336], z: [1280, 3584]}
+    - {x: [16384, 41344], y: [57600, 66816], z: [1408, 2560]}
+    - {x: [42368, 50048], y: [57472, 78720], z: [2944, 4864]}
+  since: 2026-11-20
   how: >
-    Tissue is 32% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 41% of the tissue; 95% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 30% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 5 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 49% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 1, 1, 1, 0, 0. The box in use until 2026-11-20 kept 41% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-drosophila-flyliconn-matt-brain-dual-20260814/full:
-  x: [16512, 44800]
-  y: [12800, 78464]
-  z: [1280, 3584]
-  since: 2026-11-16
+  boxes:
+    - {x: [19200, 40960], y: [13056, 78464], z: [1792, 3200]}
+    - {x: [9984, 33408], y: [80000, 93696], z: [608, 2944]}
+    - {x: [40960, 48768], y: [30464, 71936], z: [1664, 3328]}
+    - {x: [20352, 39680], y: [10624, 30464], z: [768, 1792]}
+    - {x: [16640, 40960], y: [39168, 50560], z: [3200, 4608]}
+  since: 2026-11-20
   how: >
-    Tissue is 30% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 41% of the tissue; 96% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 28% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 5 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 40% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 3, 0, 0, 0, 1. The box in use until 2026-11-20 kept 41% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-drosophila-flyliconn-FlyID45-fly4-optic-lobe-20260619/full:
-  x: [18304, 56960]
-  y: [1152, 40320]
-  z: [1344, 4416]
-  since: 2026-11-16
+  boxes:
+    - {x: [21248, 58368], y: [9216, 36864], z: [1344, 4416]}
+    - {x: [9088, 47744], y: [384, 9216], z: [1712, 4256]}
+    - {x: [27392, 55424], y: [36864, 44928], z: [1520, 3648]}
+    - {x: [58368, 64512], y: [16000, 35712], z: [1920, 4032]}
+    - {x: [13824, 21248], y: [9216, 33024], z: [1712, 3456]}
+  since: 2026-11-20
   how: >
-    Tissue is 25% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 55% of the tissue; 94% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 24% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 5 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 62% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 3, 0, 0, 1, 0. The box in use until 2026-11-20 kept 55% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-mouse-mirrorscope-hippocampus-3ch-20250902/full:
-  x: [6400, 51264]
-  y: [1728, 53824]
-  z: [2160, 3120]
-  since: 2026-11-16
+  x: [6527, 51263]
+  y: [3392, 51968]
+  z: [2208, 2960]
+  since: 2026-11-20
   how: >
-    Tissue is 30% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 47% of the tissue; 96% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 29% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
+    the most tissue with at most 1% background (1.0% inside) keeps 36% of the tissue. Of 300 crops drawn
+    inside, 3 are blank (std < 0.02 as trained) and 3 are more than 10% background. Held to this one box at
+    the user's word (2026-11-20): the tissue is a slab about 750 sections thick, so every further box would be
+    thinner than 1,000 voxels (four such boxes would have brought the total to 54% of the tissue). The box in
+    use until 2026-11-20 kept 47% of the tissue. Not yet checked in neuroglancer.
 
 exm-drosophila-flyliconn-FlyID25-mirrorscope-crop1/full:
-  x: [384, 14656]
-  y: [128, 8960]
-  z: [4912, 25344]
-  since: 2026-11-16
+  boxes:
+    - {x: [384, 14976], y: [128, 8960], z: [6304, 21840]}
+    - {x: [448, 10880], y: [128, 4480], z: [21840, 28272]}
+    - {x: [320, 11008], y: [6912, 8960], z: [21840, 26816]}
+    - {x: [1408, 10368], y: [5184, 8960], z: [3520, 6304]}
+  since: 2026-11-20
   how: >
-    Tissue is 68% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 79% of the tissue; 94% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 66% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 4 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 79% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 1, 3, 0, 0. The box in use until 2026-11-20 kept 79% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-drosophila-flyliconn-FlyID25-mirrorscope-crop2/full:
-  x: [4224, 14976]
-  y: [256, 10880]
-  z: [7744, 23936]
-  since: 2026-11-16
+  boxes:
+    - {x: [5376, 14976], y: [1728, 10880], z: [7744, 23232]}
+    - {x: [3072, 5376], y: [4608, 10752], z: [9856, 21120]}
+    - {x: [9600, 15040], y: [4864, 10880], z: [3504, 7744]}
+    - {x: [7936, 15424], y: [192, 1728], z: [9808, 23984]}
+    - {x: [6144, 15104], y: [6144, 10880], z: [23232, 25360]}
+  since: 2026-11-20
   how: >
-    Tissue is 47% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 68% of the tissue; 94% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 46% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 5 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 74% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 1, 0, 1, 1, 0. The box in use until 2026-11-20 kept 68% of the tissue. Not yet checked in
+    neuroglancer.
 
 exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
-  x: [704, 11328]
-  y: [192, 8640]
-  z: [9600, 26848]
-  since: 2026-11-16
+  boxes:
+    - {x: [1280, 11328], y: [384, 8576], z: [10976, 25488]}
+    - {x: [5888, 11392], y: [1536, 8576], z: [6784, 10976]}
+    - {x: [1664, 11456], y: [5120, 8576], z: [25488, 29008]}
+    - {x: [256, 1280], y: [2304, 8704], z: [13024, 25520]}
+  since: 2026-11-20
   how: >
-    Tissue is 60% of the volume by a texture mask (the rest is empty gel, which is not zero). The box holding
-    the most tissue with at most 5% background (5.0% inside) keeps 77% of the tissue; 95% of the box is bright.
-    Approved on the non-LMD pages, 2026-11-16.
+    Tissue is 58% of the volume by a texture mask (the rest is empty gel, which is not zero). Its tissue fits
+    no single box. 4 boxes (multibox_min.py), each with at most 1% background and every further box at least
+    1,000 voxels on each side, together 81% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in
+    each box: 0, 2, 1, 1. The box in use until 2026-11-20 kept 77% of the tissue. Not yet checked in
+    neuroglancer.
 
 # ----------------------------------------------------------------------------------------------------------
 # Full CellMap volumes added on 2026-11-17 in place of LMD's tissue crops of them (corpus/external.yaml).
@@ -1136,73 +1216,74 @@ exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
 # ----------------------------------------------------------------------------------------------------------
 
 em-mouse-CellMap-jrc-mus-liver-zon-2/full:
-  x: [2752, 23616]
-  y: [704, 18688]
-  z: [0, 53312]
-  since: 2026-11-17
+  x: [2304, 23680]
+  y: [832, 18368]
+  z: [8064, 48384]
+  since: 2026-11-20
   how: >
-    13.2% of the volume is fill (zero). The largest all-tissue box keeps 86% of the tissue. Of 300 crops drawn
-    inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the whole volume, 28 of 300
-    are blank. Checked in neuroglancer.
+    13.2% of the volume is fill and 7.5% is embedding resin, by a tissue mask (texture, threshold 2.11; lumen
+    enclosed by tissue counts as tissue). The box holding the most tissue with at most 1% fill or resin (1.0%
+    inside) keeps 71% of the tissue. Of 300 crops drawn inside, 2 are blank (std < 0.02 as trained) and 2 are
+    more than 10% fill or resin. The box in use until 2026-11-20 kept 86% of what is not fill (resin counted
+    as tissue then). Not yet checked in neuroglancer.
 
 em-mouse-CellMap-jrc-mus-liver-zon-1/full:
-  x: [512, 22592]
-  y: [2688, 19712]
-  z: [0, 49600]
-  since: 2026-11-17
+  x: [960, 22592]
+  y: [3072, 18432]
+  z: [4224, 42496]
+  since: 2026-11-20
   how: >
-    21.9% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (5.0% inside) keeps
-    92% of the tissue; the largest all-tissue box keeps 66%. Of 300 crops drawn inside, 13 are blank (std < 0.02
-    as trained) and 19 are more than 10% fill; from the whole volume, 44 of 300 are blank. Checked in
-    neuroglancer.
+    21.9% of the volume is fill and 8.5% is embedding resin, by a tissue mask (texture, threshold 1.92; lumen
+    enclosed by tissue counts as tissue). The box holding the most tissue with at most 1% fill or resin (1.0%
+    inside) keeps 74% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 6 are
+    more than 10% fill or resin. The box in use until 2026-11-20 kept 92% of what is not fill (resin counted
+    as tissue then). Not yet checked in neuroglancer.
 
 em-zebrafish-CellMap-jrc-zf-cardiac-1/full:
-  x: [3264, 16512]
-  y: [3520, 16192]
-  z: [0, 40128]
-  since: 2026-11-17
+  boxes:
+    - {x: [5760, 13504], y: [3456, 16640], z: [20608, 40128]}
+    - {x: [3072, 8576], y: [1344, 8960], z: [0, 16128]}
+    - {x: [13504, 17984], y: [3520, 18432], z: [31360, 40128]}
+    - {x: [4032, 10304], y: [3136, 15232], z: [16128, 20608]}
+  since: 2026-11-20
   how: >
-    30.2% of the volume is fill (zero), at the margins of the imaged field, and about a third of the field is
-    resin around the heart, which is not zero. One box at the user's word (2026-11-17: a single box; the light
-    gray resin may stay), and of the two single boxes shown to them the user chose this one: the largest box with
-    no fill. It keeps 60% of the imaged volume and 65% of the heart's tissue by a texture mask; 29% of the box is
-    resin. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained) and 0 are more than 10% fill; from the
-    whole volume, 72 of 300 are blank. Tried before it the same day: five boxes that left the resin out (56% of
-    the tissue; multi/zf_five_boxes_20261117/ in the probe folder), then the box with at most 5% fill, x [2176,
-    17984], y [2688, 17984] (85% of the tissue, 11 of 300 crops blank). Both single boxes are drawn in
-    zf_boxes.html in the probe folder. Chosen by the user, 2026-11-17.
+    30.2% of the volume is fill and 24.1% is embedding resin, by a tissue mask (texture, threshold 2.54; lumen
+    enclosed by tissue counts as tissue). Its tissue fits no single box. 4 boxes (multibox_min.py), each with
+    at most 1% fill or resin and every further box at least 1,000 voxels on each side, together 50% of the
+    tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 0, 0, 0, 0. The box in use until
+    2026-11-20 kept 60% of what is not fill (resin counted as tissue then). Not yet checked in neuroglancer.
 
 em-mouse-CellMap-jrc-mus-heart-1/full:
-  x: [2208, 18368]
-  y: [4160, 15808]
-  z: [0, 16960]
-  since: 2026-11-17
+  x: [2656, 17952]
+  y: [4544, 14560]
+  z: [352, 16960]
+  since: 2026-11-20
   how: >
-    37.9% of the volume is fill (zero): the imaged field is sheared along z. The box holding the most tissue with
-    at most 5% fill (5.0% inside) keeps 75% of the tissue; the largest all-tissue box keeps 34%. Of 300 crops
-    drawn inside, 6 are blank (std < 0.02 as trained) and 16 are more than 10% fill; from the whole volume, 103
-    of 300 are blank. Checked in neuroglancer.
+    37.9% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 63% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 2 are more than 10% fill. The box in use until 2026-11-20 kept 75% of the tissue. Not yet checked in
+    neuroglancer.
 
 em-mouse-CellMap-jrc-mus-kidney-3/full:
-  x: [320, 17696]
-  y: [608, 14112]
+  x: [384, 17472]
+  y: [1280, 13760]
   z: [0, 20384]
-  since: 2026-11-17
+  since: 2026-11-20
   how: >
-    14.5% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (5.0% inside) keeps
-    97% of the tissue; the largest all-tissue box keeps 40%. Of 300 crops drawn inside, 8 are blank (std < 0.02
-    as trained) and 11 are more than 10% fill; from the whole volume, 26 of 300 are blank. Checked in
+    14.5% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 92% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 3 are more than 10% fill. The box in use until 2026-11-20 kept 97% of the tissue. Not yet checked in
     neuroglancer.
 
 em-mouse-CellMap-jrc-mus-liver-3/full:
-  x: [704, 16960]
-  y: [256, 14144]
+  x: [1472, 16544]
+  y: [320, 13952]
   z: [0, 18016]
-  since: 2026-11-17
+  since: 2026-11-20
   how: >
-    14.7% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (4.9% inside) keeps
-    97% of the tissue; the largest all-tissue box keeps 55%. Of 300 crops drawn inside, 7 are blank (std < 0.02
-    as trained) and 15 are more than 10% fill; from the whole volume, 34 of 300 are blank. Checked in
+    14.7% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 92% of the tissue. Of 300 crops drawn inside, 1 are blank (std < 0.02 as trained)
+    and 0 are more than 10% fill. The box in use until 2026-11-20 kept 97% of the tissue. Not yet checked in
     neuroglancer.
 
 em-human-CellMap-jrc-ut21-1413-003/full:
@@ -1216,14 +1297,14 @@ em-human-CellMap-jrc-ut21-1413-003/full:
     are blank. Checked in neuroglancer.
 
 em-mouse-CellMap-jrc-mus-kidney/full:
-  x: [512, 12032]
-  y: [192, 7680]
+  x: [928, 11552]
+  y: [352, 7712]
   z: [0, 22176]
-  since: 2026-11-17
+  since: 2026-11-20
   how: >
-    13.0% of the volume is fill (zero). The box holding the most tissue with at most 5% fill (4.9% inside) keeps
-    98% of the tissue; the largest all-tissue box keeps 45%. Of 300 crops drawn inside, 2 are blank (std < 0.02
-    as trained) and 7 are more than 10% fill; from the whole volume, 18 of 300 are blank. Checked in
+    13.0% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 93% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 4 are more than 10% fill. The box in use until 2026-11-20 kept 98% of the tissue. Not yet checked in
     neuroglancer.
 
 em-mouse-CellMap-jrc-mus-liver/full:
@@ -1237,12 +1318,12 @@ em-mouse-CellMap-jrc-mus-liver/full:
     are blank. Checked in neuroglancer.
 
 em-drosophila-CellMap-jrc-fly-mb-1a/full:
-  x: [1440, 7680]
-  y: [1456, 7072]
-  z: [0, 9504]
-  since: 2026-11-17
+  x: [1664, 7216]
+  y: [2080, 6656]
+  z: [0, 9360]
+  since: 2026-11-20
   how: >
-    45.6% of the volume is fill (zero): the imaged field has an irregular outline. The box holding the most tissue
-    with at most 5% fill (5.0% inside) keeps 61% of the tissue; the largest all-tissue box keeps 37%. Of 300
-    crops drawn inside, 0 are blank (std < 0.02 as trained) and 16 are more than 10% fill; from the whole
-    volume, 89 of 300 are blank. Checked in neuroglancer.
+    45.6% of the volume is fill (zero, or its padding value). The box holding the most tissue with at most 1%
+    fill (1.0% inside) keeps 45% of the tissue. Of 300 crops drawn inside, 0 are blank (std < 0.02 as trained)
+    and 1 are more than 10% fill. The box in use until 2026-11-20 kept 61% of the tissue. Not yet checked in
+    neuroglancer.

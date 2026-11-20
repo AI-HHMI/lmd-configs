@@ -93,7 +93,7 @@ confounded to that extent. `overlap.py` (below) reports exactly what two configu
 `describe.py` takes either a config or a census file and describes its contents:
 
 ```bash
-python describe.py configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml   # one config
+python describe.py configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_census20261116.yaml   # one config
 python describe.py corpus/census-20261116.csv                                                                  # the whole corpus
 ```
 
@@ -110,7 +110,7 @@ To see what a pretraining configuration and an evaluation configuration share, g
 both:
 
 ```bash
-python overlap.py configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip_census20261116.yaml \
+python overlap.py configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_census20261116.yaml \
                   configs/lmd_ssl_v3/labeled/<labeled config>_census20261116.yaml
 ```
 
@@ -151,11 +151,11 @@ You can add or change a config by copying an existing recipe into the experiment
 editing the settings you want to change, renaming it as the build tells you, and rebuilding:
 ```bash
 cd recipes/lmd_ssl_v3/unlabeled
-cp ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml new.yaml
-# edit the copy: patch: 384 -- then build; it refuses and names the file ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml
-mv new.yaml ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml && cd -
+cp ext_8nm_p256_swe0.4_min1e8_up8.yaml new.yaml
+# edit the copy: patch: 384 -- then build; it refuses and names the file ext_8nm_p384_swe0.4_min1e8_up8.yaml
+mv new.yaml ext_8nm_p384_swe0.4_min1e8_up8.yaml && cd -
 bsub -P miaai -n 8 -o build.log \
-    'jobs/build.sh recipes/lmd_ssl_v3/unlabeled/ext_8nm_p384_swe0.4_min1e8_up8_win1-99_noclip.yaml'
+    'jobs/build.sh recipes/lmd_ssl_v3/unlabeled/ext_8nm_p384_swe0.4_min1e8_up8.yaml'
 ```
 `jobs/build.sh` passes its arguments through to `build.py`, so naming a recipe builds only that
 one. Given no arguments, it builds every recipe under `recipes/`, which is the right default for a
@@ -358,17 +358,22 @@ reads a large sample of each volume, so submit it as a job to the cluster. A win
 percentiles of a volume's stored values to 0 and 1: p0.1 and p99.9 by default, from
 `corpus/windows.yaml`. A recipe can pick another pair with `window: [1, 99]`, which reads its own
 registry, `corpus/windows_p1-99.yaml`, and adds `_win1-99` to its name; one measuring run fills
-every registry, reading each volume once. Every recipe has a p1 / p99 variant beside it, identical
-apart from the window (a test holds them together), so the two windows can be compared. 
+every registry, reading each volume once.
 Padding is left out of the percentiles: a spike of fill at 0, and in an 8-bit volume also at 255,
 is recognised by its empty neighbouring values and removed first. (Since 2026-11-16 an 8-bit spike
 is judged against its 4 nearest values; before, zero padding beside tissue that fills the 8-bit
-range was kept, and such a window started at 0. Windows measured earlier were not re-measured.)
+range was kept, and such a window started at 0. Windows measured earlier were not re-measured,
+except those of the 347 volumes the lmd_ssl_v3 configs hold: on 2026-11-20 each was measured
+again and the 53 default-pair windows that differed were replaced; see the header of
+`corpus/windows.yaml`.)
 By default the window clips: values outside it are set to its ends, so every image lies in [0, 1].
 A recipe with `normalize_clip: false` leaves the window a plain linear map, so values outside it
 fall outside [0, 1]; the build then writes miao's `normalize_clip: false` on every volume and adds
 `_noclip` to the name. Such a config needs a miao that has the option (our fork from 0.4.2+fork.3
-on), in the build and in every job that loads it. The lmd_ssl_v3 configs are built this way.
+on), in the build and in every job that loads it. The lmd_ssl_v3 configs were built this way,
+with p1 / p99 windows, until 2026-11-20. Unclipped, the zero fill of a few 16-bit volumes reached
+the network at about -32 and bright ExM voxels at up to +116, and the first training run showed
+loss spikes; the configs now use the default pair and clip.
 If some of the new volumes should not be used at all, for example because they are still being ingested, 
 add an entry to `corpus/quarantine.yaml` giving a glob pattern, a reason, a date, and either a person who
 can lift the exclusion or a note that it is permanent.

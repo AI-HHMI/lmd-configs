@@ -1,11 +1,9 @@
 kind: unlabeled
-title: lmd-v0.0.1 pretraining — lmd_ssl_v3 EM only with external volumes — single scale (8 nm) — p1-99 windows, unclipped
+title: lmd-v0.0.1 pretraining — lmd_ssl_v3 EM only with external volumes — single scale (8 nm) — p0.1-99.9 windows, clipped
 corpus: census-20261116
 
 ladder_nm: [8]
 patch: 256
-window: [1, 99]
-normalize_clip: false
 size_weighting_exponent: 0.4
 min_voxels: 1e8
 max_upsample: 8
@@ -15,6 +13,6 @@ external: true
 
 notes: >
   lmd_ssl_v3's EM only unlabeled config with the volumes outside data/:
-  ext_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml (the default with external volumes) restricted to the
+  ext_8nm_p256_swe0.4_min1e8_up8.yaml (the default with external volumes) restricted to the
   em- stores and volumes, for testing whether combined EM/ExM pretraining helps a single modality. Its ExM
-  counterpart is ext_sel-exm_8nm_p256_swe0.4_min1e8_up8_win1-99_noclip.yaml.
+  counterpart is ext_sel-exm_8nm_p256_swe0.4_min1e8_up8.yaml.
