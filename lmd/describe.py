@@ -157,10 +157,10 @@ def store_key(vol_path: str) -> tuple[str, str]:
 
 
 def is_external(vc: dict) -> bool:
-    """True for a config volume outside data/ (corpus/external.yaml): an N5 or precomputed volume
-    (`format`), or a zarr group named directly, with an empty image_key -- a store of data/ keeps
-    its pyramid in a group of the store."""
-    return bool(vc.get("format")) or vc.get("image_key") == ""
+    """True for a config volume outside data/ (corpus/external.yaml): an N5 or precomputed volume,
+    or a zarr group named directly, with an empty image_key -- a store of data/ keeps its pyramid
+    in a group of the store."""
+    return vc.get("format") in ("n5", "precomputed") or vc.get("image_key") == ""
 
 
 def volume_key(vc: dict) -> tuple[str, str]:
@@ -231,8 +231,7 @@ def probe_external(vc: dict) -> dict | None:
     try:
         from miao.formats import read_metadata
 
-        m = read_metadata(vc["path"], vc.get("image_key") or "",
-                          vc.get("format") or vc.get("zarr_version", "zarr2"))
+        m = read_metadata(vc["path"], vc.get("image_key") or "", vc["format"])
     except Exception:  # noqa: BLE001  (an unreadable volume is reported as one, not raised)
         return None
     names = list(m.axis_names)
@@ -354,7 +353,7 @@ def n_levels_of(v: "Vol") -> int:
 
 
 def select_level(v: "Vol", target: list[float]) -> int:
-    """miao's rule (fork.2 on): the coarsest level no coarser than the target on any axis, where
+    """miao's rule: the coarsest level no coarser than the target on any axis, where
     an axis already coarser at the finest level is held to that level instead of the target."""
     levels = range(n_levels_of(v))
     finest = level_voxel(v, min(levels, key=lambda l: math.prod(level_voxel(v, l))))

@@ -205,7 +205,7 @@ def test_too_coarse_is_judged_per_axis_on_the_actual_ladder():
     from lmd.corpus import Store
 
     def store(spatial_axes, voxel_nm):
-        return Store(name="p/c", path=None, image_key="raw", zarr_version="zarr3", dtype="uint8",
+        return Store(name="p/c", path=None, image_key="raw", format="zarr3", dtype="uint8",
                      axes=spatial_axes, voxels=1, n_channels=1, spatial_axes=spatial_axes,
                      shape=(1,) * 3, voxel_nm=voxel_nm, labels=())
 
@@ -435,7 +435,7 @@ def _census(*stores):
     """A synthetic census of (store name, label groups)."""
     from lmd.corpus import Census, Store
     return Census(name="census-test", path=None, stores=[
-        Store(name=n, path=None, image_key="raw", zarr_version="zarr3", dtype="uint8", axes="zyx",
+        Store(name=n, path=None, image_key="raw", format="zarr3", dtype="uint8", axes="zyx",
               voxels=1, n_channels=1, spatial_axes="zyx", shape=(1, 1, 1),
               voxel_nm=(8.0, 8.0, 8.0), labels=tuple(labels))
         for n, labels in stores])

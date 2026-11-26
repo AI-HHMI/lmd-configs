@@ -77,7 +77,7 @@ def scan_external() -> list[dict]:
     except ImportError as exc:
         raise SystemExit(
             f"{EXTERNAL.relative_to(REPO)} lists {len(entries)} volume(s), and reading them needs "
-            f"miao's N5 / precomputed readers (our fork from 0.4.2+fork.4 on): {exc}") from exc
+            f"miao's N5 / precomputed readers (miao 0.5.0 on): {exc}") from exc
 
     rows = []
     for e in entries.values():

@@ -65,15 +65,15 @@ def miao_version() -> str:
         return "unknown"
 
 
-MIN_MIAO = (0, 3, 0)
+MIN_MIAO = (0, 5, 0)
 
 
 def require_miao() -> str:
     """Fail fast unless the imported miao can produce a correct config.
 
-    An old miao does not error on this corpus -- it silently ignores the group-level OME
-    transform (so every ExM volume resolves 15-32x too coarse and gets a different ladder) and
-    drops `size_weighting_exponent` as an unknown key. The result is a plausible, wrong config.
+    A miao before 0.5.0 does not error on a build. It refuses the `format` key of a zarr volume,
+    the probe reads that refusal as "does not fit", and the build drops every zarr volume. The
+    result is a plausible, wrong config that holds only the N5 and precomputed volumes.
 
     Easy to hit by accident: Python silently ignores a PYTHONPATH entry that does not exist, so
     pointing at a checkout on another machine or a deleted directory falls back to whatever is
@@ -82,17 +82,18 @@ def require_miao() -> str:
     checkout can report anything.
     """
     import miao
-    from miao.config import MiaoConfig
+    from miao.config import VolumeConfig
 
     version = miao_version()
     parsed = tuple(int(x) for x in re.findall(r"\d+", version)[:3]) or (0,)
-    too_old = parsed < MIN_MIAO or "size_weighting_exponent" not in MiaoConfig.model_fields
+    # Since 0.5.0 a volume says how it is stored with `format` alone; `zarr_version` is gone.
+    too_old = parsed < MIN_MIAO or "zarr_version" in VolumeConfig.model_fields
     if too_old:
         raise SystemExit(
             f"miao at {miao.__file__} (version {version}) is too old to generate these configs; "
             f"need >= {'.'.join(map(str, MIN_MIAO))}.\n\n"
-            "Generating anyway would silently produce a wrong config -- every ExM volume would "
-            "resolve 15-32x too coarse and be given a different ladder.\n\n"
+            "Generating anyway would silently produce a wrong config -- an older miao refuses "
+            "the `format` key of every zarr volume, and the build would drop them all.\n\n"
             "Install miao-io, or point PYTHONPATH at a recent checkout. Note that Python "
             "ignores a PYTHONPATH entry that does not exist, so check that the path above is "
             "the one you intended."
@@ -113,7 +114,7 @@ def require_normalize_clip() -> None:
         raise SystemExit(
             f"miao at {miao.__file__} (version {miao_version()}) has no `normalize_clip` volume "
             "option, which this recipe's `normalize_clip: false` needs. Point PYTHONPATH at a "
-            "miao that has it (our fork from 0.4.2+fork.3 on).")
+            "miao that has it (0.5.0 on).")
 
 
 @dataclass

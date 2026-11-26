@@ -83,8 +83,8 @@ def finest(meta):
 
 def level0_store(vol: dict):
     """A volume's finest level, opened with tensorstore, and its pyramid metadata. An N5 or
-    precomputed volume (an external volume's `format`) goes through miao's readers for those."""
-    if vol.get("format"):
+    precomputed volume goes through miao's readers for those."""
+    if vol["format"] in ("n5", "precomputed"):
         from miao.formats import read_metadata
         from miao.store import open_store
 
@@ -94,9 +94,9 @@ def level0_store(vol: dict):
 
     from miao.zarr_meta import read_ome_metadata
 
-    meta = read_ome_metadata(vol["path"], vol["image_key"], vol["zarr_version"], [0])
+    meta = read_ome_metadata(vol["path"], vol["image_key"], vol["format"], [0])
     array_path = Path(vol["path"]) / vol["image_key"] / meta.scales[0].path
-    driver = "zarr" if vol.get("zarr_version", "zarr2") == "zarr2" else "zarr3"
+    driver = "zarr" if vol["format"] == "zarr2" else "zarr3"
     store = ts.open(
         {"driver": driver, "kvstore": {"driver": "file", "path": str(array_path)}}
     ).result()

@@ -121,7 +121,7 @@ class Store:
     name: str                      # "<parent>/<crop>"
     path: Path
     image_key: str
-    zarr_version: str              # "zarr2" | "zarr3", as miao spells it
+    format: str                    # "zarr2" | "zarr3" | "n5" | "precomputed", as miao spells it
     dtype: str
     axes: str                      # every axis, stored order (e.g. "tczyx")
     voxels: int                    # level-0 spatial voxels
@@ -133,7 +133,6 @@ class Store:
     error: str = ""
     note: str = ""
     external: bool = False         # a volume of corpus/external.yaml, outside data/
-    format: str = ""               # "n5" | "precomputed" for an external volume that is not zarr
 
     @property
     def readable(self) -> bool:
@@ -146,14 +145,9 @@ class Store:
         return np.array(self.shape, float) * np.array(self.voxel_nm, float)
 
     def stub(self) -> dict:
-        """The four keys miao needs to open this store: `format` in place of `zarr_version` for
-        an N5 or precomputed volume, which miao refuses to be given both."""
-        vol = {"name": self.name, "path": str(self.path), "image_key": self.image_key}
-        if self.format:
-            vol["format"] = self.format
-        else:
-            vol["zarr_version"] = self.zarr_version
-        return vol
+        """The four keys miao needs to open this store."""
+        return {"name": self.name, "path": str(self.path), "image_key": self.image_key,
+                "format": self.format}
 
 
 @dataclass(frozen=True)
@@ -209,8 +203,9 @@ def _row_to_store(r: dict) -> Store:
         path=Path(r["path"]) if external else DATA / r["parent"] / f"{r['crop']}.zarr",
         image_key=(r.get("image_key") or "") if external else (r.get("image_key") or "raw"),
         external=external,
-        format=r.get("format") or "",
-        zarr_version="zarr3" if str(r.get("zarr_version")) == "3" else "zarr2",
+        # A census row names an N5 or precomputed volume in `format` and a zarr store in
+        # `zarr_version` (2 or 3).
+        format=r.get("format") or ("zarr3" if str(r.get("zarr_version")) == "3" else "zarr2"),
         dtype=r.get("dtype", ""),
         axes=r.get("axes", ""),
         voxels=int(r["voxels"]) if r.get("voxels") else 0,
@@ -395,8 +390,8 @@ def load_tissue_boxes(path: Path = TISSUE_BOXES) -> dict[str, list[dict[str, tup
     return out
 
 
-# How an external volume is stored, as corpus/external.yaml spells it. The first two are OME-NGFF
-# zarr, which miao opens by `zarr_version`; the others it opens by `format`.
+# How an external volume is stored, as corpus/external.yaml and miao's `format` spell it. The
+# first two are OME-NGFF zarr.
 EXTERNAL_FORMATS = ("zarr2", "zarr3", "n5", "precomputed")
 
 

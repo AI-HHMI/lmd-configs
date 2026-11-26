@@ -12,7 +12,8 @@ and working out which ones fit, what scale ladder each one needs, etc.).
 
 ## Installation
 
-This repository requires Python 3.11 or newer. After cloning the repository, you can install it in editable mode:
+This repository requires Python 3.11 or newer and miao 0.5.0 or newer; the configs it builds need
+miao 0.5.0 or newer wherever they are loaded. After cloning the repository, you can install it in editable mode:
 
 ```bash
 pip install -e .
@@ -282,8 +283,7 @@ in `corpus/tissue_boxes.yaml` (`boxes:`); the config then holds one entry per bo
 their total size.
 
 A recipe without the key reads a census as if it held no external volume, so its config does not
-change when volumes are added to the file. Reading N5 and precomputed volumes needs a miao that
-has the `format` option (our fork from 0.4.2+fork.4 on).
+change when volumes are added to the file.
 
 ## Selecting labeled volumes by label name
 
@@ -369,8 +369,7 @@ again and the 53 default-pair windows that differed were replaced; see the heade
 By default the window clips: values outside it are set to its ends, so every image lies in [0, 1].
 A recipe with `normalize_clip: false` leaves the window a plain linear map, so values outside it
 fall outside [0, 1]; the build then writes miao's `normalize_clip: false` on every volume and adds
-`_noclip` to the name. Such a config needs a miao that has the option (our fork from 0.4.2+fork.3
-on), in the build and in every job that loads it. The lmd_ssl_v3 configs were built this way,
+`_noclip` to the name. The lmd_ssl_v3 configs were built this way,
 with p1 / p99 windows, until 2026-11-20. Unclipped, the zero fill of a few 16-bit volumes reached
 the network at about -32 and bright ExM voxels at up to +116, and the first training run showed
 loss spikes; the configs now use the default pair and clip.

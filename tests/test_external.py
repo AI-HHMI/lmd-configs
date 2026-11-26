@@ -90,11 +90,11 @@ def test_an_external_row_keeps_its_path_and_format():
     assert s.external and s.path == Path("/nrs/lab/fish2") and s.format == "precomputed"
     assert s.stub() == {"name": "em-zebrafish-fish2/full", "path": "/nrs/lab/fish2",
                         "image_key": "", "format": "precomputed"}
-    # A zarr group outside data/ is opened by zarr_version, like a store, but named directly.
+    # A zarr group outside data/ has its zarr version in the row, like a store, but is named directly.
     z = _row_to_store({**ROW, "zarr_version": "2", "format": "", "path": "/nrs/lab/v.zarr/em/raw"})
     assert z.external and z.stub() == {"name": "em-zebrafish-fish2/full",
                                        "path": "/nrs/lab/v.zarr/em/raw", "image_key": "",
-                                       "zarr_version": "zarr2"}
+                                       "format": "zarr2"}
 
 
 def test_a_store_row_reads_as_before():
@@ -102,10 +102,10 @@ def test_a_store_row_reads_as_before():
     of data/, and its stub is the four keys in the order every committed config has them."""
     row = {k: v for k, v in ROW.items() if k not in ("path", "format")}
     s = _row_to_store({**row, "crop": "crop-001", "zarr_version": "3", "image_key": "raw"})
-    assert not s.external and s.format == ""
+    assert not s.external and s.format == "zarr3"
     assert s.path == DATA / "em-zebrafish-fish2" / "crop-001.zarr"
     assert list(s.stub().items()) == [("name", "em-zebrafish-fish2/crop-001"), ("path", str(s.path)),
-                                      ("image_key", "raw"), ("zarr_version", "zarr3")]
+                                      ("image_key", "raw"), ("format", "zarr3")]
 
 
 def _ome_zarr3(root: Path, scales: list[list[float]], outer: list[float], shape=(64, 128, 128)):
@@ -141,7 +141,7 @@ def test_an_expansion_factor_is_applied_once(tmp_path, monkeypatch):
     (row,) = census.scan_external()
     assert row["error"] == "" and row["spatial_axes"] == "zyx"
     assert [float(v) for v in row["voxel_nm"].split(",")] == pytest.approx([25.0, 3.925, 3.925])
-    probe = describe.probe_external({"path": str(root), "image_key": "", "zarr_version": "zarr3"})
+    probe = describe.probe_external({"path": str(root), "image_key": "", "format": "zarr3"})
     assert probe["voxel_xyz"] == pytest.approx([3.925, 3.925, 25.0])
 
 
@@ -151,7 +151,7 @@ def _store(name, shape=(2048, 2048, 2048), **kw):
     parent, crop = name.split("/")
     external = kw.pop("external", False)
     return Store(name=name, path=Path(f"/outside/{parent}") if external else DATA / parent / f"{crop}.zarr",
-                 image_key="" if external else "raw", zarr_version="zarr3", dtype="uint8",
+                 image_key="" if external else "raw", format=kw.pop("format", "zarr3"), dtype="uint8",
                  axes="xyz", voxels=int(np.prod(shape)), n_channels=1, spatial_axes="xyz",
                  shape=shape, voxel_nm=(8.0, 8.0, 8.0), labels=(), external=external, **kw)
 

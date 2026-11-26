@@ -113,8 +113,7 @@
 #                      so every image lies in [0, 1]. false: the window is a plain linear map,
 #                      lo -> 0 and hi -> 1, and values outside it fall outside [0, 1]; the builders
 #                      then write miao's `normalize_clip: false` on every volume. false is part
-#                      of the name (`_noclip`). It needs a miao that has the option (our fork from
-#                      0.4.2+fork.3 on), in the build and in every job that loads the config.
+#                      of the name (`_noclip`).
 #
 # ===========================================================================================
 # kind: unlabeled  — SELECTS volumes from the census by rule
@@ -201,8 +200,7 @@
 #                             and `select:` applies to them by name. A store of ../data that is a
 #                             crop of an external volume the config holds is then left out as
 #                             "covered" (the entry's `covers:`). true is part of the name: `ext_`
-#                             in front. It needs a census taken after the file had entries, and a
-#                             miao that reads N5 and precomputed (our fork from 0.4.2+fork.4 on).
+#                             in front. It needs a census taken after the file had entries.
 #
 # Volumes are NOT listed. They are selected -- from the whole census, or the part a `select:`
 # block names -- and these exclusions then apply:

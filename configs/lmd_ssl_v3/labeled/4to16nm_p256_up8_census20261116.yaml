@@ -12,7 +12,11 @@
 #   input     corpus/gt_subboxes.json  sha256:be0ffb905d30cd58
 #   input     corpus/windows.yaml  sha256:8054c17e11d14935
 #   builder   lmd/build_labeled.py  sha256:1a9d70e95ba6112e
-#   miao      0.4.2+fork.5
+#   miao      0.5.0
+#
+# NOTE: 1188 stores are under data/ now; this census pinned 1187. The config is
+# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
+# (python measure.py --census) and bump `corpus:` in the recipe.
 #
 # 21 volumes, 24.5 G level-0 voxels total, 15 with a clipped resolution range.
 # window: p0.1-99.9 of each volume's stored values -> [0, 1]; from corpus/windows.yaml
@@ -227,7 +231,7 @@ volumes:
 - name: kasthuri15_ac3
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/public_gt-cell-kasthuri15
   bounding_box:
   - - 0
@@ -247,7 +251,7 @@ volumes:
 - name: kasthuri15_ac4
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/public_gt-cell-kasthuri15
   bounding_box:
   - - 0
@@ -267,7 +271,7 @@ volumes:
 - name: zebrafish_fish2_quadcube1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-seg230927
   bounding_box:
   - - 0
@@ -281,7 +285,7 @@ volumes:
 - name: zebrafish_fish2_doublecube1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-seg230927
   bounding_box:
   - - 0
@@ -295,7 +299,7 @@ volumes:
 - name: liconn_mouse_dg
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-final
   bounding_box:
   - - 1416
@@ -309,7 +313,7 @@ volumes:
 - name: liconn_mouse_hippocampus
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-final
   bounding_box:
   - - 496
@@ -323,7 +327,7 @@ volumes:
 - name: hemibrain_ellipsoid_body
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-hemibrain-v1.2
   bounding_box:
   - - 1988
@@ -337,7 +341,7 @@ volumes:
 - name: microns_minnie65
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-MICrONS-minnie65/crop-001.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-seg_m1300-JJ-paintera
   bounding_box:
   - - 2688
@@ -357,7 +361,7 @@ volumes:
 - name: liconn_expid82
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-agglom-dense-v20240123
   bounding_box:
   - - 1229
@@ -371,7 +375,7 @@ volumes:
 - name: cremi_sample_a
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-001_sampleA_train_padded.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-neuron_ids
   bounding_box:
   - - 913
@@ -391,7 +395,7 @@ volumes:
 - name: cremi_sample_b
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-002_sampleB_train_padded.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-neuron_ids
   bounding_box:
   - - 913
@@ -411,7 +415,7 @@ volumes:
 - name: cremi_sample_c
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-neuron_ids
   bounding_box:
   - - 913
@@ -431,7 +435,7 @@ volumes:
 - name: pyr_ca3_hippocampus
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-PYR-ca3-hippocampus/crop-001_ca3.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-seg_m357
   bounding_box:
   - - 4488
@@ -451,7 +455,7 @@ volumes:
 - name: flyid49_40xw005
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-final
   bounding_box:
   - - 912
@@ -471,7 +475,7 @@ volumes:
 - name: flyid49_40xw006
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-final
   bounding_box:
   - - 912
@@ -491,7 +495,7 @@ volumes:
 - name: cns_mito_crop182
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-v1.0
   bounding_box:
   - - 0
@@ -511,7 +515,7 @@ volumes:
 - name: cns_mito_crop164
   path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/proofread-cell-v1.0
   bounding_box:
   - - 0
@@ -531,7 +535,7 @@ volumes:
 - name: phdye19_opticlobes
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-snap_11132026
   bounding_box:
   - - 1016
@@ -551,7 +555,7 @@ volumes:
 - name: pps_261015_002_opticlobe
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-snap_11132026
   bounding_box:
   - - 1000
@@ -571,7 +575,7 @@ volumes:
 - name: rubinlab_lobetm1
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-snap_11132026
   bounding_box:
   - - 704
@@ -591,7 +595,7 @@ volumes:
 - name: flyid49_40xw002
   path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol.zarr
   image_key: raw
-  zarr_version: zarr3
+  format: zarr3
   label_key: labels/manual_gt-cell-snap_11132026
   bounding_box:
   - - 912

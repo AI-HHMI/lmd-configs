@@ -20,7 +20,7 @@ BOX = {"x": (10, 20), "y": (30, 50), "z": (60, 90)}
 def _store(shape=(100, 200, 300), voxel_nm=(8.0, 8.0, 8.0)):
     """A census row's store, stored zyx: shape and voxel size are in that order, as the census has them."""
     return Store(name="em-test-store/crop-001", path=Path("/nonexistent"), image_key="raw",
-                 zarr_version="zarr3", dtype="uint8", axes="zyx", voxels=int(np.prod(shape)),
+                 format="zarr3", dtype="uint8", axes="zyx", voxels=int(np.prod(shape)),
                  n_channels=1, spatial_axes="zyx", shape=shape, voxel_nm=voxel_nm, labels=())
 
 
