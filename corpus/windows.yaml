@@ -77,6 +77,12 @@
 # Evidence: /nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3/probes/blank_crops/tighter_20261120/
 # (candidates.json, ladder_new.json, rebuild/: the registries before, the logs).
 # ---------------------------------------------------------------------------
+# Batch 6 (2026-11-28): the two tile volumes of mia-evals' lm_zebrafish_cell_instance_v2.
+#   fish3 crop-010: new, [1, 1499].
+#   fish1 crop-001: removed and entered again, [0, 1897] -> [1, 2042]. Its entry predated the exclusion of
+#     zero fill on unsigned volumes (2026-10-01), as the other 23 fish1 / fish3 tile entries still do.
+# Evidence: /nrs/scicompsoft/orhane/probes/lmd_census/fish3_crop010_window_20261128/.
+# ---------------------------------------------------------------------------
 
 em-celegans-CellMap-jrc-dauer-larva/crop-001:
   normalize_max: 255
@@ -3484,8 +3490,8 @@ lm-celegans-PyTC-long09-l1larva/crop-028_unc54L1_0123071:
   normalize_max: 108
   normalize_min: 4
 lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-001_000x_000y_000z_96t_2c:
-  normalize_max: 1897
-  normalize_min: 0
+  normalize_max: 2042
+  normalize_min: 1
 lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1/crop-002_000x_000y_001z_96t_2c:
   normalize_max: 1865
   normalize_min: 0
@@ -3555,6 +3561,9 @@ lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-0
 lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-009_000x_002y_002z_288t_2c:
   normalize_max: 1673
   normalize_min: 0
+lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1/crop-010_000x_003y_000z_288t_2c:
+  normalize_max: 1499
+  normalize_min: 1
 lm-zebrafish-Betzig-mosaic-example_annotations_Thayer/crop-001_dsr_timeseries_48t_1c:
   normalize_max: 16923
   normalize_min: 715
