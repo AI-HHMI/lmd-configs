@@ -16,9 +16,8 @@
    ]
   ],
   "fg": 0.9714962998405099,
-  "instances": 4186,
   "gvox": 1.073741824,
-  "note": "Drosophila EM, 8nm isotropic"
+  "instances": 4186
  },
  "em-mouse-MICrONS-minnie65/crop-001::proofread-cell-seg_m1300": {
   "label": "proofread-cell-seg_m1300",
@@ -58,9 +57,8 @@
    ]
   ],
   "fg": 0.574608277738764,
-  "instances": 5839,
   "gvox": 0.559939584,
-  "note": "mouse ExM at scale"
+  "instances": 5839
  },
  "em-mouse-Jiefu-cerebellum/crop-001::proofread-cell-agglom": {
   "label": "proofread-cell-agglom",

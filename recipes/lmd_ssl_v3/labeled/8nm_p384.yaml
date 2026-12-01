@@ -1,6 +1,6 @@
 kind: labeled
 title: lmd-v0.0.1 lmd_ssl_v3 labeled set (cells / neurons) — single scale (8 nm), 384^3 — p0.1-99.9 windows, clipped
-corpus: census-20261116
+corpus: census-20261201
 
 ladder_nm: [8]
 patch: 384
@@ -42,8 +42,12 @@ volumes:
 
   - store: exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001
     name: liconn_mouse_cortex
-    label: manual_gt-cell-final
-    note: mouse cortex LICONN ExM, ~10x10x25 nm effective. The density gate rejected it in v2 (10.8%).
+    label: manual_gt-cell-final_halfB
+    note: >
+      mouse cortex LICONN ExM, ~10x10x25 nm effective. Half B of the field: a proofread LSD / watershed
+      segmentation (expert reviewed, 2026-11-25) on its own 9 nm grid, 47.8% dense with 468 instances
+      in a 6.3 x 6.3 x 2.7 um box. Until census-20261201 this entry named manual_gt-cell-final, a sparse
+      tracing of the whole field (11.3% dense), which the density gate rejected.
 
   - store: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
     name: liconn_mouse_dg
@@ -124,6 +128,15 @@ volumes:
       The same fly and gel as flyid49_40xw005, another 40XW field. Offset annotated sub-box of 480 x
       480 x 477 image voxels. Fit/test pair with flyid49_40xw005.
 
+  - store: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001
+    name: flyid49_40xw005_box2
+    label: manual_gt-neuron-final
+    note: >
+      A second annotated box in the store of flyid49_40xw005, 17 image voxels below it in z: a
+      proofread LSD / watershed segmentation (expert reviewed, 2026-11-17) on its own 9 nm grid, 47.6%
+      dense with 252 instances in a 2.4 x 2.4 x 2.3 um box. New in census-20261130. The same tissue as
+      flyid49_40xw005: keep the two on one side of a fit/test split.
+
   - store: em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181
     name: cns_mito_crop182
     label: proofread-cell-v1.0
@@ -141,32 +154,33 @@ volumes:
 
   - store: exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol
     name: phdye19_opticlobes
-    label: manual_gt-cell-snap_11132026
+    label: manual_gt-cell-final
     note: >
-      Drosophila FlyLICONN ExM optic lobes; annotation in progress (dated snapshot, no `final`).
-      Listed so the gates decide: with snap_10302026 it was 43.1% dense (2026-11-01).
+      Drosophila FlyLICONN ExM optic lobes. On its `final` label since census-20261201 (the
+      annotator's export of 2026-11-20, expert reviewed): 58.1% dense, 164 instances.
 
   - store: exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x/crop-001_fullvol
     name: phdye20_opticlobe
     label: manual_gt-cell-snap_11132026
     note: >
-      Drosophila FlyLICONN ExM optic lobe; annotation in progress. Listed so the gates decide: with
-      snap_10302026 it was 22.9% dense (2026-11-01), under the 30% gate.
+      Drosophila FlyLICONN ExM optic lobe; annotation in progress (dated snapshot, no `final`).
+      Listed so the gates decide: 34.0% dense, 96 instances (2026-12-01). Until that day the gate
+      read 29.5% from a coarse level of the label pyramid and left it out.
 
   - store: exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol
     name: pps_261015_002_opticlobe
-    label: manual_gt-cell-snap_11132026
+    label: manual_gt-cell-snap_11202026
     note: >
       Drosophila FlyLICONN ExM optic lobe; annotation in progress (dated snapshot, no `final`).
-      Listed so the gates decide: with snap_10302026 it was 39.2% dense (2026-11-01).
+      Listed so the gates decide: with snap_11202026 it is 71.0% dense, 114 instances (2026-12-01).
 
   - store: exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol
     name: rubinlab_lobetm1
-    label: manual_gt-cell-snap_11132026
+    label: manual_gt-cell-snap_11202026
     note: >
       Drosophila ExM optic lobe (Rubin lab). Its earlier labels were two annotators' assessments,
       4-5 instances each (v2 rejected it for that); the dated snapshots since 2026-10-30 are a dense
-      segmentation: with snap_10302026 it was 77.1% dense (2026-11-01).
+      segmentation: with snap_11202026 it is 81.1% dense, 54 instances (2026-12-01).
 
   - store: exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol
     name: flyid49_40xw002
@@ -174,7 +188,16 @@ volumes:
     note: >
       Drosophila LICONN ExM, 5.1 x 5.1 x 12.5 nm: FlyID49 again, as flyid49_40xw005 and flyid49_40xw006,
       field 40XW002. Its first cell annotation, a dated snapshot (no `final`), new in census-20261116.
-      Listed so the gates decide: 47.2% dense, 62 instances in 0.045 G voxels (measured 2026-11-16).
+      Listed so the gates decide: 49.0% dense, 67 instances (2026-12-01).
+
+  - store: exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol
+    name: valentina_isim_16x
+    label: manual_gt-cell-snap_11202026
+    note: >
+      Drosophila ExM optic lobe imaged on an iSIM (Rubin lab), 3.34 nm isotropic; annotation in
+      progress (dated snapshot). Listed so the gates decide since census-20261201: 61.1% dense, 62
+      instances in a 600 x 600 x 512 voxel box (2.0 x 2.0 x 1.7 um), which holds a 256^3 patch on a
+      finer ladder than 8 nm. Its snapshot of 10-16 was rejected for a box of 481 x 472 x 184 voxels.
 
 rejected:
   - what: em-mouse-Jiefu-cerebellum crop-001 (proofread-cell-agglom; cellshape-v20260528 the same)
@@ -188,10 +211,11 @@ rejected:
     specimens: [em-zebrafinch-FFN-j0126-areaX]
     why: >
       33 crops of the FFN j0126 songbird dataset with public_gt-cell-neuron_ids — a fourth
-      species and a well-known public benchmark, so worth wanting. Unusable at this patch size:
-      the crops are 3-8 M voxels each, and a single 256^3 patch is 16.8 M, so every store is
-      smaller than one patch. Scoring them needs a separate recipe at patch 128 or below, which
-      is a different eval rather than an addition to this one.
+      species and a well-known public benchmark, so worth wanting. The crops are cut to the
+      labels: 29 are 150^3 voxels at 9 x 9 x 20 nm (1.35 x 1.35 x 3.0 um), smaller than one 256^3
+      patch at 8 nm (2.05 um a side); 4 are 256 x 256 x 128 voxels (2.3 x 2.3 x 2.56 um) and would
+      hold one. lmd_ssl_v2's fine-tune set read the same cubes from the LSD release instead, whose
+      image extends past the labels (label_fill -1; entries appended by hand in the experiment).
   - what: Betzig light-microscopy zebrafish time series (Korra 24hpf brain, example_annotations_Thayer, two mosaic-20251001 tiles)
     specimens:
       - lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain
@@ -271,11 +295,7 @@ rejected:
     specimens: [exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702]
     why: >
       Annotation in progress: dated snapshots only (snap_09042026, snap_09142026,
-      snap_10022026), no `final` yet. 6.7 T voxels, so it would need a sub-box, and with
-      snap_09142026 the annotated region was only 24.8% dense (neuron_instance/all, 2026-09-28).
-  - what: exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626 crop-001_16X_fullvol (manual_gt-cell-snap_10162026)
-    specimens: [exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626]
-    why: >
-      Annotation in progress (one dated snapshot) in a box of 481 x 472 x 184 voxels at 3.34 nm, i.e.
-      1.6 x 1.6 x 0.6 um: smaller than one 256^3 patch at 8 nm on every axis, so it would have to be
-      upsampled to about 2 nm. The archived neuron_instance training set dropped it for the same reason.
+      snap_10022026), no `final` yet. Measured on the full-resolution labels (2026-12-01): the
+      newest, snap_10022026, is 44.5% dense with 127 instances in a 482 x 482 x 194 voxel box
+      (2.4 x 2.4 x 6.1 um); snap_09142026 is 24% dense. A candidate, not listed: it is shown on the
+      labeled-data page of mia-train-experiments/lmd_ssl_v3_affinity for a decision.

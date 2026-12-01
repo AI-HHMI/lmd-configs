@@ -32,6 +32,12 @@ MEMORY. An earlier version called np.nonzero() on a ~1.07e9-voxel label array an
 73.3 GB. `nonzero` costs ndim x 8 bytes x n_nonzero and `unique` sorts a full copy, so both are
 avoided: the level is chosen by element count, the extent comes from 1-D any() projections, and
 instances are a bounded set union over blocks. Submit this as a job regardless.
+
+LEVELS. A coarse pyramid level only LOCATES the labels. Box, density and instance count come from
+the finest level on which that box holds at most MAX_COUNTED voxels: level 0 for every box in use.
+Until 2026-12-01 all three came from the coarse level, where thin objects have dropped out:
+densities read up to 7.3 points low (phDye20: 29.5% against 34.0%, across the 30% gate), and a
+box was only good to one coarse voxel.
 """
 
 from __future__ import annotations
@@ -48,8 +54,10 @@ from .recipe import select_by_labels
 
 REGIONS = REPO / "corpus" / "gt_regions.json"
 SUBBOXES = REPO / "corpus" / "gt_subboxes.json"
-MAX_ELEMENTS = 120_000_000     # cap on the label level read whole
-BLOCK = 64                     # z-block for the bounded instance-id union
+MAX_ELEMENTS = 120_000_000     # cap on the label level read whole, to locate the labels
+MAX_COUNTED = 20_000_000_000   # cap on the box, in voxels of the level it is measured on
+BLOCK = 64                     # most planes read at once
+SLAB = 256_000_000             # most voxels read at once
 
 
 def _migrate(table: dict) -> dict:
@@ -255,54 +263,101 @@ def pick_level(store: Path, grp: Path, ds: list) -> int:
     return len(ds) - 1
 
 
-def extent_and_stats(a):
-    """(lo, hi, fg fraction in box, instance count) in the read level's own voxels."""
-    sh = squeezed(a.shape)
-    ndim = len(sh)
-    fg = np.asarray(a[:]).reshape(sh) != 0
-    if not fg.any():
-        return np.zeros(ndim, int), np.zeros(ndim, int), 0.0, 0
-    lo, hi = np.zeros(ndim, int), np.zeros(ndim, int)
-    for ax in range(ndim):
-        idx = np.flatnonzero(fg.any(axis=tuple(i for i in range(ndim) if i != ax)))
-        lo[ax], hi[ax] = int(idx[0]), int(idx[-1]) + 1
-    del fg
+def scan(a, lo, hi):
+    """One pass over the box [lo, hi) of a label array, a slab of planes at a time.
 
-    ids: set[int] = set()
-    inbox_nz = 0
+    Returns (lo, hi, n_nonzero, ids): the non-zero extent inside the box, in the array's own
+    voxels (zeros when the box holds no label), the number of non-zero voxels and the ids. Every
+    non-zero voxel lies inside that extent, so the density is n_nonzero over its volume.
+    """
+    ndim = len(squeezed(a.shape))
     lead = a.ndim - ndim
-    rest = tuple(slice(int(lo[i]), int(hi[i])) for i in range(1, ndim))
-    for start in range(int(lo[0]), int(hi[0]), BLOCK):
-        stop = min(start + BLOCK, int(hi[0]))
+    lo, hi = [int(v) for v in lo], [int(v) for v in hi]
+    size = [h - l for l, h in zip(lo, hi)]
+    seen = [np.zeros(n, bool) for n in size]
+    rest = tuple(slice(l, h) for l, h in zip(lo[1:], hi[1:]))
+    step = max(1, min(BLOCK, SLAB // max(1, int(np.prod(size[1:])))))
+    ids: set[int] = set()
+    nonzero = 0
+    for start in range(lo[0], hi[0], step):
+        stop = min(start + step, hi[0])
         blk = np.asarray(a[(slice(None),) * lead + (slice(start, stop),) + rest])
-        ids.update(np.unique(blk).tolist())
-        inbox_nz += int((blk != 0).sum())
-        del blk
+        blk = blk.reshape([stop - start] + size[1:])
+        fg = blk != 0
+        n = int(np.count_nonzero(fg))
+        if n:
+            nonzero += n
+            seen[0][start - lo[0]:stop - lo[0]] |= fg.any(axis=tuple(range(1, ndim)))
+            for ax in range(1, ndim):
+                seen[ax] |= fg.any(axis=tuple(i for i in range(ndim) if i != ax))
+            # An id runs over many voxels of a row, so only the first voxel of each run is sorted.
+            flat = blk.ravel()
+            ids.add(int(flat[0]))
+            ids.update(np.unique(flat[np.flatnonzero(flat[1:] != flat[:-1]) + 1]).tolist())
+        del blk, fg
     ids.discard(0)
-    inbox_n = int(np.prod(hi - lo))
-    return lo, hi, inbox_nz / inbox_n, len(ids)
+    if not nonzero:
+        return np.zeros(ndim, int), np.zeros(ndim, int), 0, ids
+    found = [np.flatnonzero(s) for s in seen]
+    return (np.array([l + int(i[0]) for l, i in zip(lo, found)]),
+            np.array([l + int(i[-1]) + 1 for l, i in zip(lo, found)]), nonzero, ids)
+
+
+def refine(a, lo, hi, pad):
+    """`scan` around a box that a coarser level located, where the labels can reach further than
+    that level showed: `pad` voxels (one voxel of the coarser level) are read on every side, and a
+    side on which labels still touch the edge of what was read is extended again, by twice as much
+    each time, until none does or the array ends. An object that the coarser level dropped and
+    that lies apart from the box by more than the padding is not found.
+    """
+    shape = np.asarray(squeezed(a.shape))
+    pad = np.asarray(pad, int)
+    lo = np.maximum(np.asarray(lo, int) - pad, 0)
+    hi = np.minimum(np.asarray(hi, int) + pad, shape)
+    while True:
+        e_lo, e_hi, nonzero, ids = scan(a, lo, hi)
+        more_lo = (e_lo == lo) & (lo > 0) & bool(nonzero)
+        more_hi = (e_hi == hi) & (hi < shape) & bool(nonzero)
+        if not (more_lo.any() or more_hi.any()):
+            return e_lo, e_hi, nonzero, ids
+        pad = pad * 2
+        lo = np.where(more_lo, np.maximum(lo - pad, 0), lo)
+        hi = np.where(more_hi, np.minimum(hi + pad, shape), hi)
 
 
 def measure_whole(store_name: str, label: str) -> dict:
     """The label's non-zero extent, as miao's `bounding_box` wants it: [[min, max], ...] in the
     IMAGE's finest-scale voxels, xyz order, with the density and instance count inside it.
 
-    The box is found on the finest label level small enough to read whole, then mapped into the
-    image by `label_box_to_image`, which handles both a label that spans its image and one that
-    is an annotated crop at an offset inside it.
+    The labels are located on the finest level small enough to read whole. Box, density and
+    instance count then come from the finest level on which that box holds at most MAX_COUNTED
+    voxels, read around the box only (LEVELS above): `level` in the record, `located_level` being
+    the one that located it. The box is mapped into the image by `label_box_to_image`, which
+    handles both a label that spans its image and one that is an annotated crop at an offset
+    inside it.
     """
     f = _label_frame(store_name, label)
     ds = f.ms["datasets"]
     ci = pick_level(f.store, f.grp, ds)
     a = open_rel(f.store, f.grp, ds[ci]["path"])
-    lo, hi, fg, ninst = extent_and_stats(a)
+    coarse = np.asarray(squeezed(a.shape), float)
+    lo, hi, nonzero, ids = scan(a, [0] * len(coarse), coarse)
+    level = ci
+    for k in range(ci if nonzero else 0):
+        fine = open_rel(f.store, f.grp, ds[k]["path"])
+        g = np.asarray(squeezed(fine.shape), float) / coarse
+        if np.prod(np.ceil(hi * g) - np.floor(lo * g)) <= MAX_COUNTED:
+            lo, hi, nonzero, ids = refine(fine, np.floor(lo * g), np.ceil(hi * g), np.ceil(g))
+            a, level = fine, k
+            break
+    fg = nonzero / float(np.prod(hi - lo)) if nonzero else 0.0
     shape0 = _spatial_shape(open_rel(f.store, f.grp, ds[0]["path"]), f.ms)
     lo0, hi0, how = label_box_to_image(lo, hi, _spatial_shape(a, f.ms), shape0, f.lab0,
                                        f.img_shape, f.img0)
     box_xyz = _to_xyz(lo0, hi0, f.lab_axes)
     nv = float(np.prod([b - a_ for a_, b in box_xyz]))
-    return dict(label=label, bbox_xyz=box_xyz, fg=fg, gvox=nv / 1e9, instances=ninst,
-                level=ci, label_axes=f.lab_axes, image_axes=f.image_axes,
+    return dict(label=label, bbox_xyz=box_xyz, fg=fg, gvox=nv / 1e9, instances=len(ids),
+                level=level, located_level=ci, label_axes=f.lab_axes, image_axes=f.image_axes,
                 image_shape=f.image_shape, located_by=how)
 
 

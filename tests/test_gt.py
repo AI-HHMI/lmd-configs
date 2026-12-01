@@ -1,14 +1,18 @@
-"""lmd.gt's box mapping, on synthetic metadata: no store is opened.
+"""lmd.gt's box mapping and measurement, on synthetic metadata and arrays: no store is opened.
 
-Each case is a metadata convention found in the corpus. The mapping has got every one of them wrong
-at some point: coarse-level translations without the outer transform (ExM, 2026-09-23), and an image
-origin ignored (cns-mito-gt-v6 crops, 2026-09-28).
+Each mapping case is a metadata convention found in the corpus. The mapping has got every one of
+them wrong at some point: coarse-level translations without the outer transform (ExM, 2026-09-23),
+and an image origin ignored (cns-mito-gt-v6 crops, 2026-09-28). The measurement cases are for the
+level that is counted on: until 2026-12-01 it was the coarse level that locates the labels.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
-from lmd.gt import label_box_to_image, level_transform
+from lmd import gt
+from lmd.gt import label_box_to_image, level_transform, refine, scan
 
 
 def _ms(levels, outer=None, axes="zyx"):
@@ -105,3 +109,89 @@ def test_box_is_clipped_to_the_image():
                  ([2, 2, 2], [9000, 9000, 9000]), [2400, 2400, 2400], ([4, 4, 4], None))
     assert got == [[2250, 2250, 2250], [2400, 2400, 2400]]
     assert np.all(np.array(got[1]) <= 2400)
+
+
+# --- what is counted, and on which level ----------------------------------------------------------
+
+def _thick_and_thin():
+    """A 64^3 label array (zyx): a thick cube that every level of a strided pyramid keeps, and
+    three one-voxel lines on odd coordinates that drop out of every coarser level. The lines pass
+    through the cube and reach well past it, as neurites leave a cell body."""
+    a = np.zeros((64, 64, 64), np.uint64)
+    a[16:32, 16:32, 16:32] = 1
+    a[5:60, 21, 21] = 2
+    a[21, 3:55, 23] = 3
+    a[25, 27, 2:62] = 4
+    return a
+
+
+TRUE_LO, TRUE_HI, TRUE_NONZERO = [5, 3, 2], [60, 55, 62], 16 ** 3 + 39 + 36 + 44
+
+
+def test_scan_gives_the_extent_the_count_and_the_ids_of_a_box():
+    a = _thick_and_thin()
+    lo, hi, n, ids = scan(a, [0, 0, 0], a.shape)
+    assert (list(lo), list(hi), n, ids) == (TRUE_LO, TRUE_HI, TRUE_NONZERO, {1, 2, 3, 4})
+    lo, hi, n, ids = scan(a, [16, 16, 16], [20, 21, 21])        # a corner of the cube, no line in it
+    assert (list(lo), list(hi), n, ids) == ([16, 16, 16], [20, 21, 21], 4 * 5 * 5, {1})
+    lo, hi, n, ids = scan(a, [61, 0, 0], [64, 64, 64])          # no label
+    assert (list(lo), list(hi), n, ids) == ([0, 0, 0], [0, 0, 0], 0, set())
+
+
+def test_scan_reads_in_slabs_without_changing_the_answer(monkeypatch):
+    rng = np.random.default_rng(0)
+    a = rng.integers(1, 6, (33, 17, 9)).astype(np.uint64) * (rng.random((33, 17, 9)) < 0.3)
+    lo, hi, n, ids = scan(a, [2, 1, 0], [31, 17, 8])
+    monkeypatch.setattr(gt, "SLAB", 200)                        # one plane of 16 x 8 at a time
+    lo1, hi1, n1, ids1 = scan(a, [2, 1, 0], [31, 17, 8])
+    assert (list(lo), list(hi), n, ids) == (list(lo1), list(hi1), n1, ids1)
+    part = a[2:31, 1:17, 0:8]
+    assert n == np.count_nonzero(part) and ids == set(np.unique(part[part != 0]).tolist())
+
+
+def test_refine_follows_labels_past_the_box_a_coarse_level_showed():
+    """The coarse level saw the cube only. The lines touch the edge of what is read around it, so
+    each side they leave by is extended until they end."""
+    a = _thick_and_thin()
+    lo, hi, n, ids = refine(a, [16, 16, 16], [32, 32, 32], [4, 4, 4])
+    assert (list(lo), list(hi), n, ids) == (TRUE_LO, TRUE_HI, TRUE_NONZERO, {1, 2, 3, 4})
+
+
+def _pyramid(monkeypatch, level0):
+    """measure_whole on a strided three-level pyramid of `level0`, located on its coarsest level."""
+    ms = _ms([([8, 8, 8], None), ([16, 16, 16], None), ([32, 32, 32], None)])
+    levels = {"s0": level0, "s1": level0[::2, ::2, ::2], "s2": level0[::4, ::4, ::4]}
+    frame = gt._Frame(store=Path("store"), grp=Path("store/labels/x"), ms=ms, lab_axes="zyx",
+                      lab0=level_transform(ms, 0), img_shape=[64, 64, 64], img0=([8, 8, 8], None),
+                      image_axes="zyx", image_shape=[64, 64, 64])
+    monkeypatch.setattr(gt, "_label_frame", lambda store_name, label: frame)
+    monkeypatch.setattr(gt, "open_rel", lambda store, grp, rel: levels[rel])
+    monkeypatch.setattr(gt, "MAX_ELEMENTS", 16 ** 3)            # only s2 is small enough to read whole
+
+
+def test_measure_whole_measures_on_level_zero_what_a_coarse_level_located(monkeypatch):
+    """The coarse level holds the cube alone: one object, 100% dense, in a 16^3 box. Level 0 holds
+    four objects in a box that reaches as far as the lines do."""
+    _pyramid(monkeypatch, _thick_and_thin())
+    rec = gt.measure_whole("store", "x")
+    assert (rec["level"], rec["located_level"], rec["located_by"]) == (0, 2, "shape-ratio")
+    assert rec["bbox_xyz"] == [[2, 62], [3, 55], [5, 60]]
+    assert rec["instances"] == 4
+    assert rec["fg"] == TRUE_NONZERO / (55 * 52 * 60)
+
+
+def test_measure_whole_falls_back_to_the_finest_level_whose_box_fits(monkeypatch):
+    """A box of more than MAX_COUNTED voxels on level 0 is measured on the next level that holds
+    it; here that is s1, which has lost the lines as well."""
+    _pyramid(monkeypatch, _thick_and_thin())
+    monkeypatch.setattr(gt, "MAX_COUNTED", 1000)                # the 16^3 box: 4096 on s0, 512 on s1
+    rec = gt.measure_whole("store", "x")
+    assert (rec["level"], rec["located_level"]) == (1, 2)
+    assert rec["bbox_xyz"] == [[16, 32], [16, 32], [16, 32]]
+    assert (rec["instances"], rec["fg"]) == (1, 1.0)
+
+
+def test_measure_whole_of_an_empty_label_is_an_empty_box(monkeypatch):
+    _pyramid(monkeypatch, np.zeros((64, 64, 64), np.uint64))
+    rec = gt.measure_whole("store", "x")
+    assert (rec["bbox_xyz"], rec["fg"], rec["instances"]) == ([[0, 0], [0, 0], [0, 0]], 0.0, 0)
