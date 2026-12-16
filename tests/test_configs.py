@@ -74,7 +74,9 @@ def test_normalize_clip_matches_the_recipe(cfg):
 @pytest.mark.parametrize("cfg", CONFIGS, ids=lambda p: p.name)
 def test_labeled_configs_carry_bounding_boxes(cfg):
     """Two eval volumes have 0.0% GT in their own central block. Without the measured box an
-    eval scores unannotated space as background and returns a plausible, meaningless number."""
+    eval scores unannotated space as background and returns a plausible, meaningless number.
+    A volume with `label_fill` is the exception a recipe asks for by name: its windows are held to
+    the label array by their centres, and what they read beyond it takes the fill value."""
     # By the recipe's kind, not the path: since 2026-11-01 configs/ starts with the experiment,
     # and a test of parts[0] == "labeled" skipped every config.
     recipe = next((r for r in RECIPES if r.out_path.resolve() == cfg.resolve()), None)
@@ -82,8 +84,10 @@ def test_labeled_configs_carry_bounding_boxes(cfg):
         pytest.skip("not a labeled config")
     vols = yaml.safe_load(cfg.read_text()).get("volumes", [])
     assert vols, "labeled config has no volumes"
-    missing = [v["name"] for v in vols if "bounding_box" not in v]
+    missing = [v["name"] for v in vols if "bounding_box" not in v and "label_fill" not in v]
     assert not missing, f"labeled volumes with no bounding_box: {missing}"
+    both = [v["name"] for v in vols if "bounding_box" in v and "label_fill" in v]
+    assert not both, f"labeled volumes with a bounding_box and label_fill: {both}"
 
 
 def test_index_is_current():

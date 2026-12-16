@@ -38,8 +38,9 @@ def test_committed_entries_are_in_the_newest_census():
 
 def test_committed_covers_match_stores_of_data():
     """A `covers:` glob that matches no store is a typo or a store that was renamed: the crop it
-    was written for would stay in the configs beside the volume it was cut from."""
-    names = [s.name for s in load_census(NEWEST).lmd_stores]
+    was written for would stay in the configs beside the volume it was cut from. A crop may itself
+    be a volume outside data/ (a labeled cube kept in its owner's folder)."""
+    names = [s.name for s in load_census(NEWEST).stores]
     for e in load_external().values():
         for glob in e.covers:
             assert fnmatch.filter(names, glob), f"{e.name}: covers {glob!r} matches no store"
@@ -164,14 +165,16 @@ RECIPE = ("kind: unlabeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\np
           "size_weighting_exponent: 0.4\n")
 
 
-def _build(tmp_path, monkeypatch, text, stores, *, quarantine=(), listed=(FISH, FAFB)):
+def _build(tmp_path, monkeypatch, text, stores, *, quarantine=(), listed=(FISH, FAFB), more=()):
     """Build `text` against a census of `stores`: every volume constructs, has a window, and FAFB
-    is held to two boxes."""
+    is held to two boxes. `more` are further entries of corpus/external.yaml, listed after those."""
     path = tmp_path / "r.yaml"
     path.write_text(text)
     external = {FISH: External(FISH, Path("/outside/em-zebrafish-fish2"), "precomputed",
                                covers=("em-zebrafish-fish2/crop-*",)),
                 FAFB: External(FAFB, Path("/outside/em-drosophila-fafb-v14"), "n5")}
+    external.update({e.name: e for e in more})
+    listed = tuple(listed) + tuple(e.name for e in more)
     monkeypatch.setattr(bu, "probe", lambda vol, g: ProbeResult(ok=True, dtype="uint8"))
     monkeypatch.setattr(bu, "load_windows",
                         lambda p: {s.name: {"normalize_max": 200, "normalize_min": 10} for s in stores})
@@ -216,6 +219,18 @@ def test_external_volumes_join_and_cover_their_crops(tmp_path, monkeypatch):
     assert box2["weight"] == pytest.approx(0.8 ** 0.6, abs=1e-6)
     assert "weight" not in fish
     assert "1 store(s) of data/ are left out as \"covered\"" in text
+
+
+def test_a_crop_outside_data_is_covered_too(tmp_path, monkeypatch):
+    """A labeled cube kept outside data/ is a crop of the volume it was cut from, like a store of
+    data/: a config that holds the volume leaves the cube's image out."""
+    cube = "em-zebrafish-fish2/crop-900"
+    stores = _census() + [_store(cube, external=True)]
+    vols, stats, text = _build(tmp_path, monkeypatch, RECIPE + "external: true\n", stores,
+                               more=[External(cube, Path("/outside/em-zebrafish-fish2"), "zarr3")])
+    assert cube not in [v["name"] for v in vols]
+    assert (cube, "covered", FISH) in stats["dropped"] and stats["covered"] == 2
+    assert "1 store(s) of data/ and 1 volume(s) outside it are left out as \"covered\"" in text
 
 
 def test_a_crop_stays_when_its_volume_is_not_held(tmp_path, monkeypatch):

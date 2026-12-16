@@ -39,6 +39,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
 import statistics
 import sys
@@ -156,25 +157,104 @@ def store_key(vol_path: str) -> tuple[str, str]:
     return p.parent.name, p.name[:-5] if p.name.endswith(".zarr") else p.name
 
 
+_REGISTRY: dict | None = None
+
+
+def _registry() -> dict:
+    """corpus/external.yaml as {image path: entry}, read once; empty when it cannot be read."""
+    global _REGISTRY
+    if _REGISTRY is None:
+        try:
+            from .corpus import load_external
+
+            _REGISTRY = {os.path.normpath(str(e.path)): e for e in load_external().values()}
+        except (SystemExit, OSError, yaml.YAMLError):
+            _REGISTRY = {}
+    return _REGISTRY
+
+
+def image_path(vc: dict) -> str:
+    """Where a config volume's image pyramid is: its `path` and `image_key`, joined."""
+    return os.path.normpath(os.path.join(vc["path"], vc.get("image_key") or ""))
+
+
+def registered(vc: dict):
+    """The corpus/external.yaml entry whose image a config volume reads, or None. A labeled config
+    names a volume outside data/ freely and gives as its `path` the folder that holds both its
+    image and its label, so neither its name nor its path says which volume it is."""
+    return _registry().get(image_path(vc))
+
+
 def is_external(vc: dict) -> bool:
-    """True for a config volume outside data/ (corpus/external.yaml): an N5 or precomputed volume,
-    or a zarr group named directly, with an empty image_key -- a store of data/ keeps its pyramid
-    in a group of the store."""
-    return vc.get("format") in ("n5", "precomputed") or vc.get("image_key") == ""
+    """True for a config volume outside data/ (corpus/external.yaml): one the registry lists, an
+    N5 or precomputed volume, or a zarr group named directly, with an empty image_key -- a store
+    of data/ keeps its pyramid in a group of the store."""
+    return (registered(vc) is not None or vc.get("format") in ("n5", "precomputed")
+            or vc.get("image_key") == "")
 
 
 def volume_key(vc: dict) -> tuple[str, str]:
     """A config volume's ('<parent>', '<crop>').
 
     From its path for a store of data/, whatever the entry is called: a labeled config names its
-    volumes freely. From its name for a volume outside data/, whose path is a folder of another
-    lab: an unlabeled config names every entry `<parent>/<crop>`, and each box of a volume held to
-    several tissue boxes `<parent>/<crop>_box<k>`.
+    volumes freely. For a volume outside data/, whose path is a folder of another lab, from the
+    registry entry that has its image; failing that from its name: an unlabeled config names every
+    entry `<parent>/<crop>`, and each box of a volume held to several tissue boxes
+    `<parent>/<crop>_box<k>`.
     """
+    entry = registered(vc)
+    if entry is not None:
+        parent, _, crop = entry.name.partition("/")
+        return parent, crop
     if is_external(vc):
         parent, _, crop = vc["name"].partition("/")
         return parent, re.sub(r"_box\d+$", "", crop)
     return store_key(vc["path"])
+
+
+def label_name(vc: dict) -> str:
+    """The name of the label a config volume carries, as the measurement records spell it: the
+    last part of `label_key` for a store of data/, the registry's name for a volume outside it."""
+    key = vc.get("label_key")
+    if not key:
+        return ""
+    entry = registered(vc)
+    if entry is not None:
+        where = os.path.normpath(os.path.join(vc["path"], key))
+        for name, p in entry.labels:
+            if os.path.normpath(str(p)) == where:
+                return name
+    return key.split("/")[-1]
+
+
+def label_centres_xyz(vc: dict) -> list[list[float]] | None:
+    """Where the centre of a window may be in a volume with `label_fill`: on its label array. The
+    range per axis, in the image's level-0 voxels, x, y, z, as miao's _center_bounds has it (first
+    label voxel to last). From metadata, through miao's readers; None when they cannot be had."""
+    try:
+        from miao.formats import read_metadata
+
+        img = read_metadata(vc["path"], vc.get("image_key") or "", vc["format"])
+        lab = read_metadata(vc["path"], vc["label_key"], vc["format"])
+    except Exception:  # noqa: BLE001  (no miao, or a label that does not open: say nothing)
+        return None
+
+    def level0(meta):
+        names = list(meta.axis_names)
+        s = meta.scales[min(meta.scales)]
+        t = s.translation_or_zeros()
+        return {a: (int(s.shape[names.index(a)]), float(s.scale_factors[names.index(a)]),
+                    float(t[names.index(a)])) for a in "xyz" if a in names}
+
+    i0, l0 = level0(img), level0(lab)
+    if set(i0) != set("xyz") or set(l0) != set("xyz"):
+        return None
+    out = []
+    for a in "xyz":
+        (_, si, ti), (nl, sl, tl) = i0[a], l0[a]
+        start = (tl - ti) / si
+        out.append([start, start + (nl - 1) * sl / si])
+    return out
 
 
 def taxonomy(parent: str) -> tuple[str, str, str]:
@@ -311,6 +391,11 @@ class Vol:
     # (lo, hi) nm when each patch draws its voxel size from a range; `ladder` is then [lo],
     # the finest draw, on which miao measures size and upsampling is worst
     sampled: tuple[float, float] | None = None
+    label: str = ""                    # the label's name, as the measurement records spell it
+    # miao's `label_fill`: set, the entry has no bounding box and a window's centre lies on the
+    # label array, whose range per axis (image level-0 voxels) is `fill_centres_xyz`
+    label_fill: int | None = None
+    fill_centres_xyz: list[list[float]] | None = None
 
     @property
     def coarsest(self) -> list[float]:
@@ -318,10 +403,22 @@ class Vol:
         return [self.sampled[1]] * 3 if self.sampled else self.ladder[-1]
 
     @property
+    def region_box(self) -> list[list[int]]:
+        """The box a labeled entry draws from, x, y, z: its bounding box; the label array of an
+        entry with `label_fill`; the whole array of an entry with neither."""
+        if self.bbox_xyz is not None:
+            return self.bbox_xyz
+        if self.fill_centres_xyz is not None:
+            return [[int(round(lo)), int(round(hi)) + 1] for lo, hi in self.fill_centres_xyz]
+        return [[0, s] for s in self.shape_xyz]
+
+    @property
     def region_voxels(self) -> float:
-        """Voxels the sampler can actually land in: the bounding box when one is set (every
-        labeled entry has one), the whole array otherwise. This, not the store size, is what a
-        config delivers."""
+        """Voxels the sampler can actually land in: the bounding box when one is set (a labeled
+        entry has one, unless it has `label_fill`: then its label array), the whole array
+        otherwise. This, not the store size, is what a config delivers."""
+        if self.bbox_xyz is None and self.fill_centres_xyz is not None:
+            return float(np.prod([hi - lo + 1 for lo, hi in self.fill_centres_xyz]))
         if self.bbox_xyz is None:
             return self.voxels
         return float(np.prod([hi - lo for lo, hi in self.bbox_xyz]))
@@ -419,6 +516,10 @@ def derive(v: Vol) -> None:
             if v.bbox_xyz is not None:
                 lo[i] = max(lo[i], v.bbox_xyz[i][0] + (half + 1.0) * rel[i])
                 hi[i] = min(hi[i], v.bbox_xyz[i][1] - math.ceil(win[i] / 2) * rel[i])
+            if v.fill_centres_xyz is not None:
+                # label_fill: the centre lies on the label array, the window may reach past it.
+                lo[i] = max(lo[i], v.fill_centres_xyz[i][0])
+                hi[i] = min(hi[i], v.fill_centres_xyz[i][1])
 
     fine = min(v.levels_used)
     at_fine = [i for i, l in enumerate(v.levels_used) if l == fine]
@@ -471,6 +572,9 @@ def build(cfg: dict, check_paths: bool) -> list[Vol]:
             clip=bool(vc.get("normalize_clip", True)),
             weight=float(vc.get("weight", 1.0)),
             label_key=vc.get("label_key"),
+            label=label_name(vc),
+            label_fill=vc.get("label_fill"),
+            fill_centres_xyz=label_centres_xyz(vc) if vc.get("label_fill") is not None else None,
             bbox_xyz=[list(b) for b in to_xyz(vc["bounding_box"], out_sp)] if "bounding_box" in vc else None,
             exists=Path(vc["path"]).exists() if check_paths else True,
         )
@@ -713,8 +817,10 @@ def sec_config(path: Path, cfg: dict, vols: list[Vol], exact: bool) -> list[str]
         f"  size_weighting_exponent  {cfg.get('size_weighting_exponent', 0.0)}"
         f"{'  (absent -> 0.0, uniform over volumes)' if 'size_weighting_exponent' not in cfg else ''}",
     ]
-    if "cache_bytes" in cfg:
+    if "cache_bytes" in cfg:                 # a config written for miao before 0.6.0
         o.append(f"  cache_bytes              {h_bytes(cfg['cache_bytes'])}")
+    if cfg.get("tensorstore_context"):
+        o.append(f"  tensorstore_context      {cfg['tensorstore_context']}")
     per_sample = n_scales(cfg) * float(np.prod(cfg["patch_size"])) * 4
     o.append(
         f"  sample tensor            ({n_scales(cfg)}, 1, {', '.join(str(p) for p in cfg['patch_size'])}) float32"
@@ -1011,15 +1117,25 @@ def gt_meta(v: Vol, regions: dict, subboxes: dict) -> tuple[dict, bool]:
     measures the smaller box an eval actually scores. Taking either blindly reports the wrong
     density and the wrong instance count (ExPID82: 39% / 54,047 whole-volume vs 57% / 5,839 in
     the box the config names), so match on the box and say so when nothing matches.
+
+    Records are keyed by store and label, and a box given by its position by the box as well
+    (`lmd.gt.key`, `lmd.gt.box_key`). An entry with `label_fill` has no box of its own: its record
+    is the whole region's.
     """
-    key = f"{v.parent}/{v.crop}"
-    cands = [d for d in (subboxes.get(key), regions.get(key)) if d]
+    key = f"{v.parent}/{v.crop}::{v.label}"
+    boxed = None
+    if v.bbox_xyz is not None:
+        boxed = subboxes.get(key + "::" + ",".join(
+            f"{c}{lo}-{hi}" for c, (lo, hi) in zip("xyz", v.bbox_xyz)))
+    cands = [d for d in (boxed, subboxes.get(key), regions.get(key)) if d]
     if not cands:
         return {}, False
     if v.bbox_xyz is not None:
         for d in cands:
             if [list(b) for b in d.get("bbox_xyz", [])] == v.bbox_xyz:
                 return d, True
+    elif v.label_fill is not None and regions.get(key):
+        return regions[key], True
     return cands[0], False
 
 
@@ -1033,13 +1149,13 @@ def sec_labeled(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
         if meta and not matched:
             unmatched.append(v.name)
             meta = {}
-        bb = v.bbox_xyz or [[0, s] for s in v.shape_xyz]
+        bb = v.region_box
         dims = [hi - lo for lo, hi in bb]
         gt = float(np.prod(dims))
         tot_gt += gt
         inst = meta.get("instances")
         tot_inst += inst or 0
-        lab = (v.label_key or "").split("/")[-1]
+        lab = v.label or (v.label_key or "").split("/")[-1]
         o.append(f"    {short(v.name, 28):<28}{short(lab, 30):<30}{'×'.join(str(d) for d in dims):>20}"
                  f"{h_vox(gt):>9}{(f'{100 * meta['fg']:.0f}%' if 'fg' in meta else '-'):>7}"
                  f"{(f'{inst:,}' if inst else '-'):>8}")
@@ -1052,7 +1168,7 @@ def sec_labeled(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
     o.append("  region vs store, and whether the coarsest rung fits inside the box")
     o.append(f"    {'volume':<28}{'bbox / store':>13}{'phys extent (x,y,z)':>30}{'coarsest window':>17}")
     for v in vols:
-        bb = v.bbox_xyz or [[0, s] for s in v.shape_xyz]
+        bb = v.region_box
         dims = [hi - lo for lo, hi in bb]
         frac = float(np.prod(dims)) / max(v.voxels, 1)
         phys = [d * s for d, s in zip(dims, v.voxel_xyz)]
@@ -1060,7 +1176,7 @@ def sec_labeled(vols: list[Vol], regions: dict, subboxes: dict) -> list[str]:
         fits = all(w <= d + 1e-6 for w, d in zip(win, dims))
         extent = " × ".join(h_nm(p) for p in phys)
         o.append(f"    {short(v.name, 28):<28}{100 * frac:>12.1f}%   {extent:>32}"
-                 f"{('fits' if fits else 'DOES NOT FIT'):>17}")
+                 f"{('label_fill' if v.label_fill is not None else 'fits' if fits else 'DOES NOT FIT'):>17}")
     o.append("")
     o.append("  Score rung 0 only: a multi-scale eval returns one label per rung, and only the")
     o.append("  finest matches the stored GT. Coarser rungs are context. nERL and any")

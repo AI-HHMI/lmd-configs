@@ -12,6 +12,11 @@ Listing is for a curated judgement no rule expresses, such as which annotated vo
 is worth scoring. Label patterns are for a set defined by the kind of label, such as every
 mitochondria mask in the corpus; the earliest matching pattern picks among a store's labels.
 
+A listed volume is a store of data/ or a volume of corpus/external.yaml that declares the label:
+another lab's N5 group, precomputed volume or zarr group. Its `region:` is the label's whole
+measured extent or a box the recipe gives, and an entry with `label_fill` carries no box at all
+(`lmd.recipe.LabeledVolume`).
+
 Either way a volume is not taken on trust. Every one has to be measured, and then clear four
 gates, each of which exists because a plausible-looking candidate failed it:
 
@@ -32,6 +37,7 @@ is what a semantic-segmentation set wants.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -40,8 +46,8 @@ import yaml
 
 from . import header as hdr
 from .build_unlabeled import fine_end, too_coarse, voxel_xyz
-from .corpus import Census, load_quarantine, load_windows
-from .gt import key as gt_key, label_array_box
+from .corpus import EXTERNAL, Census, load_external, load_quarantine, load_windows
+from .gt import entry_key, in_subboxes, label_array_box
 from .probe import fit_ladder, fit_range, miao_version, probe, require_normalize_clip
 from .recipe import sampling_spec, select_by_labels
 
@@ -49,6 +55,23 @@ REPO = Path(__file__).resolve().parents[1]
 BUILDER = Path(__file__).resolve()
 REGIONS = REPO / "corpus" / "gt_regions.json"
 SUBBOXES = REPO / "corpus" / "gt_subboxes.json"
+
+
+def split_root(image: Path, label: Path) -> tuple[str, str, str]:
+    """(path, image_key, label_key) for an image and a label that are stored in different places.
+
+    miao opens a label at `path / label_key`, in the image's format, so the two have to hang off
+    one root: the deepest folder that holds both. A store of data/ is its own root. For a volume
+    outside data/ the image and its label are two volumes of their owner, side by side
+    (/nrs/flyem/optic-lobe/optic-lobe-grayscale and .../optic-lobe-precomputed-seg-v1.1) or two
+    groups of one wrapper.
+    """
+    root = Path(os.path.commonpath([str(image), str(label)]))
+
+    def below(p: Path) -> str:
+        return "" if p == root else str(p.relative_to(root))
+
+    return str(root), below(image), below(label)
 
 
 def crop_floor(store, patch: int, coarsest_nm: float, margin: float) -> list[int]:
@@ -136,8 +159,8 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     # Every volume must be measured before anything is built. An unmeasured one used to be skipped
     # with exit 0, which let a config silently lose volumes -- and a label pattern can select
     # hundreds of volumes that nothing has measured yet.
-    unmeasured = [gt_key(v.store, v.label) for v in volumes
-                  if gt_key(v.store, v.label) not in (subboxes if v.is_subbox else regions)]
+    unmeasured = [entry_key(v) for v in volumes
+                  if entry_key(v) not in (subboxes if in_subboxes(v) else regions)]
     if unmeasured:
         shown = "\n".join(f"    {k}" for k in unmeasured[:10])
         more = f"\n    ... and {len(unmeasured) - 10} more" if len(unmeasured) > 10 else ""
@@ -151,10 +174,13 @@ def build(recipe, census: Census) -> tuple[str, dict]:
     clipped: dict[str, tuple[float, float]] = {}    # name -> (fine end, coarse end) nm
     notes: dict[str, tuple] = {}
     total_g = 0.0
+    external = load_external()
+    outside: set[str] = set()                       # names of the entries outside data/
+    given: set[str] = set()                         # ... whose box the recipe gives
 
     for i, ev in enumerate(volumes, 1):
         print(f"  [{i}/{len(volumes)}] {ev.name}", flush=True)
-        rec = (subboxes if ev.is_subbox else regions)[gt_key(ev.store, ev.label)]
+        rec = (subboxes if in_subboxes(ev) else regions)[entry_key(ev)]
         store = by_name.get(ev.store)
         if store is None:
             skipped.append((ev.name, f"{ev.store!r} is not in census {census.name}"))
@@ -163,10 +189,29 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         if q is not None:
             skipped.append((ev.name, f"quarantined by {q.match!r} since {q.since} (ask {q.ask})"))
             continue
-        # The region: the measured non-zero extent, or -- when the recipe says its labels
-        # annotate their whole array -- that array, with the density recomputed over it.
+        # A volume outside data/: where its label is comes from corpus/external.yaml, and the
+        # census a recipe pins must have seen that label on it.
+        label_path = None
+        if store.external:
+            listed = external.get(ev.store)
+            if listed is None:
+                skipped.append((ev.name, f"{ev.store!r} is no longer in corpus/external.yaml"))
+                continue
+            label_path = listed.label_path(rec["label"])
+            if listed.path != store.path or label_path is None or rec["label"] not in store.labels:
+                raise SystemExit(
+                    f"{recipe.path.name}: {ev.name} names the label {rec['label']!r} of {ev.store}, "
+                    f"a volume outside data/. corpus/external.yaml must list that label for it and "
+                    f"{census.name} must have recorded it, at the path the file gives the volume "
+                    f"(the file: path {listed.path}, labels {[n for n, _ in listed.labels]}; the "
+                    f"census: path {store.path}, labels {list(store.labels)}). The census pins what "
+                    "a volume holds, so a new or moved entry needs a new one "
+                    "(python measure.py --census).")
+        # The region: the measured non-zero extent, the box the recipe gives, or -- when the
+        # recipe says its labels annotate their whole array -- that array, with the density
+        # recomputed over it.
         bbox, fg, region_g = rec["bbox_xyz"], float(rec["fg"]), float(rec["gvox"])
-        if recipe.box == "label_array" and not ev.is_subbox:
+        if recipe.box == "label_array" and ev.region == "whole":
             bbox = label_array_box(ev.store, ev.label)
             array_g = float(np.prod([hi - lo for lo, hi in bbox])) / 1e9
             fg = fg * region_g / array_g if array_g > 0 else 0.0
@@ -193,8 +238,15 @@ def build(recipe, census: Census) -> tuple[str, dict]:
 
         vol = store.stub()
         vol["name"] = ev.name                       # short, stable name; miao keys on it
-        vol["label_key"] = f"labels/{rec['label']}"
-        vol["bounding_box"] = bbox
+        if label_path is None:
+            vol["label_key"] = f"labels/{rec['label']}"
+        else:
+            vol["path"], vol["image_key"], vol["label_key"] = split_root(store.path, label_path)
+        if ev.label_fill is None:
+            vol["bounding_box"] = bbox
+        else:
+            # No box: a window is centred anywhere on the label array and may reach past it.
+            vol["label_fill"] = ev.label_fill
         if ev.store in windows:
             vol.update(windows[ev.store])
             if not recipe.normalize_clip:
@@ -247,7 +299,7 @@ def build(recipe, census: Census) -> tuple[str, dict]:
                 vol["resolutions"] = ladder
                 overridden.append((ev.name, [r[0] for r in ladder]))
 
-        if recipe.crop_regions_to is not None:
+        if recipe.crop_regions_to is not None and ev.label_fill is None:
             settled = vol.get("resolutions") or recipe.resolutions()
             floor = crop_floor(store, recipe.patch, float(max(settled[-1])),
                                recipe.search_margin)
@@ -281,22 +333,43 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         notes[ev.name] = (ev.note, fg, int(rec["instances"]), gvox, res.delivered)
         kept.append(vol)
         total_g += gvox
+        if store.external:
+            outside.add(ev.name)
+        if ev.is_box:
+            given.add(ev.name)
 
     clipped = {v["name"]: clipped[v["name"]] for v in kept if v["name"] in clipped}
-    text = _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel)
-    return text, {"kept": len(kept), "skipped": skipped, "gvox": total_g,
-                  "overridden": len(overridden), "clipped": len(clipped)}
+    text = _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel,
+                 outside, given)
+    stats = {"kept": len(kept), "skipped": skipped, "gvox": total_g,
+             "overridden": len(overridden), "clipped": len(clipped)}
+    if outside:
+        stats["external"] = len(outside)
+    return text, stats
 
 
-def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel) -> str:
+def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel,
+          outside=frozenset(), given=frozenset()) -> str:
+    # A config that holds no volume outside data/ says nothing about them, as before they existed.
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
-                           extra_inputs=[REGIONS, SUBBOXES, recipe.windows_path])
+                           extra_inputs=[REGIONS, SUBBOXES, recipe.windows_path]
+                           + ([EXTERNAL] if outside else []),
+                           n_external=len(census.external_stores) if outside else 0)
     fitted = (f"{len(clipped)} with a clipped resolution range" if recipe.samples_resolution
               else f"{len(overridden)} with a ladder override")
+    filled = [v["name"] for v in kept if "label_fill" in v]
     lines += [
         "#",
         f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, {fitted}.",
         f"# window: {recipe.window_text}; from {recipe.windows_path.relative_to(REPO)}",]
+    if outside:
+        lines += [
+            f"# external      {len(outside)} of the {len(kept)} entries are volumes outside data/, with "
+            "the labels that",
+            "#               corpus/external.yaml lists for them. Such an entry's `path` is the "
+            "folder that holds",
+            "#               both its image and its label, which `image_key` and `label_key` name.",
+        ]
     if recipe.samples_resolution:
         r_lo, r_hi = recipe.resolution_range_nm
         cap = ("none" if recipe.max_upsample is None else
@@ -377,6 +450,24 @@ def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, se
             "# the box and the eval scores unannotated space as background.",
             "#",
         ]
+    if given:
+        lines += [
+            f"# {len(given)} of the entries carry a box the recipe gives instead (`region: {{x, y, z}}`): "
+            "one piece of a",
+            "# label that supplies several, so that only its position sets it apart. Their GT "
+            "density and",
+            "# instance counts below are measured inside that box.",
+            "#",
+        ]
+    if filled:
+        lines += [
+            f"# {len(filled)} of the entries carry `label_fill` and NO bounding_box: a window is "
+            "centred anywhere on",
+            "# the label array and may reach past it into the image around it. The label voxels it "
+            "reads",
+            "# outside the array take the fill value, which the loss has to ignore.",
+            "#",
+        ]
     if recipe.samples_resolution:
         lines += [
             "# Training only: each patch is read at a random voxel size, so this config cannot be",
@@ -403,6 +494,10 @@ def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, se
                      f"{inst:>7,} instances  ~{deliv} delivered per patch")
         if note:
             lines += [f"#     {ln}" for ln in hdr.wrap(note, 88)]
+        if v["name"] in given:
+            lines.append("#     box given in the recipe")
+        if "label_fill" in v:
+            lines.append(f"#     label_fill {v['label_fill']}, no bounding box")
         if "resolutions" in v:
             lad = [r[0] for r in v["resolutions"]]
             lines.append(f"#     ladder shifted to {lad} nm — its bounding box cannot hold the "

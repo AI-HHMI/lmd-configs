@@ -32,8 +32,9 @@ its own and given a `weight` that makes the boxes together count as one volume (
 
 A recipe with `external: true` also takes the volumes outside data/: the rows of the pinned
 census that corpus/external.yaml lists (whole volumes in other labs' folders, as N5, precomputed
-or zarr). They pass the same gates as a store. An LMD store that is a crop of an external volume
-the config holds (the entry's `covers:`) is left out, so its tissue is not drawn twice.
+or zarr). They pass the same gates as a store. A store of data/ that is a crop of an external volume
+the config holds (the entry's `covers:`) is left out, so its tissue is not drawn twice; so is
+another external volume that is such a crop.
 
 Nothing here reads a labeled recipe: an unlabeled config may contain volumes a labeled one names.
 `python overlap.py PRETRAIN EVAL` reports what two configs share.
@@ -280,11 +281,12 @@ def build(recipe, census: Census) -> tuple[str, dict]:
                     f"corpus/external.yaml gives {name} the path {listed.path}, and "
                     f"{census.name} recorded it at {store.path}. The census pins what a volume "
                     "holds, so a volume that moved needs a new one (python measure.py --census).")
-        else:
-            by = next((e for e in held_external if external[e].covers_store(name)), None)
-            if by is not None:
-                dropped.append((name, "covered", by))
-                continue
+        # A crop of a volume this config holds is left out, whether it is a store of data/ or
+        # itself a volume outside it (which the file lists after the volume it was cut from).
+        by = next((e for e in held_external if external[e].covers_store(name)), None)
+        if by is not None:
+            dropped.append((name, "covered", by))
+            continue
         if not store.readable:
             dropped.append((name, "unreadable", store.error))
             continue
@@ -522,9 +524,13 @@ def _emit(recipe, census, kept, dropped, overridden, clipped, quarantine, box_sh
             by_volume: dict[str, int] = {}
             for _, vol in covered:
                 by_volume[vol] = by_volume.get(vol, 0) + 1
+            outside_names = {s.name for s in census.external_stores}
+            n_out = sum(1 for name, _ in covered if name in outside_names)
+            what = (f"{len(covered)} store(s) of data/ are" if not n_out else
+                    f"{len(covered) - n_out} store(s) of data/ and {n_out} volume(s) outside it are")
             lines += [
                 "#",
-                f"# {len(covered)} store(s) of data/ are left out as \"covered\": each is a crop of "
+                f"# {what} left out as \"covered\": each is a crop of "
                 "an external volume this",
                 "# config holds (`covers:` in corpus/external.yaml), so its tissue would be drawn "
                 "twice. Stores per volume:",

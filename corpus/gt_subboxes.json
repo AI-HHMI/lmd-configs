@@ -99,5 +99,295 @@
   "fg": 0.8803477250039577,
   "gvox": 1.073741824,
   "instances": 22462
+ },
+ "em-drosophila-flyem-optic-lobe/full::proofread-cell-optic-lobe-v1.1::x11392-24448,y14848-19584,z27648-36864": {
+  "label": "proofread-cell-optic-lobe-v1.1",
+  "bbox_xyz": [
+   [
+    11392,
+    24448
+   ],
+   [
+    14848,
+    19584
+   ],
+   [
+    27648,
+    36864
+   ]
+  ],
+  "fg": 0.913024962878456,
+  "gvox": 569.854918656,
+  "instances": 4449632,
+  "level": 2,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   36864,
+   55296,
+   45056
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-optic-lobe/full::proofread-cell-optic-lobe-v1.1::x11520-28416,y26496-43776,z40960-44032": {
+  "label": "proofread-cell-optic-lobe-v1.1",
+  "bbox_xyz": [
+   [
+    11520,
+    28416
+   ],
+   [
+    26496,
+    43776
+   ],
+   [
+    40960,
+    44032
+   ]
+  ],
+  "fg": 0.8646785946584489,
+  "gvox": 896.90996736,
+  "instances": 6702539,
+  "level": 2,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   36864,
+   55296,
+   45056
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-optic-lobe/full::proofread-cell-optic-lobe-v1.1::x15104-24064,y18176-46208,z21504-27648": {
+  "label": "proofread-cell-optic-lobe-v1.1",
+  "bbox_xyz": [
+   [
+    15104,
+    24064
+   ],
+   [
+    18176,
+    46208
+   ],
+   [
+    21504,
+    27648
+   ]
+  ],
+  "fg": 0.8948706523831395,
+  "gvox": 1543.16832768,
+  "instances": 10728038,
+  "level": 3,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   36864,
+   55296,
+   45056
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-optic-lobe/full::proofread-cell-optic-lobe-v1.1::x28416-32384,y25088-42752,z30720-40960": {
+  "label": "proofread-cell-optic-lobe-v1.1",
+  "bbox_xyz": [
+   [
+    28416,
+    32384
+   ],
+   [
+    25088,
+    42752
+   ],
+   [
+    30720,
+    40960
+   ]
+  ],
+  "fg": 0.9070724603225829,
+  "gvox": 717.72930048,
+  "instances": 6203462,
+  "level": 2,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   36864,
+   55296,
+   45056
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-optic-lobe/full::proofread-cell-optic-lobe-v1.1::x6912-28416,y19584-48384,z27648-40960": {
+  "label": "proofread-cell-optic-lobe-v1.1",
+  "bbox_xyz": [
+   [
+    6912,
+    28416
+   ],
+   [
+    19584,
+    48384
+   ],
+   [
+    27648,
+    40960
+   ]
+  ],
+  "fg": 0.9248734030997214,
+  "gvox": 8244.3239424,
+  "instances": 61303900,
+  "level": 3,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   36864,
+   55296,
+   45056
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x300-2333,y393-9070,z158-1254": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    300,
+    2333
+   ],
+   [
+    393,
+    9070
+   ],
+   [
+    158,
+    1254
+   ]
+  ],
+  "fg": 0.5756840355303088,
+  "gvox": 19.333813736,
+  "instances": 27484,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x3869-7380,y393-9070,z158-1254": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    3869,
+    7380
+   ],
+   [
+    393,
+    9070
+   ],
+   [
+    158,
+    1254
+   ]
+  ],
+  "fg": 0.5664997340286897,
+  "gvox": 33.389581912,
+  "instances": 43463,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x2333-3869,y393-2810,z158-1254": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    2333,
+    3869
+   ],
+   [
+    393,
+    2810
+   ],
+   [
+    158,
+    1254
+   ]
+  ],
+  "fg": 0.5650070815923374,
+  "gvox": 4.068913152,
+  "instances": 5927,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x2333-3869,y4090-6266,z158-1254": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    2333,
+    3869
+   ],
+   [
+    4090,
+    6266
+   ],
+   [
+    158,
+    1254
+   ]
+  ],
+  "fg": 0.5765138505296759,
+  "gvox": 3.663200256,
+  "instances": 4879,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x2333-3869,y7546-9070,z158-1254": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    2333,
+    3869
+   ],
+   [
+    7546,
+    9070
+   ],
+   [
+    158,
+    1254
+   ]
+  ],
+  "fg": 0.5781478044578191,
+  "gvox": 2.565586944,
+  "instances": 3455,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
  }
 }

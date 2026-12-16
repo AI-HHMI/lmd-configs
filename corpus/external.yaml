@@ -11,7 +11,12 @@
 #   format   zarr2 | zarr3 | n5 | precomputed
 #   covers   (optional) globs over the names of the stores of data/ that are crops of this volume. A config that
 #            holds the volume leaves those stores out, so their tissue is not drawn twice. (Rule of 2026-11-16:
-#            where LMD and a volume here overlap, use the larger one, which is the original.)
+#            where LMD and a volume here overlap, use the larger one, which is the original.) A glob may also
+#            match volumes of this file that are crops of this one; they are listed after it.
+#   labels   (optional) where the volume's labels are: <label name>: <path of the label's multiscale group or
+#            volume directory>. A label is stored in the volume's own format, which is how miao reads it, and is
+#            named as LMD names its labels, <provenance>-<class>-<name>. The census records the ones that open
+#            with the image, and a labeled recipe then names the volume and the label like a store's.
 #   note     (optional) what it is
 # A name follows LMD's scheme, <modality>-<species>-<source>-<specimen>/<crop>, with `full` as the crop of a whole
 # volume and, where LMD has crops of the same dataset, their parent. `select:` and describe.py read the first
@@ -67,8 +72,12 @@ em-drosophila-flyem-malecns-16nm/full:
 em-drosophila-flyem-optic-lobe/full:
   path: /nrs/flyem/optic-lobe/optic-lobe-grayscale
   format: precomputed
+  labels:
+    proofread-cell-optic-lobe-v1.1: /nrs/flyem/optic-lobe/optic-lobe-precomputed-seg-v1.1
   note: >
-    Drosophila optic lobe (FlyEM), FIB-SEM at 8 nm; lies inside the male CNS.
+    Drosophila optic lobe (FlyEM), FIB-SEM at 8 nm; lies inside the male CNS. Label: FlyEM's proofread neuron
+    segmentation of the optic lobe, v1.1 (2024-09-11), on the image's own grid; as affinity targets it equals
+    the male CNS v1.0 segmentation there (measured 2026-11-14).
 
 em-drosophila-flyem-yakuba-cns-z0422-17/full:
   path: /nrs/fibsem/render/n5/Z0422_17_VNC_1.n5/slab-align/run_20230615_200702/pass12
@@ -498,7 +507,7 @@ em-drosophila-flyem-abg/full:
 em-zebrafinch-FFN-j0126-areaX/full:
   path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126.zarr
   format: zarr2
-  covers: ["em-zebrafinch-FFN-j0126-areaX/crop-*"]
+  covers: ["em-zebrafinch-FFN-j0126-areaX/crop-*", "em-zebrafinch-FFN-j0126-areaX/lsd-crop-*"]
   note: >
     Zebra finch j0126, the whole realigned volume, 9 x 9 x 20 nm (/nrs/funke/sheridana/zebrafinch/
     zebrafinch_realigned.zarr/volumes/raw, which has no OME multiscales). LMD holds 33 labeled cubes of it.
@@ -587,3 +596,207 @@ exm-drosophila-flyliconn-FlyID25-mirrorscope-crop3/full:
   note: >
     LICONN FlyID25, MirrorScope crop 3, fused onto an isotropic grid of 157 nm, expansion 18x (the lab,
     2026-11-16).
+
+# The 33 labeled cubes of zebra finch j0126 in the LSD release (/nrs/funke/sheridana/lsd_data_upload/zebrafinch/
+# training): the image of each extends 1.8 um (x, y) and 2 um (z) past its labels, so a labeled recipe lists them
+# with `label_fill` and a patch centred on the labels takes its context from the cube. LMD holds the same cubes cut
+# to their labels (em-zebrafinch-FFN-j0126-areaX/crop-NNN_...), too small for a 256^3 patch at 8 nm; the numbers
+# here are LMD's. Wrappers of ours (scripts/make_zebrafinch_lsd_cubes.py in the wrappers folder): OME metadata plus
+# links to the owner's raw and neuron_ids arrays. They are crops of j0126/full above, which covers them.
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-001_z255-383_y1407-1663_x1535-1791:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z255-383_y1407-1663_x1535-1791.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z255-383_y1407-1663_x1535-1791.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-002_z2559-2687_y4991-5247_x4863-5119:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2559-2687_y4991-5247_x4863-5119.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2559-2687_y4991-5247_x4863-5119.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-003_z2815-2943_y5631-5887_x4607-4863:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2815-2943_y5631-5887_x4607-4863.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2815-2943_y5631-5887_x4607-4863.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-004_z2834-2984_y5311-5461_x5077-5227:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2834-2984_y5311-5461_x5077-5227.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2834-2984_y5311-5461_x5077-5227.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-005_z2868-3018_y5744-5894_x5157-5307:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2868-3018_y5744-5894_x5157-5307.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2868-3018_y5744-5894_x5157-5307.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-006_z2874-3024_y5707-5857_x5304-5454:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2874-3024_y5707-5857_x5304-5454.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2874-3024_y5707-5857_x5304-5454.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-007_z2934-3084_y5115-5265_x5140-5290:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2934-3084_y5115-5265_x5140-5290.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z2934-3084_y5115-5265_x5140-5290.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-008_z3096-3246_y5954-6104_x5813-5963:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3096-3246_y5954-6104_x5813-5963.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3096-3246_y5954-6104_x5813-5963.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-009_z3118-3268_y6538-6688_x6100-6250:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3118-3268_y6538-6688_x6100-6250.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3118-3268_y6538-6688_x6100-6250.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-010_z3126-3276_y6857-7007_x5694-5844:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3126-3276_y6857-7007_x5694-5844.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3126-3276_y6857-7007_x5694-5844.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-011_z3436-3586_y599-749_x2779-2929:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3436-3586_y599-749_x2779-2929.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3436-3586_y599-749_x2779-2929.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-012_z3438-3588_y2775-2925_x3476-3626:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3438-3588_y2775-2925_x3476-3626.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3438-3588_y2775-2925_x3476-3626.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-013_z3456-3606_y3188-3338_x4043-4193:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3456-3606_y3188-3338_x4043-4193.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3456-3606_y3188-3338_x4043-4193.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-014_z3492-3642_y7888-8038_x8374-8524:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3492-3642_y7888-8038_x8374-8524.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3492-3642_y7888-8038_x8374-8524.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-015_z3492-3642_y841-991_x381-531:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3492-3642_y841-991_x381-531.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3492-3642_y841-991_x381-531.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-016_z3596-3746_y3888-4038_x3661-3811:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3596-3746_y3888-4038_x3661-3811.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3596-3746_y3888-4038_x3661-3811.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-017_z3604-3754_y4101-4251_x3493-3643:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3604-3754_y4101-4251_x3493-3643.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3604-3754_y4101-4251_x3493-3643.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-018_z3608-3758_y3829-3979_x3423-3573:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3608-3758_y3829-3979_x3423-3573.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3608-3758_y3829-3979_x3423-3573.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-019_z3702-3852_y9605-9755_x2244-2394:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3702-3852_y9605-9755_x2244-2394.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3702-3852_y9605-9755_x2244-2394.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-020_z3710-3860_y8691-8841_x2889-3039:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3710-3860_y8691-8841_x2889-3039.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3710-3860_y8691-8841_x2889-3039.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-021_z3722-3872_y4548-4698_x2879-3029:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3722-3872_y4548-4698_x2879-3029.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3722-3872_y4548-4698_x2879-3029.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-022_z3734-3884_y4315-4465_x2209-2359:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3734-3884_y4315-4465_x2209-2359.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3734-3884_y4315-4465_x2209-2359.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-023_z3914-4064_y9035-9185_x2573-2723:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3914-4064_y9035-9185_x2573-2723.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z3914-4064_y9035-9185_x2573-2723.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-024_z4102-4252_y6330-6480_x1899-2049:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4102-4252_y6330-6480_x1899-2049.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4102-4252_y6330-6480_x1899-2049.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-025_z4312-4462_y9341-9491_x2419-2569:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4312-4462_y9341-9491_x2419-2569.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4312-4462_y9341-9491_x2419-2569.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-026_z4440-4590_y7294-7444_x2350-2500:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4440-4590_y7294-7444_x2350-2500.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4440-4590_y7294-7444_x2350-2500.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-027_z4801-4951_y10154-10304_x1972-2122:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4801-4951_y10154-10304_x1972-2122.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4801-4951_y10154-10304_x1972-2122.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-028_z4905-5055_y928-1078_x1729-1879:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4905-5055_y928-1078_x1729-1879.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4905-5055_y928-1078_x1729-1879.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-029_z4951-5101_y9415-9565_x2272-2422:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4951-5101_y9415-9565_x2272-2422.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z4951-5101_y9415-9565_x2272-2422.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-030_z5001-5151_y9426-9576_x2197-2347:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z5001-5151_y9426-9576_x2197-2347.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z5001-5151_y9426-9576_x2197-2347.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-031_z5119-5247_y1023-1279_x1663-1919:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z5119-5247_y1023-1279_x1663-1919.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z5119-5247_y1023-1279_x1663-1919.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-032_z5405-5555_y10490-10640_x3406-3556:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z5405-5555_y10490-10640_x3406-3556.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z5405-5555_y10490-10640_x3406-3556.zarr/labels/neuron_ids
+
+em-zebrafinch-FFN-j0126-areaX/lsd-crop-033_z734-884_y9561-9711_x563-713:
+  path: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z734-884_y9561-9711_x563-713.zarr/raw
+  format: zarr2
+  labels:
+    public_gt-cell-neuron_ids: /groups/miaai/miaai/lmd-external-wrappers/zebrafinch_j0126_lsd_cubes/gt_z734-884_y9561-9711_x563-713.zarr/labels/neuron_ids

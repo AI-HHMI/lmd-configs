@@ -43,7 +43,7 @@
 #             species / source is named `sel-<tokens>` from the tokens themselves, so that part
 #             cannot disagree with the recipe; a selection by glob is named `glob-<tag>` by you.
 #             The trailing flags appear only when they are not the default. Settings that change
-#             no volume and no ladder (output_axes, samples_per_epoch, cache_bytes) are not in
+#             no volume and no ladder (output_axes, samples_per_epoch) are not in
 #             the name. `_defaults.yaml` and other files starting with "_" are skipped: reserved
 #             for shared settings and sweep definitions.
 #
@@ -97,7 +97,6 @@
 #
 #   output_axes:       optional, default "lcxyz".
 #   samples_per_epoch: optional, default 1000.
-#   cache_bytes:       optional, default unset (miao's own default).
 #   notes:             optional. Free text, for anything a reader should know.
 #   search_margin:     optional, default 1.25. Advanced. Headroom the ladder search leaves on
 #                      each axis so no volume is left with a single valid patch centre (which
@@ -285,14 +284,22 @@
 #
 #   volumes:    REQUIRED unless `labels:` is given; non-empty if present. Listed volumes come
 #               first in the config, in this order. Each entry:
-#     store:    REQUIRED. Volume name as the census spells it, "<parent>/<crop>".
+#     store:    REQUIRED. Volume name as the census spells it, "<parent>/<crop>": a store of
+#               ../data, or a volume of corpus/external.yaml that lists the label under `labels:`.
 #     name:     REQUIRED. Short, stable name used in the output config. Must be unique.
-#     label:    REQUIRED. Label group under labels/. Must be real GT — `auto_pred-*` is model
-#               output, and scoring against it measures agreement with another segmentation.
-#     region:   OPTIONAL, default "whole" — use the label's full measured extent. Or a centred
-#               sub-box edge [x, y, z] in level-0 voxels, for a volume too large to score whole.
-#               This is also what `measure.py --gt` reads to decide what to measure, so there is
-#               no second list to keep in sync.
+#     label:    REQUIRED. Label group under labels/ (for a volume outside ../data: a label name
+#               corpus/external.yaml gives it). Must be real GT — `auto_pred-*` is model output,
+#               and scoring against it measures agreement with another segmentation.
+#     region:   OPTIONAL, default "whole" — use the label's full measured extent. Or a box,
+#               {x: [lo, hi], y: [lo, hi], z: [lo, hi]} in the image's level-0 voxels, for a volume
+#               that supplies several pieces (a test box, a fit box, what is left for training):
+#               list the store once per piece, each under its own name. Or, the older form, a
+#               centred sub-box edge [x, y, z]. This is also what `measure.py --gt` reads to decide
+#               what to measure, so there is no second list to keep in sync.
+#     label_fill: OPTIONAL, with region "whole" only. miao's volume option of that name, e.g. -1,
+#               for a label smaller than the patch whose image extends past it: the entry carries
+#               no bounding box, a window is centred anywhere on the label array, and the label
+#               voxels it reads outside the array take this value, which the loss has to ignore.
 #     note:     OPTIONAL. Why this volume is in the set. Emitted into the config header.
 #
 #   labels:     REQUIRED unless `volumes:` is given. Label-group name patterns (globs), in order of

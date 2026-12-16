@@ -285,6 +285,30 @@ their total size.
 A recipe without the key reads a census as if it held no external volume, so its config does not
 change when volumes are added to the file.
 
+### Labels of a volume outside `../data`
+
+An entry may also say where the volume's labels are, under names that follow LMD's
+(`<provenance>-<class>-<name>`):
+
+```yaml
+em-drosophila-flyem-optic-lobe/full:
+  path: /nrs/flyem/optic-lobe/optic-lobe-grayscale
+  format: precomputed
+  labels:
+    proofread-cell-optic-lobe-v1.1: /nrs/flyem/optic-lobe/optic-lobe-precomputed-seg-v1.1
+```
+
+A label is stored in the volume's own format, because that is how miao reads it. The census
+records the labels that open with the image (same spatial axis order, voxel sizes in nm), and a
+labeled recipe then names the volume like a store: `store:` is the entry's name and `label:` one
+of those label names. In the config such an entry's `path` is the folder that holds both the
+image and the label, and `image_key` and `label_key` name them inside it.
+
+A large volume is listed once per box, with `region: {x: [lo, hi], y: [lo, hi], z: [lo, hi]}`;
+`measure.py --gt` measures the label inside each box. A labeled volume that is a crop of another
+volume of the file (a cube kept in its owner's folder) goes under that volume's `covers`, after
+it in the file, so that an unlabeled config holding the volume leaves the cube's image out.
+
 ## Selecting labeled volumes by label name
 
 A labeled recipe can select its volumes by label-group name instead of listing them, which is

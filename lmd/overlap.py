@@ -43,6 +43,7 @@ import yaml
 from .corpus import load_external
 from .describe import (
     h_vox,
+    image_path,
     is_external,
     probe_external,
     probe_store,
@@ -84,14 +85,18 @@ def entries(cfg: dict) -> list[Entry]:
     order = spatial_order(cfg.get("output_axes", "lcxyz"))
     out = []
     for v in cfg.get("volumes") or []:
-        path = os.path.realpath(v["path"])
-        # From the path for a store of data/; from the name for a volume outside it, whose path is
-        # a folder of another lab (each box of one held to several is the same volume).
-        parent, crop = volume_key({**v, "path": path})
+        ext = is_external(v)
+        # A volume outside data/ is known by where its IMAGE is: an unlabeled config gives that as
+        # `path`, a labeled one gives the folder that holds the image and its label.
+        path = os.path.realpath(image_path(v) if ext else v["path"])
+        # From the path for a store of data/; from the registry or the name for a volume outside
+        # it, whose path is a folder of another lab (each box of one held to several is the same
+        # volume).
+        parent, crop = volume_key(v) if ext else volume_key({**v, "path": path})
         box = v.get("bounding_box")
         out.append(Entry(name=v["name"], path=path, parent=parent, crop=crop,
                          box=[list(b) for b in to_xyz(box, order)] if box else None,
-                         volume=v if is_external(v) else None))
+                         volume=v if ext else None))
     return out
 
 

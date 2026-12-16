@@ -542,3 +542,10 @@ def test_external_is_unlabeled_only(tmp_path):
     with pytest.raises(RecipeError, match="unknown key"):
         load(_recipe(tmp_path, LABELED + "volumes:\n  - {store: a/b, name: n, label: l}\n"
                                          "external: true\n"))
+
+
+def test_cache_bytes_is_no_longer_a_recipe_key(tmp_path):
+    """miao 0.6.0 moved the setting into `tensorstore_context` and refuses a config that carries
+    `cache_bytes`, so a recipe that sets it is told so rather than building an unloadable config."""
+    with pytest.raises(RecipeError, match="no longer a recipe key"):
+        load(_recipe(tmp_path, UNLABELED + "cache_bytes: 1073741824\n"))

@@ -45,7 +45,7 @@ from pathlib import Path
 
 import yaml
 
-from .corpus import DEFAULT_WINDOW, taxonomy, window_label, windows_registry
+from .corpus import DEFAULT_WINDOW, _read_box, taxonomy, window_label, windows_registry
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -92,7 +92,6 @@ COMMON_OPTIONAL = {
     "tag": "",
     "output_axes": "lcxyz",
     "samples_per_epoch": 1000,
-    "cache_bytes": None,
     "notes": "",
     # Advanced, rarely set. Changes how much room the ladder search leaves on each axis,
     # which changes which ladder a volume gets -- so it is here rather than a constant in
@@ -187,7 +186,7 @@ REJECTION_KEYS = {"what", "why", "specimens"}
 GATE_KEYS = {"min_gt_density", "budget_gvox", "min_distinct_labels", "patch_probes",
              "min_region_gvox", "fit_patch"}
 VOLUME_REQUIRED = ("store", "name", "label")
-VOLUME_OPTIONAL = {"region": "whole", "note": ""}
+VOLUME_OPTIONAL = {"region": "whole", "note": "", "label_fill": None}
 
 
 class RecipeError(Exception):
@@ -215,23 +214,49 @@ class Gates:
 class LabeledVolume:
     """One enumerated labeled volume.
 
-    `region` is either "whole" (use the label's full measured extent) or a three-element
-    [x, y, z] sub-box edge in level-0 voxels, centred, for a volume too large to score whole.
-    Which one it is decides whether `lmd.gt` measures it into gt_regions.json or
-    gt_subboxes.json, so the recipe is also the input to the measurement pass -- there is no
-    second list to keep in sync.
+    `store` is a store of data/ or a volume of corpus/external.yaml that lists `label` among its
+    labels. `region` says which part of the label is used:
+
+      "whole"                         the label's full measured extent;
+      {x: [lo, hi], y: ..., z: ...}   a box, in the image's level-0 voxels: for a volume that
+                                      supplies several pieces (a test box, a fit box and what is
+                                      left for training), which only their position tells apart;
+      [x, y, z]                       a centred sub-box of this edge, the older form, kept for the
+                                      sets that were measured with it.
+
+    Which one it is decides what `lmd.gt` measures and under which key, so the recipe is also the
+    input to the measurement pass -- there is no second list to keep in sync.
+
+    `label_fill` is miao's volume option of that name: the entry then carries no bounding box, a
+    window only has to have its centre on the label array, and the part of its label outside the
+    array takes this value (one the loss ignores, such as -1). For a label smaller than the patch
+    whose image extends past it.
     """
 
     store: str
     name: str
     label: str
-    region: str | list[int] = "whole"
+    region: str | list[int] | dict = "whole"
     note: str = ""
     pattern: str = ""            # the `labels:` pattern that selected it; "" if listed by hand
+    label_fill: int | None = None
 
     @property
     def is_subbox(self) -> bool:
-        return self.region != "whole"
+        """A centred sub-box, given by its edge."""
+        return isinstance(self.region, list)
+
+    @property
+    def is_box(self) -> bool:
+        """A box given by its position."""
+        return isinstance(self.region, dict)
+
+    @property
+    def box_xyz(self) -> list[list[int]] | None:
+        """The box of an `is_box` entry as [[lo, hi], [lo, hi], [lo, hi]] in x, y, z."""
+        if not self.is_box:
+            return None
+        return [[int(self.region[a][0]), int(self.region[a][1])] for a in "xyz"]
 
 
 @dataclass(frozen=True)
@@ -315,7 +340,6 @@ class Recipe:
     patch: int
     output_axes: str
     samples_per_epoch: int
-    cache_bytes: int | None
     notes: str
     search_margin: float = 1.25
     on_missing_window: str = "refuse"
@@ -396,7 +420,7 @@ class Recipe:
 
         Every setting that changes what a config contains is in it, in a fixed order, so that a
         directory listing reads as a table and two recipes cannot differ invisibly. Settings that
-        change no volume and no ladder (output_axes, samples_per_epoch, cache_bytes) are not.
+        change no volume and no ladder (output_axes, samples_per_epoch) are not.
         Optional parts appear only when they are not the default, so the common case stays short.
 
             unlabeled    [ext_][sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>
@@ -507,8 +531,6 @@ class Recipe:
         g["patch_size"] = [self.patch] * 3
         g["output_axes"] = self.output_axes
         g["samples_per_epoch"] = self.samples_per_epoch
-        if self.cache_bytes is not None:
-            g["cache_bytes"] = self.cache_bytes
         return g
 
 
@@ -693,8 +715,8 @@ def _check_gates(path: Path, raw) -> Gates:
 
 def _check_volumes(path: Path, raw) -> list[LabeledVolume]:
     if not isinstance(raw, list) or not raw:
-        _fail(path, "volumes must be a non-empty list of {store, name, label[, region, note]} "
-                    "entries. Omit the key to select volumes by `labels:` alone.")
+        _fail(path, "volumes must be a non-empty list of {store, name, label[, region, "
+                    "label_fill, note]} entries. Omit the key to select volumes by `labels:` alone.")
     allowed = set(VOLUME_REQUIRED) | set(VOLUME_OPTIONAL)
     out: list[LabeledVolume] = []
     seen: set[str] = set()
@@ -714,13 +736,29 @@ def _check_volumes(path: Path, raw) -> list[LabeledVolume]:
                         "because they become the miao volume names in the output")
         seen.add(name)
         region = v.get("region", "whole")
-        if region != "whole":
+        if isinstance(region, dict):
+            problems = [f"unknown key {k!r}" for k in sorted(set(map(str, region)) - set("xyz"))]
+            box = _read_box(region, problems)
+            if problems:
+                _fail(path, f"{where}.region, as a box, must read {{x: [lo, hi], y: [lo, hi], "
+                            "z: [lo, hi]}} in the image's level-0 voxels: " + "; ".join(problems))
+            region = {a: [box[a][0], box[a][1]] for a in "xyz"}
+        elif region != "whole":
             if (not isinstance(region, list) or len(region) != 3
                     or not all(isinstance(e, int) and e > 0 for e in region)):
                 _fail(path, f"{where}.region must be \"whole\" or a centred sub-box edge as three "
-                            f"positive integers [x, y, z] in level-0 voxels, got {region!r}")
+                            f"positive integers [x, y, z] in level-0 voxels, got {region!r}. "
+                            "(A box at a given position is {x: [lo, hi], y: [lo, hi], z: [lo, hi]}.)")
+        fill = v.get("label_fill")
+        if fill is not None:
+            if isinstance(fill, bool) or not isinstance(fill, int):
+                _fail(path, f"{where}.label_fill must be an integer, the label value of the voxels "
+                            f"a window reads past the label array (e.g. -1), got {fill!r}")
+            if region != "whole":
+                _fail(path, f"{where}: label_fill goes with region: whole. The entry then carries "
+                            "no bounding box, and a window is centred anywhere on the label array.")
         out.append(LabeledVolume(store=str(v["store"]), name=name, label=str(v["label"]),
-                              region=region, note=str(v.get("note", ""))))
+                              region=region, note=str(v.get("note", "")), label_fill=fill))
     return out
 
 
@@ -852,6 +890,11 @@ def load(path: Path | str) -> Recipe:
     kind = raw.get("kind")
     if kind not in KINDS:
         _fail(path, f"kind must be one of {list(KINDS)}, got {kind!r}")
+    if "cache_bytes" in raw:
+        _fail(path, "cache_bytes is no longer a recipe key. miao 0.6.0 moved the setting into "
+                    "`tensorstore_context` (cache_pool: {total_bytes_limit: <bytes>}) and refuses "
+                    "a config that still carries `cache_bytes`. Remove the line; miao's default is "
+                    "1 GB per worker.")
     if kind == "labeled" and "select" in raw:
         _fail(path, "select is an unlabeled-recipe key. A labeled recipe lists its volumes under "
                     "`volumes:` or selects them by label name under `labels:`, and leaves out a "
@@ -914,7 +957,6 @@ def load(path: Path | str) -> Recipe:
         ladder_nm=ladder, resolution_range_nm=res_range, patch=patch,
         output_axes=str(raw.get("output_axes", COMMON_OPTIONAL["output_axes"])),
         samples_per_epoch=int(raw.get("samples_per_epoch", COMMON_OPTIONAL["samples_per_epoch"])),
-        cache_bytes=(int(raw["cache_bytes"]) if raw.get("cache_bytes") is not None else None),
         notes=str(raw.get("notes", "")),
         search_margin=margin,
         on_missing_window=omw,

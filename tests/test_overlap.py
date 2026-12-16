@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import pytest
 import yaml
 
 from lmd import overlap
@@ -63,11 +64,17 @@ def test_committed_single_scale_pair(capsys):
     recipes = discover()
     pre = next(r.out_path for r in recipes
                if r.kind == "unlabeled" and r.scale_class == "singlescale" and r.select is None)
-    ev = next(r.out_path for r in recipes
-              if r.kind == "labeled" and r.scale_class == "singlescale" and not r.crop_regions_to)
+    ev = next((r.out_path for r in recipes
+               if r.kind == "labeled" and r.scale_class == "singlescale" and not r.crop_regions_to), None)
+    if ev is None:
+        pytest.skip("no committed single-scale labeled config to compare with")
     pre_cfg, ev_cfg = yaml.safe_load(pre.read_text()), yaml.safe_load(ev.read_text())
-    in_pre = {os.path.realpath(v["path"]) for v in pre_cfg["volumes"]}
-    expected = {v["name"] for v in ev_cfg["volumes"] if os.path.realpath(v["path"]) in in_pre}
+
+    def image(v):          # where the image is: a labeled entry outside data/ names the folder above it
+        return os.path.realpath(os.path.join(v["path"], v.get("image_key") or ""))
+
+    in_pre = {image(v) for v in pre_cfg["volumes"]}
+    expected = {v["name"] for v in ev_cfg["volumes"] if image(v) in in_pre}
 
     shared, _ = compare(entries(pre_cfg), entries(ev_cfg))
     assert {s.eval.name for s in shared} == expected

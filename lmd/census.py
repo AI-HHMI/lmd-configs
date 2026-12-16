@@ -66,8 +66,10 @@ def scan_external() -> list[dict]:
 
     A row is what a store's row is, read at the volume's finest level, plus `path` and `format`
     (the latter only for N5 and precomputed; a zarr volume has its `zarr_version`). `image_key` is
-    empty, because `path` is the multiscale group or volume directory itself. A volume that cannot
-    be read, or whose axes are not in nm, gets an `error` and is dropped by every build.
+    empty, because `path` is the multiscale group or volume directory itself. `labels` holds the
+    names of the labels the entry declares that can be read with the image (`_external_labels`).
+    A volume that cannot be read, or whose axes are not in nm, gets an `error` and is dropped by
+    every build.
     """
     entries = load_external()
     if not entries:
@@ -107,10 +109,39 @@ def scan_external() -> list[dict]:
                 n_channels=int(s0.shape[names.index("c")]) if "c" in names else 1,
                 labels="", error="", note="",
             )
+            good, bad = _external_labels(e, row["spatial_axes"], read_metadata)
+            row.update(labels=";".join(good), note="; ".join(bad))
         except Exception as exc:  # noqa: BLE001  (whatever a foreign store can raise is the finding)
             row.update(error=" ".join(f"{type(exc).__name__}: {exc}".split())[:300])
         rows.append(row)
     return rows
+
+
+def _external_labels(entry, image_spatial: str, read_metadata) -> tuple[list[str], list[str]]:
+    """(names of the entry's labels a labeled recipe can use, what is wrong with the others).
+
+    A label is usable when it opens in the volume's own format, which is how miao reads it, with
+    the image's spatial axes in the image's order and voxel sizes in nm. A label that fails is not
+    an error of the volume, whose image still goes into unlabeled configs: the row's note says why
+    no labeled recipe can name that label.
+    """
+    good, bad = [], []
+    for label, lpath in entry.labels:
+        try:
+            m = read_metadata(lpath, "", entry.format)
+            names = list(m.axis_names)
+            spatial = [i for i, a in enumerate(names) if a in "xyz"]
+            order = "".join(names[i] for i in spatial)
+            if order != image_spatial:
+                raise ValueError(f"its spatial axes are {order!r}, the image's {image_spatial!r}")
+            units = sorted({str(m.axes[i].get("unit") or "") for i in spatial})
+            if any(u not in NM_UNITS for u in units):
+                raise ValueError(f"its voxel sizes are in {units}, not nm")
+            good.append(label)
+        except Exception as exc:  # noqa: BLE001  (whatever a foreign store can raise is the finding)
+            why = f"label {label} cannot be used ({type(exc).__name__}: {exc})"
+            bad.append(" ".join(why.split())[:240])
+    return good, bad
 
 
 def default_path() -> Path:

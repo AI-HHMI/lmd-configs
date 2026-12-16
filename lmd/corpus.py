@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import csv
 import fnmatch
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -393,6 +394,8 @@ def load_tissue_boxes(path: Path = TISSUE_BOXES) -> dict[str, list[dict[str, tup
 # How an external volume is stored, as corpus/external.yaml and miao's `format` spell it. The
 # first two are OME-NGFF zarr.
 EXTERNAL_FORMATS = ("zarr2", "zarr3", "n5", "precomputed")
+# A label name of an external volume, in LMD's scheme: <provenance>-<class>-<name>.
+LABEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.]*(-[A-Za-z0-9_.]+)+")
 
 
 @dataclass(frozen=True)
@@ -402,21 +405,30 @@ class External:
     name: str                      # "<parent>/<crop>", in LMD's naming scheme
     path: Path                     # its multiscale group (zarr, N5) or volume directory (precomputed)
     format: str                    # one of EXTERNAL_FORMATS
-    covers: tuple[str, ...] = ()   # globs over the names of the LMD stores cut from this volume
+    covers: tuple[str, ...] = ()   # globs over the names of the volumes cut from this one
     note: str = ""
+    # (label name, path of the label's multiscale group or volume directory), in the file's order.
+    # A label is stored in the volume's own format: miao reads it that way.
+    labels: tuple[tuple[str, Path], ...] = ()
 
     def covers_store(self, name: str) -> bool:
         return any(fnmatch.fnmatch(name, g) for g in self.covers)
+
+    def label_path(self, label: str) -> Path | None:
+        """Where the label named `label` is, or None when the entry lists no such label."""
+        return dict(self.labels).get(label)
 
 
 def load_external(path: Path = EXTERNAL) -> dict[str, External]:
     """The volumes outside data/ that a recipe with `external: true` takes, keyed by name.
 
     The file's header says what belongs in it. An entry needs `path` and `format`. `covers` lists
-    the LMD stores that are crops of the volume, which a config holding the volume leaves out, and
-    `note` is free text. A name follows LMD's `<modality>-<species>-<source>-<specimen>/<crop>`,
-    so a recipe's `select:` and `describe.py` read it like any store's. Only the form is checked
-    here: whether a volume opens, and what it holds, is the census's finding.
+    the volumes that are crops of this one, which a config holding it leaves out. `labels` maps a
+    label name to where that label is stored, in the volume's own format: it is what lets a labeled
+    recipe name the volume. `note` is free text. A name follows LMD's
+    `<modality>-<species>-<source>-<specimen>/<crop>`, so a recipe's `select:` and `describe.py`
+    read it like any store's. Only the form is checked here: whether a volume and its labels open,
+    and what they hold, is the census's finding.
     """
     if not path.is_file():
         return {}
@@ -428,7 +440,7 @@ def load_external(path: Path = EXTERNAL) -> dict[str, External]:
             raise SystemExit(f"{path}: {name}: expected a mapping with path and format, "
                              f"got {entry!r}")
         problems = [f"unknown key {k!r}"
-                    for k in sorted(set(entry) - {"path", "format", "covers", "note"})]
+                    for k in sorted(set(entry) - {"path", "format", "covers", "note", "labels"})]
         parent, _, crop = name.partition("/")
         if not crop or "/" in crop or not all(taxonomy(parent)):
             problems.append("the name must read <modality>-<species>-<source>-<specimen>/<crop>, "
@@ -443,8 +455,16 @@ def load_external(path: Path = EXTERNAL) -> dict[str, External]:
         if not isinstance(covers, list) or not all(isinstance(g, str) and g for g in covers):
             problems.append(f"`covers` must be a list of store-name globs, got {covers!r}")
             covers = []
+        labels = entry.get("labels", {})
+        if not isinstance(labels, dict) or not all(
+                isinstance(k, str) and LABEL_NAME.fullmatch(k) and isinstance(v, str)
+                and v.startswith("/") for k, v in labels.items()):
+            problems.append("`labels` must map label names (<provenance>-<class>-<name>, as LMD "
+                            f"names its labels) to absolute paths, got {labels!r}")
+            labels = {}
         if problems:
             raise SystemExit(f"{path}: {name}: " + "; ".join(problems))
         out[name] = External(name=name, path=Path(p), format=fmt, covers=tuple(covers),
-                             note=" ".join(str(entry.get("note", "")).split()))
+                             note=" ".join(str(entry.get("note", "")).split()),
+                             labels=tuple((k, Path(v)) for k, v in labels.items()))
     return out

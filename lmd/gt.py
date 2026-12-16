@@ -38,6 +38,15 @@ the finest level on which that box holds at most MAX_COUNTED voxels: level 0 for
 Until 2026-12-01 all three came from the coarse level, where thin objects have dropped out:
 densities read up to 7.3 points low (phDye20: 29.5% against 34.0%, across the 30% gate), and a
 box was only good to one coarse voxel.
+
+BOXES. An entry whose `region:` names a box by its position is measured inside that box
+(`measure_box`) and recorded under the store, the label and the box, so one label can supply
+several pieces. The older centred form (`measure_subbox`) keeps its key, the store and the label
+alone, and its records.
+
+OUTSIDE data/. A volume of corpus/external.yaml that declares the label is read through miao's own
+readers (`_external_source`): an N5 group, a precomputed volume or a zarr group in another lab's
+folder. Everything after the read is the same code.
 """
 
 from __future__ import annotations
@@ -49,7 +58,7 @@ from pathlib import Path
 import numpy as np
 import zarr
 
-from .corpus import DATA, REPO, load_census, load_quarantine
+from .corpus import DATA, REPO, load_census, load_external, load_quarantine
 from .recipe import select_by_labels
 
 REGIONS = REPO / "corpus" / "gt_regions.json"
@@ -236,6 +245,77 @@ def _label_frame(store_name: str, label: str) -> _Frame:
                   image_axes=img_axes, image_shape=list(img_shape))
 
 
+class _TsArray:
+    """A tensorstore handle read like the zarr arrays `scan` indexes: `a[slices]` is a numpy array."""
+
+    def __init__(self, handle):
+        self._handle = handle
+        self.shape = tuple(int(s) for s in handle.shape)
+        self.ndim = len(self.shape)
+
+    def __getitem__(self, index):
+        return np.asarray(self._handle[index].read().result())
+
+
+_EXTERNAL: dict | None = None
+
+
+def _external(store_name: str):
+    """The corpus/external.yaml entry of a volume outside data/; None for a store of data/."""
+    global _EXTERNAL
+    if _EXTERNAL is None:
+        _EXTERNAL = load_external()
+    return _EXTERNAL.get(store_name)
+
+
+def _external_source(ext, label: str):
+    """`_source` for a volume outside data/, through the readers miao itself uses (N5, precomputed,
+    zarr). miao's per-level voxel sizes and origins hold the outer transform already."""
+    import tensorstore as ts
+    from miao.formats import read_metadata
+    from miao.store import open_store
+
+    lpath = ext.label_path(label)
+    if lpath is None:
+        raise ValueError(f"corpus/external.yaml lists no label {label!r} for {ext.name}")
+    img, lab = read_metadata(ext.path, "", ext.format), read_metadata(lpath, "", ext.format)
+
+    def level0(meta):
+        names = list(meta.axis_names)
+        idx = [i for i, a in enumerate(names) if a in "xyz"]
+        s = meta.scales[min(meta.scales)]
+        return ("".join(names[i] for i in idx), [int(s.shape[i]) for i in idx],
+                [float(s.scale_factors[i]) for i in idx],
+                [float(s.translation_or_zeros()[i]) for i in idx])
+
+    img_axes, img_shape, img_scale, img_trans = level0(img)
+    lab_axes, _, lab_scale, lab_trans = level0(lab)
+    order = [img_axes.index(c) for c in lab_axes]
+    # A label is measured once: nothing is worth caching. Built with tensorstore itself, because
+    # miao renamed its own helper's arguments in 0.6.0.
+    ctx = ts.Context({"cache_pool": {"total_bytes_limit": 0}})
+    found = [lab.scales[k] for k in sorted(lab.scales)]
+    levels = [_TsArray(open_store(Path(lpath) / s.path, ext.format, ctx, s.fixed_index))
+              for s in found]
+    ms = {"axes": [{"name": c, "type": "space"} for c in lab_axes],
+          "datasets": [{"path": s.path} for s in found]}
+    frame = _Frame(store=Path(ext.path), grp=Path(lpath), ms=ms, lab_axes=lab_axes,
+                   lab0=(lab_scale, lab_trans), img_shape=[img_shape[k] for k in order],
+                   img0=([img_scale[k] for k in order], [img_trans[k] for k in order]),
+                   image_axes=img_axes, image_shape=img_shape)
+    return frame, levels
+
+
+def _source(store_name: str, label: str):
+    """(frame, the label's pyramid levels, finest first) of one label: a store of data/ through its
+    zarr metadata, a volume of corpus/external.yaml through miao's readers."""
+    ext = _external(store_name)
+    if ext is not None:
+        return _external_source(ext, label)
+    f = _label_frame(store_name, label)
+    return f, [open_rel(f.store, f.grp, d["path"]) for d in f.ms["datasets"]]
+
+
 def _to_xyz(lo, hi, axes: str) -> list[list[int]]:
     return [[int(lo[axes.index(c)]), int(hi[axes.index(c)])] for c in "xyz"]
 
@@ -248,19 +328,38 @@ def label_array_box(store_name: str, label: str) -> list[list[int]]:
     `measure_whole` records is too small: it trims labelled background and, on small crops, leaves
     a box that cannot hold the patch. A recipe opts in with `box: label_array`.
     """
-    f = _label_frame(store_name, label)
-    shape0 = _spatial_shape(open_rel(f.store, f.grp, f.ms["datasets"][0]["path"]), f.ms)
+    f, levels = _source(store_name, label)
+    shape0 = _spatial_shape(levels[0], f.ms)
     lo0, hi0, _ = label_box_to_image([0] * len(shape0), shape0, shape0, shape0, f.lab0,
                                      f.img_shape, f.img0)
     return _to_xyz(lo0, hi0, f.lab_axes)
 
 
-def pick_level(store: Path, grp: Path, ds: list) -> int:
-    for i, entry in enumerate(ds):
-        a = open_rel(store, grp, entry["path"])
-        if int(np.prod(a.shape)) <= MAX_ELEMENTS:
-            return i
-    return len(ds) - 1
+def image_box_to_label(lo, hi, lab0_shape, lab0, img_shape, img0):
+    """The label level-0 voxels under a box of the image: `label_box_to_image` the other way.
+
+    Every argument is per spatial axis, in the LABEL's axis order; `lo`/`hi` are image level-0
+    voxels. The same two cases: a label that spans its image goes by the SHAPES (trap 1); one at
+    an offset goes through both level-0 transforms, a label voxel belonging to the box when it
+    holds the centre of one of the box's image voxels. Returns (lo, hi), clipped to the label.
+    """
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    shape, img_shape = np.asarray(lab0_shape, float), np.asarray(img_shape, float)
+    (l_scale, l_trans), (i_scale, i_trans) = lab0, img0
+    l_scale = np.ones_like(shape) if l_scale is None else np.asarray(l_scale, float)
+    i_scale = np.ones_like(shape) if i_scale is None else np.asarray(i_scale, float)
+    l_trans = np.zeros_like(shape) if l_trans is None else np.asarray(l_trans, float)
+    i_trans = np.zeros_like(shape) if i_trans is None else np.asarray(i_trans, float)
+    origin = (l_trans - i_trans) / i_scale                # label level-0 origin, image voxels
+    if np.all(np.abs(origin) < 1.0):
+        ratio = img_shape / shape
+        lo0, hi0 = np.floor(lo / ratio), np.ceil(hi / ratio)
+    else:
+        def under(index):                                 # the label voxel holding this image voxel's centre
+            return np.floor((i_trans + index * i_scale - l_trans) / l_scale + 0.5 + 1e-6)
+
+        lo0, hi0 = under(lo), under(hi - 1) + 1
+    return np.clip(lo0, 0, shape).astype(int), np.clip(hi0, 0, shape).astype(int)
 
 
 def scan(a, lo, hi):
@@ -336,22 +435,22 @@ def measure_whole(store_name: str, label: str) -> dict:
     handles both a label that spans its image and one that is an annotated crop at an offset
     inside it.
     """
-    f = _label_frame(store_name, label)
-    ds = f.ms["datasets"]
-    ci = pick_level(f.store, f.grp, ds)
-    a = open_rel(f.store, f.grp, ds[ci]["path"])
+    f, levels = _source(store_name, label)
+    ci = next((i for i, lv in enumerate(levels) if int(np.prod(lv.shape)) <= MAX_ELEMENTS),
+              len(levels) - 1)
+    a = levels[ci]
     coarse = np.asarray(squeezed(a.shape), float)
     lo, hi, nonzero, ids = scan(a, [0] * len(coarse), coarse)
     level = ci
     for k in range(ci if nonzero else 0):
-        fine = open_rel(f.store, f.grp, ds[k]["path"])
+        fine = levels[k]
         g = np.asarray(squeezed(fine.shape), float) / coarse
         if np.prod(np.ceil(hi * g) - np.floor(lo * g)) <= MAX_COUNTED:
             lo, hi, nonzero, ids = refine(fine, np.floor(lo * g), np.ceil(hi * g), np.ceil(g))
             a, level = fine, k
             break
     fg = nonzero / float(np.prod(hi - lo)) if nonzero else 0.0
-    shape0 = _spatial_shape(open_rel(f.store, f.grp, ds[0]["path"]), f.ms)
+    shape0 = _spatial_shape(levels[0], f.ms)
     lo0, hi0, how = label_box_to_image(lo, hi, _spatial_shape(a, f.ms), shape0, f.lab0,
                                        f.img_shape, f.img0)
     box_xyz = _to_xyz(lo0, hi0, f.lab_axes)
@@ -359,6 +458,37 @@ def measure_whole(store_name: str, label: str) -> dict:
     return dict(label=label, bbox_xyz=box_xyz, fg=fg, gvox=nv / 1e9, instances=len(ids),
                 level=level, located_level=ci, label_axes=f.lab_axes, image_axes=f.image_axes,
                 image_shape=f.image_shape, located_by=how)
+
+
+def measure_box(store_name: str, label: str, box_xyz: list[list[int]]) -> dict:
+    """Density and instance count of a label inside a box given in the IMAGE's level-0 voxels, xyz
+    order: the box of a recipe entry whose `region:` names one.
+
+    The box is mapped onto the label's level 0 (`image_box_to_label`) and counted on the finest
+    level on which it holds at most MAX_COUNTED voxels, as a whole region is (LEVELS above). The
+    record keeps the box as it was given, because that is the box the config carries.
+    """
+    f, levels = _source(store_name, label)
+    lo_img = [int(box_xyz["xyz".index(c)][0]) for c in f.lab_axes]
+    hi_img = [int(box_xyz["xyz".index(c)][1]) for c in f.lab_axes]
+    if any(l < 0 or h > s or l >= h for l, h, s in zip(lo_img, hi_img, f.img_shape)):
+        raise ValueError(f"the box {box_xyz} (x, y, z) does not lie inside the image, whose "
+                         f"level-0 shape is {f.image_shape} ({f.image_axes})")
+    shape0 = np.asarray(_spatial_shape(levels[0], f.ms), float)
+    lo0, hi0 = image_box_to_label(lo_img, hi_img, shape0, f.lab0, f.img_shape, f.img0)
+    if np.any(hi0 <= lo0):
+        raise ValueError(f"the box {box_xyz} (x, y, z) holds no voxel of the label {label!r}")
+    for level, a in enumerate(levels):
+        g = np.asarray(_spatial_shape(a, f.ms), float) / shape0
+        lo, hi = np.floor(lo0 * g).astype(int), np.ceil(hi0 * g).astype(int)
+        if float(np.prod((hi - lo).astype(float))) <= MAX_COUNTED:
+            break
+    _, _, nonzero, ids = scan(a, lo, hi)
+    fg = nonzero / float(np.prod((hi - lo).astype(float)))
+    nv = float(np.prod([b - a_ for a_, b in box_xyz]))
+    return dict(label=label, bbox_xyz=[[int(a_), int(b)] for a_, b in box_xyz], fg=fg,
+                gvox=nv / 1e9, instances=len(ids), level=level, label_axes=f.lab_axes,
+                image_axes=f.image_axes, image_shape=f.image_shape, located_by="given")
 
 
 def measure_subbox(store_name: str, label: str, edge: list[int]) -> dict:
@@ -394,6 +524,25 @@ def key(store: str, label: str) -> str:
     return f"{store}::{label}"
 
 
+def box_key(store: str, label: str, box_xyz) -> str:
+    """Measurement key of a box given by its position: the store, the label and the box, so that
+    several boxes of one label -- a test box, a fit box, what is left for training -- each keep a
+    record of their own."""
+    return key(store, label) + "::" + ",".join(
+        f"{c}{int(lo)}-{int(hi)}" for c, (lo, hi) in zip("xyz", box_xyz))
+
+
+def entry_key(v) -> str:
+    """Measurement key of one recipe entry (`lmd.recipe.LabeledVolume`)."""
+    return box_key(v.store, v.label, v.box_xyz) if v.is_box else key(v.store, v.label)
+
+
+def in_subboxes(v) -> bool:
+    """True when a recipe entry's record is in gt_subboxes.json (a box, either form) and not in
+    gt_regions.json (a whole region)."""
+    return v.is_subbox or v.is_box
+
+
 def run(recipes, *, force: bool = False) -> dict:
     """Measure everything the labeled recipes ask for that is not measured yet: the volumes they
     list, and the ones their `labels:` patterns select from the census each recipe pins."""
@@ -414,16 +563,17 @@ def run(recipes, *, force: bool = False) -> dict:
                                  f"{r.corpus}:\n" + "\n".join(f"  {p}" for p in sel.problems))
             vols += sel.volumes
         for v in vols:
-            wanted[(key(v.store, v.label), v.is_subbox)] = v
+            wanted[(entry_key(v), in_subboxes(v))] = v
 
     done, failed = 0, []
-    for (k, is_subbox), ev in sorted(wanted.items()):
-        table = subboxes if is_subbox else regions
+    for (k, boxed), ev in sorted(wanted.items()):
+        table = subboxes if boxed else regions
         if k in table and not force:
             print(f"  have  {k}")
             continue
         try:
-            rec = (measure_subbox(ev.store, ev.label, ev.region) if is_subbox
+            rec = (measure_subbox(ev.store, ev.label, ev.region) if ev.is_subbox
+                   else measure_box(ev.store, ev.label, ev.box_xyz) if ev.is_box
                    else measure_whole(ev.store, ev.label))
         except Exception as e:  # noqa: BLE001
             failed.append((k, f"{type(e).__name__}: {e}"))

@@ -196,7 +196,10 @@ def probe(vol: dict, globals_: dict, *, patch_probes: int = 0) -> ProbeResult:
                                    error=f"no label returned (keys {sorted(sample)})")
             arr = lab.numpy() if hasattr(lab, "numpy") else np.asarray(lab)
             uniq = np.unique(arr)
-            counts.append(int(len(uniq) - (1 if 0 in uniq else 0)))
+            # Neither background nor the value a `label_fill` volume gives the voxels a window
+            # reads past its label array is an instance.
+            not_ids = {0, vol.get("label_fill", 0)}
+            counts.append(int(len(uniq) - sum(1 for v in not_ids if v in uniq)))
     finally:
         np.random.set_state(state)
 
