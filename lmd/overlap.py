@@ -41,6 +41,7 @@ import numpy as np
 import yaml
 
 from .corpus import load_external
+from .probe import is_url
 from .describe import (
     h_vox,
     image_path,
@@ -87,8 +88,11 @@ def entries(cfg: dict) -> list[Entry]:
     for v in cfg.get("volumes") or []:
         ext = is_external(v)
         # A volume outside data/ is known by where its IMAGE is: an unlabeled config gives that as
-        # `path`, a labeled one gives the folder that holds the image and its label.
-        path = os.path.realpath(image_path(v) if ext else v["path"])
+        # `path`, a labeled one gives the folder that holds the image and its label. A volume in
+        # a bucket keeps its address: there are no symlinks to resolve.
+        path = image_path(v) if ext else v["path"]
+        if not is_url(path):
+            path = os.path.realpath(path)
         # From the path for a store of data/; from the registry or the name for a volume outside
         # it, whose path is a folder of another lab (each box of one held to several is the same
         # volume).

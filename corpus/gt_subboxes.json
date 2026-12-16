@@ -389,5 +389,150 @@
    7650
   ],
   "located_by": "given"
+ },
+ "em-drosophila-flyem-malecns-8nm/full::proofread-cell-v1.0::x34304-65536,y51968-62720,z67584-73216": {
+  "label": "proofread-cell-v1.0",
+  "bbox_xyz": [
+   [
+    34304,
+    65536
+   ],
+   [
+    51968,
+    62720
+   ],
+   [
+    67584,
+    73216
+   ]
+  ],
+  "fg": 0.9335090377383497,
+  "gvox": 1891.262005248,
+  "instances": 10899211,
+  "level": 3,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   94088,
+   78317,
+   134576
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-malecns-8nm/full::proofread-cell-v1.0::x36864-61696,y46336-64512,z73216-113024": {
+  "label": "proofread-cell-v1.0",
+  "bbox_xyz": [
+   [
+    36864,
+    61696
+   ],
+   [
+    46336,
+    64512
+   ],
+   [
+    73216,
+    113024
+   ]
+  ],
+  "fg": 0.9186945133141551,
+  "gvox": 17967.198765056,
+  "instances": 57356916,
+  "level": 4,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   94088,
+   78317,
+   134576
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-malecns-8nm/full::proofread-cell-v1.0::x36864-65792,y10496-37632,z14080-22528": {
+  "label": "proofread-cell-v1.0",
+  "bbox_xyz": [
+   [
+    36864,
+    65792
+   ],
+   [
+    10496,
+    37632
+   ],
+   [
+    14080,
+    22528
+   ]
+  ],
+  "fg": 0.9390865172144973,
+  "gvox": 6631.597277184,
+  "instances": 46713011,
+  "level": 3,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   94088,
+   78317,
+   134576
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-malecns-8nm/full::proofread-cell-v1.0::x36864-76032,y8960-16128,z22528-34048": {
+  "label": "proofread-cell-v1.0",
+  "bbox_xyz": [
+   [
+    36864,
+    76032
+   ],
+   [
+    8960,
+    16128
+   ],
+   [
+    22528,
+    34048
+   ]
+  ],
+  "fg": 0.940514778335748,
+  "gvox": 3234.31170048,
+  "instances": 24931451,
+  "level": 3,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   94088,
+   78317,
+   134576
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-malecns-8nm/full::proofread-cell-v1.0::x36864-88320,y16128-41472,z22528-39424": {
+  "label": "proofread-cell-v1.0",
+  "bbox_xyz": [
+   [
+    36864,
+    88320
+   ],
+   [
+    16128,
+    41472
+   ],
+   [
+    22528,
+    39424
+   ]
+  ],
+  "fg": 0.9383183906626317,
+  "gvox": 22034.088198144,
+  "instances": 80339820,
+  "level": 4,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   94088,
+   78317,
+   134576
+  ],
+  "located_by": "given"
  }
 }

@@ -55,13 +55,14 @@ def _candidates(pattern, census):
 
 def _represented():
     """Store parents some labeled recipe holds: listed under `volumes:`, or selected by its
-    `labels:` patterns from the census that recipe pins."""
-    out = {v.store.split("/")[0] for r in LABELED for v in r.volumes}
+    `labels:` patterns from the census that recipe pins, and kept by its `select:` if it has one."""
+    out = set()
     quarantine = load_quarantine()
     for r in LABELED:
+        volumes = list(r.volumes)
         if r.labels:
-            out |= {v.store.split("/")[0]
-                    for v in select_by_labels(r, load_census(r.corpus), quarantine).volumes}
+            volumes += select_by_labels(r, load_census(r.corpus), quarantine).volumes
+        out |= {v.store.split("/")[0] for v in r.selected(volumes)[0]}
     return out
 
 

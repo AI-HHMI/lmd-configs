@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from lmd.probe import is_url
 from lmd.recipe import discover
 
 REPO = Path(__file__).resolve().parents[1]
@@ -47,9 +48,10 @@ def test_config_header_names_its_recipe(cfg):
 
 @pytest.mark.parametrize("cfg", CONFIGS, ids=lambda p: p.name)
 def test_config_paths_exist(cfg):
-    """A dangling path is a crash at step 0 of a training run."""
+    """A dangling path is a crash at step 0 of a training run. A volume in a bucket is not looked
+    for: this test opens no connection."""
     vols = yaml.safe_load(cfg.read_text()).get("volumes", [])
-    missing = [v["name"] for v in vols if not Path(v["path"]).is_dir()]
+    missing = [v["name"] for v in vols if not is_url(v["path"]) and not Path(v["path"]).is_dir()]
     assert not missing, f"{len(missing)} dangling path(s), e.g. {missing[:3]}"
 
 

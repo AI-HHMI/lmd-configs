@@ -11,6 +11,8 @@ eval set.
 Listing is for a curated judgement no rule expresses, such as which annotated volumes an eval set
 is worth scoring. Label patterns are for a set defined by the kind of label, such as every
 mitochondria mask in the corpus; the earliest matching pattern picks among a store's labels.
+A `select:` block then keeps the part of them it names -- one modality, say -- as it keeps a part
+of the census for an unlabeled recipe (`lmd.recipe.Recipe.selected`).
 
 A listed volume is a store of data/ or a volume of corpus/external.yaml that declares the label:
 another lab's N5 group, precomputed volume or zarr group. Its `region:` is the label's whole
@@ -48,8 +50,8 @@ from . import header as hdr
 from .build_unlabeled import fine_end, too_coarse, voxel_xyz
 from .corpus import EXTERNAL, Census, load_external, load_quarantine, load_windows
 from .gt import entry_key, in_subboxes, label_array_box
-from .probe import fit_ladder, fit_range, miao_version, probe, require_normalize_clip
-from .recipe import sampling_spec, select_by_labels
+from .probe import fit_ladder, fit_range, is_url, miao_version, probe, require_normalize_clip
+from .recipe import SELECT_KEYS, sampling_spec, select_by_labels
 
 REPO = Path(__file__).resolve().parents[1]
 BUILDER = Path(__file__).resolve()
@@ -57,15 +59,21 @@ REGIONS = REPO / "corpus" / "gt_regions.json"
 SUBBOXES = REPO / "corpus" / "gt_subboxes.json"
 
 
-def split_root(image: Path, label: Path) -> tuple[str, str, str]:
+def split_root(image: Path | str, label: Path | str) -> tuple[str, str, str]:
     """(path, image_key, label_key) for an image and a label that are stored in different places.
 
     miao opens a label at `path / label_key`, in the image's format, so the two have to hang off
     one root: the deepest folder that holds both. A store of data/ is its own root. For a volume
     outside data/ the image and its label are two volumes of their owner, side by side
     (/nrs/flyem/optic-lobe/optic-lobe-grayscale and .../optic-lobe-precomputed-seg-v1.1) or two
-    groups of one wrapper.
+    groups of one wrapper. For a volume in a bucket the root is the longest address both start
+    with (gs://flyem-male-cns for em/em-clahe-jpeg and v1.0/segmentation); corpus/external.yaml
+    only takes a label that is in its image's bucket.
     """
+    if is_url(image):
+        a, b = image.split("/"), label.split("/")
+        n = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+        return "/".join(a[:n]), "/".join(a[n:]), "/".join(b[n:])
     root = Path(os.path.commonpath([str(image), str(label)]))
 
     def below(p: Path) -> str:
@@ -155,6 +163,14 @@ def build(recipe, census: Census) -> tuple[str, dict]:
         raise SystemExit(f"the labels: patterns of {recipe.path.name} cannot be resolved against "
                          f"{census.name}:\n" + "\n".join(f"    {p}" for p in sel.problems))
     volumes = list(recipe.volumes) + sel.volumes
+
+    # `select:` keeps the part of them it names, as it keeps a part of the census for an unlabeled
+    # recipe. A value that matches none of the recipe's volumes is a misspelling, not a smaller set.
+    n_listed = len(volumes)
+    volumes, problems = recipe.selected(volumes)
+    if problems:
+        raise SystemExit(f"the select: block of {recipe.path.name} cannot be satisfied by the "
+                         "volumes the recipe lists:\n" + "\n".join(f"    {p}" for p in problems))
 
     # Every volume must be measured before anything is built. An unmeasured one used to be skipped
     # with exit 0, which let a config silently lose volumes -- and a label pattern can select
@@ -331,6 +347,8 @@ def build(recipe, census: Census) -> tuple[str, dict]:
             continue
 
         notes[ev.name] = (ev.note, fg, int(rec["instances"]), gvox, res.delivered)
+        if ev.weight is not None:
+            vol["weight"] = ev.weight               # after the probes, which it does not concern
         kept.append(vol)
         total_g += gvox
         if store.external:
@@ -340,16 +358,18 @@ def build(recipe, census: Census) -> tuple[str, dict]:
 
     clipped = {v["name"]: clipped[v["name"]] for v in kept if v["name"] in clipped}
     text = _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel,
-                 outside, given)
+                 outside, given, listed=(n_listed, len(volumes)))
     stats = {"kept": len(kept), "skipped": skipped, "gvox": total_g,
              "overridden": len(overridden), "clipped": len(clipped)}
     if outside:
         stats["external"] = len(outside)
+    if recipe.select is not None:
+        stats["not_selected"] = n_listed - len(volumes)
     return text, stats
 
 
 def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, sel,
-          outside=frozenset(), given=frozenset()) -> str:
+          outside=frozenset(), given=frozenset(), listed=(0, 0)) -> str:
     # A config that holds no volume outside data/ says nothing about them, as before they existed.
     lines = hdr.provenance(recipe, census, miao_version(), BUILDER,
                            extra_inputs=[REGIONS, SUBBOXES, recipe.windows_path]
@@ -362,6 +382,20 @@ def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, se
         "#",
         f"# {len(kept)} volumes, {total_g:.1f} G level-0 voxels total, {fitted}.",
         f"# window: {recipe.window_text}; from {recipe.windows_path.relative_to(REPO)}",]
+    if recipe.select is not None:
+        n_listed, n_selected = listed
+        lines += ["#", "# selection    this recipe keeps PART of the volumes it lists:"]
+        for key in SELECT_KEYS:
+            vals = getattr(recipe.select, key)
+            if vals:
+                lines.append(f"#   {key:12s} {', '.join(vals)}")
+        lines += [
+            f"#              {n_selected} of its {n_listed} volumes match; the other "
+            f"{n_listed - n_selected} are left out as not selected.",
+            "#              modality / species / source are the first three tokens of a volume's "
+            "name in the census.",
+            "#",
+        ]
     if outside:
         lines += [
             f"# external      {len(outside)} of the {len(kept)} entries are volumes outside data/, with "
@@ -369,6 +403,17 @@ def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, se
             "#               corpus/external.yaml lists for them. Such an entry's `path` is the "
             "folder that holds",
             "#               both its image and its label, which `image_key` and `label_key` name.",
+        ]
+    remote = [v["name"] for v in kept if is_url(v["path"])]
+    if remote:
+        lines += [
+            f"# bucket        {len(remote)} of the {len(kept)} entries are read from a bucket: their "
+            "`path` is an address, and",
+            "#               every window drawn from them is fetched over the network. tensorstore gives "
+            "up on a",
+            "#               failing request after about 15 minutes; a run sets a longer budget in its",
+            "#               `tensorstore_context` (gcs_request_retries / http_request_retries: "
+            "{max_retries: n}).",
         ]
     if recipe.samples_resolution:
         r_lo, r_hi = recipe.resolution_range_nm
@@ -406,6 +451,17 @@ def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, se
     if recipe.size_weighting_exponent is not None:
         lines += ["#", f"# size_weighting_exponent {recipe.size_weighting_exponent:g}: a volume is "
                        "drawn with probability proportional to its reachable size to this power."]
+    weighted = [v["name"] for v in kept if "weight" in v]
+    if weighted:
+        if recipe.size_weighting_exponent is None:
+            lines += ["#"]
+        lines += [
+            f"# {len(weighted)} of the entries carry a `weight` the recipe gives them: miao draws an "
+            "entry with probability",
+            "# proportional to its weight times its size to the exponent (weight 1 where none is "
+            "given). The",
+            "# weights are in the list of contents below.",
+        ]
     if recipe.gates.fit_patch:
         lines += ["#", f"# Size filter (gates.fit_patch): every volume holds a {recipe.patch}^3 patch "
                        "on the recipe's own ladder; one that cannot",
@@ -491,7 +547,8 @@ def _emit(recipe, census, kept, skipped, overridden, clipped, notes, total_g, se
     for v in kept:
         note, dens, inst, gv, deliv = notes[v["name"]]
         lines.append(f"#   {v['name']:28s} {gv:7.3f} G  {100 * dens:5.1f}% GT  "
-                     f"{inst:>7,} instances  ~{deliv} delivered per patch")
+                     f"{inst:>7,} instances  ~{deliv} delivered per patch"
+                     + (f"  weight {v['weight']:g}" if "weight" in v else ""))
         if note:
             lines += [f"#     {ln}" for ln in hdr.wrap(note, 88)]
         if v["name"] in given:

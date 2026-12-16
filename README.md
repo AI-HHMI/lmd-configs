@@ -12,8 +12,9 @@ and working out which ones fit, what scale ladder each one needs, etc.).
 
 ## Installation
 
-This repository requires Python 3.11 or newer and miao 0.5.0 or newer; the configs it builds need
-miao 0.5.0 or newer wherever they are loaded. After cloning the repository, you can install it in editable mode:
+This repository requires Python 3.11 or newer and miao 0.6.0 or newer. The configs it builds need
+miao 0.5.0 or newer wherever they are loaded, and 0.6.0 or newer when they hold a volume in a
+bucket. After cloning the repository, you can install it in editable mode:
 
 ```bash
 pip install -e .
@@ -244,8 +245,12 @@ present, which is where to look up a spelling.
 A selection is a recipe's choice of what to train on, not a judgement about the data. A store that
 no recipe should use, because it is mid-ingest or known bad, belongs in `corpus/quarantine.yaml`
 with a reason and an owner, and is excluded from every configuration; a store that one recipe does
-not want is excluded in that recipe, and every other recipe keeps it. Labeled recipes have no
-`select:`: they list their volumes, select them by label name, or both.
+not want is excluded in that recipe, and every other recipe keeps it.
+
+A labeled recipe takes `select:` too. It lists its volumes, selects them by label name, or both,
+and `select:` then keeps the part of them it names, matched against each entry's `store`:
+`select: {modality: [em]}` in a fine-tuning recipe keeps its EM volumes, and the recipe is named
+`sel-em_8nm_p256_swe0.4.yaml`. A volume left out is neither measured nor counted against a gate.
 
 ## Volumes outside `../data`
 
@@ -308,6 +313,31 @@ A large volume is listed once per box, with `region: {x: [lo, hi], y: [lo, hi], 
 `measure.py --gt` measures the label inside each box. A labeled volume that is a crop of another
 volume of the file (a cube kept in its owner's folder) goes under that volume's `covers`, after
 it in the file, so that an unlabeled config holding the volume leaves the cube's image out.
+
+Every box is an entry of its own, and miao draws an entry with probability proportional to
+`weight` × size ^ `size_weighting_exponent`. An entry's optional `weight:` sets that weight (1
+when it is left out). With `weight = (box voxels / voxels of all its boxes) ^ (1 - exponent)` the
+boxes of a volume are drawn together as often as one volume of their total size, each by its own
+size, which is what an unlabeled config does for a volume held to several tissue boxes.
+
+### A volume in a bucket
+
+`path`, and the locations under `labels:`, may be the address of a volume in a bucket (`gs://`,
+`s3://`, `https://`) in place of a path on disk:
+
+```yaml
+em-drosophila-flyem-malecns-8nm/full:
+  path: gs://flyem-male-cns/em/em-clahe-jpeg
+  format: precomputed
+  labels:
+    proofread-cell-v1.0: gs://flyem-male-cns/v1.0/segmentation
+```
+
+A label has to be in its image's bucket, because miao opens the two below one `path`. Nothing is
+downloaded: the census, the intensity window and the label measurements read such a volume over
+the network, and so does a training run, which fetches every window when it draws it. A config's
+header says how many of its entries are read from a bucket, and names the setting with which a
+run chooses how long a failing request is retried.
 
 ## Selecting labeled volumes by label name
 

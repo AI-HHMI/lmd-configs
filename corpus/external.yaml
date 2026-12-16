@@ -7,7 +7,8 @@
 #
 # An entry is `<name>:` with
 #   path     the multiscale group (zarr, N5) or the volume directory (precomputed): what miao opens with an
-#            empty image_key
+#            empty image_key. An absolute path, or the address of a volume in a bucket (gs://, s3://, https://),
+#            which is read over the network and never downloaded
 #   format   zarr2 | zarr3 | n5 | precomputed
 #   covers   (optional) globs over the names of the stores of data/ that are crops of this volume. A config that
 #            holds the volume leaves those stores out, so their tissue is not drawn twice. (Rule of 2026-11-16:
@@ -16,7 +17,8 @@
 #   labels   (optional) where the volume's labels are: <label name>: <path of the label's multiscale group or
 #            volume directory>. A label is stored in the volume's own format, which is how miao reads it, and is
 #            named as LMD names its labels, <provenance>-<class>-<name>. The census records the ones that open
-#            with the image, and a labeled recipe then names the volume and the label like a store's.
+#            with the image, and a labeled recipe then names the volume and the label like a store's. The
+#            label of a volume in a bucket is an address in the same bucket.
 #   note     (optional) what it is
 # A name follows LMD's scheme, <modality>-<species>-<source>-<specimen>/<crop>, with `full` as the crop of a whole
 # volume and, where LMD has crops of the same dataset, their parent. `select:` and describe.py read the first
@@ -62,12 +64,26 @@ em-drosophila-fafb-v14/full:
 em-drosophila-flyem-malecns-16nm/full:
   path: /nrs/flyem/render/n5/Z0720_07m_CNS-dvid-coords.n5
   format: n5
+  covers: ["em-drosophila-flyem-malecns-8nm/full"]
   note: >
     Drosophila male CNS (FlyEM), FIB-SEM. The 8 nm level is not on disk: 16 nm is the finest. The optic lobe
     volume below is part of this CNS, at 8 nm, and so are LMD's em-drosophila-flyem-cns-mito-gt-v6 crops
     (cut from the public 8 nm volume, per their metadata). Both are kept beside it and not listed under
     `covers`: they are the only 8 nm data of this CNS on disk (user, 2026-11-16: use the copies on disk,
-    including the optic lobe).
+    including the optic lobe). The 8 nm copy in FlyEM's bucket, the next entry, IS listed under `covers`: an
+    unlabeled config that holds this copy leaves it out, so that pretraining reads the disk and not the bucket.
+
+em-drosophila-flyem-malecns-8nm/full:
+  path: gs://flyem-male-cns/em/em-clahe-jpeg
+  format: precomputed
+  labels:
+    proofread-cell-v1.0: gs://flyem-male-cns/v1.0/segmentation
+  note: >
+    Drosophila male CNS (FlyEM), FIB-SEM at 8 nm: the public copy in FlyEM's bucket, read over the network.
+    The same CNS as the 16 nm copy above, whose grid is this one's halved; the optic lobe volume below is its
+    corner at x, y, z = 0, on this grid. Label: FlyEM's proofread neuron segmentation v1.0, on the image's
+    grid. LMD's em-drosophila-flyem-cns-mito-gt-v6 crops hold these voxels and labels (compared 2026-12-16).
+    Added for the affinity fine-tunes, which read it in the boxes of corpus/tissue_boxes.yaml.
 
 em-drosophila-flyem-optic-lobe/full:
   path: /nrs/flyem/optic-lobe/optic-lobe-grayscale

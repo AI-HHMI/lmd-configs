@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from .probe import sha256
+from .probe import address, is_url, same_root, sha256
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -120,7 +120,7 @@ class Store:
     """One .zarr store as the census recorded it."""
 
     name: str                      # "<parent>/<crop>"
-    path: Path
+    path: Path | str               # a string only for an external volume in a bucket (its address)
     image_key: str
     format: str                    # "zarr2" | "zarr3" | "n5" | "precomputed", as miao spells it
     dtype: str
@@ -201,7 +201,7 @@ def _row_to_store(r: dict) -> Store:
     external = bool(r.get("path"))
     return Store(
         name=f"{r['parent']}/{r['crop']}",
-        path=Path(r["path"]) if external else DATA / r["parent"] / f"{r['crop']}.zarr",
+        path=address(r["path"]) if external else DATA / r["parent"] / f"{r['crop']}.zarr",
         image_key=(r.get("image_key") or "") if external else (r.get("image_key") or "raw"),
         external=external,
         # A census row names an N5 or precomputed volume in `format` and a zarr store in
@@ -403,26 +403,36 @@ class External:
     """One volume outside data/, as corpus/external.yaml lists it."""
 
     name: str                      # "<parent>/<crop>", in LMD's naming scheme
-    path: Path                     # its multiscale group (zarr, N5) or volume directory (precomputed)
+    # Its multiscale group (zarr, N5) or volume directory (precomputed): a `Path` on disk, or the
+    # address as a string for a volume in a bucket (gs://, s3://, https://), see `probe.address`.
+    path: Path | str
     format: str                    # one of EXTERNAL_FORMATS
     covers: tuple[str, ...] = ()   # globs over the names of the volumes cut from this one
     note: str = ""
-    # (label name, path of the label's multiscale group or volume directory), in the file's order.
-    # A label is stored in the volume's own format: miao reads it that way.
-    labels: tuple[tuple[str, Path], ...] = ()
+    # (label name, where the label's multiscale group or volume directory is), in the file's
+    # order. A label is stored in the volume's own format, on disk or in the image's bucket: miao
+    # reads it that way.
+    labels: tuple[tuple[str, Path | str], ...] = ()
 
     def covers_store(self, name: str) -> bool:
         return any(fnmatch.fnmatch(name, g) for g in self.covers)
 
-    def label_path(self, label: str) -> Path | None:
+    def label_path(self, label: str) -> Path | str | None:
         """Where the label named `label` is, or None when the entry lists no such label."""
         return dict(self.labels).get(label)
+
+
+def placed(value) -> bool:
+    """True for what corpus/external.yaml may give as a location: an absolute path, or the address
+    of a volume in a bucket."""
+    return isinstance(value, str) and (value.startswith("/") or is_url(value))
 
 
 def load_external(path: Path = EXTERNAL) -> dict[str, External]:
     """The volumes outside data/ that a recipe with `external: true` takes, keyed by name.
 
-    The file's header says what belongs in it. An entry needs `path` and `format`. `covers` lists
+    The file's header says what belongs in it. An entry needs `path` and `format`; `path` is an
+    absolute path, or the address of a volume in a bucket. `covers` lists
     the volumes that are crops of this one, which a config holding it leaves out. `labels` maps a
     label name to where that label is stored, in the volume's own format: it is what lets a labeled
     recipe name the volume. `note` is free text. A name follows LMD's
@@ -446,8 +456,9 @@ def load_external(path: Path = EXTERNAL) -> dict[str, External]:
             problems.append("the name must read <modality>-<species>-<source>-<specimen>/<crop>, "
                             "like an LMD store's")
         p = entry.get("path")
-        if not isinstance(p, str) or not p.startswith("/"):
-            problems.append(f"`path` must be an absolute path, got {p!r}")
+        if not placed(p):
+            problems.append("`path` must be an absolute path or a bucket address (gs://, s3://, "
+                            f"https://), got {p!r}")
         fmt = entry.get("format")
         if fmt not in EXTERNAL_FORMATS:
             problems.append(f"`format` must be one of {list(EXTERNAL_FORMATS)}, got {fmt!r}")
@@ -457,14 +468,21 @@ def load_external(path: Path = EXTERNAL) -> dict[str, External]:
             covers = []
         labels = entry.get("labels", {})
         if not isinstance(labels, dict) or not all(
-                isinstance(k, str) and LABEL_NAME.fullmatch(k) and isinstance(v, str)
-                and v.startswith("/") for k, v in labels.items()):
+                isinstance(k, str) and LABEL_NAME.fullmatch(k) and placed(v)
+                for k, v in labels.items()):
             problems.append("`labels` must map label names (<provenance>-<class>-<name>, as LMD "
-                            f"names its labels) to absolute paths, got {labels!r}")
+                            "names its labels) to absolute paths or bucket addresses, got "
+                            f"{labels!r}")
             labels = {}
+        if placed(p):
+            apart = [k for k, v in labels.items() if not same_root(address(p), address(v))]
+            if apart:
+                problems.append(f"the label(s) {apart} are not stored with the image: miao opens a "
+                                "volume and its label below one `path`, so both are on disk or "
+                                "both are in the same bucket")
         if problems:
             raise SystemExit(f"{path}: {name}: " + "; ".join(problems))
-        out[name] = External(name=name, path=Path(p), format=fmt, covers=tuple(covers),
+        out[name] = External(name=name, path=address(p), format=fmt, covers=tuple(covers),
                              note=" ".join(str(entry.get("note", "")).split()),
-                             labels=tuple((k, Path(v)) for k, v in labels.items()))
+                             labels=tuple((k, address(v)) for k, v in labels.items()))
     return out

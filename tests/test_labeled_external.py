@@ -272,3 +272,140 @@ def test_a_label_fill_volume_is_sized_by_its_label_array():
     # z: the image is narrower than label + window, so the whole of it.
     assert filled.size == 511 * 511 * 328
     assert filled.region_box == [[200, 456], [200, 456], [100, 228]]
+
+
+# --- a volume in a bucket -------------------------------------------------------------------
+#
+# Since 2026-12-16 a volume's `path` and its labels may be addresses (gs://, s3://, https://).
+# These tests open no connection: the last one reads a small volume through a file:// address,
+# which goes through the same code as a bucket.
+
+IMAGE_URL = "gs://flyem-male-cns/em/em-clahe-jpeg"
+LABEL_URL = "gs://flyem-male-cns/v1.0/segmentation"
+
+
+def test_an_entry_may_be_in_a_bucket(tmp_path):
+    """The addresses stay strings: a Path would turn gs://bucket into gs:/bucket."""
+    path = tmp_path / "external.yaml"
+    path.write_text(yaml.safe_dump({NAME: {"path": IMAGE_URL + "/", "format": "precomputed",
+                                           "labels": {"proofread-cell-v1.0": LABEL_URL}}}))
+    e = load_external(path)[NAME]
+    assert e.path == IMAGE_URL and e.label_path("proofread-cell-v1.0") == LABEL_URL
+
+
+@pytest.mark.parametrize("image, label", [
+    ("/nrs/lab/volume/image", LABEL_URL),                      # the image on disk, the label not
+    (IMAGE_URL, "/nrs/lab/volume/seg"),                        # the label on disk, the image not
+    (IMAGE_URL, "gs://another-bucket/v1.0/segmentation"),      # two buckets
+])
+def test_a_label_is_stored_with_its_image(tmp_path, image, label):
+    """miao opens an image and its label below one `path`."""
+    path = tmp_path / "external.yaml"
+    path.write_text(yaml.safe_dump({NAME: {"path": image, "format": "precomputed",
+                                           "labels": {"proofread-cell-v1.0": label}}}))
+    with pytest.raises(SystemExit, match="not stored with the image"):
+        load_external(path)
+
+
+def test_a_census_row_keeps_a_bucket_address():
+    from lmd.corpus import _row_to_store
+    row = dict(parent="em-fly-lab-brain", crop="full", zarr_version="", n_levels="11", axes="xyz",
+               spatial_axes="xyz", image_key="", dtype="uint8", shape="2048x1024x512",
+               voxel_nm="8,8,8", voxels=str(2048 * 1024 * 512), n_channels="1",
+               labels="proofread-cell-v1.0", error="", note="", path=IMAGE_URL, format="precomputed")
+    s = _row_to_store(row)
+    assert s.external and s.path == IMAGE_URL
+    assert s.stub() == {"name": NAME, "path": IMAGE_URL, "image_key": "", "format": "precomputed"}
+
+
+def test_an_image_and_its_label_in_a_bucket_hang_off_the_address_they_share():
+    assert bl.split_root(IMAGE_URL, LABEL_URL) == (
+        "gs://flyem-male-cns", "em/em-clahe-jpeg", "v1.0/segmentation")
+    assert bl.split_root("gs://b/volume", "gs://b/volume/labels/seg") == (
+        "gs://b/volume", "", "labels/seg")
+
+
+def test_describe_knows_a_volume_in_a_bucket(monkeypatch):
+    """As for a volume on disk, with the addresses left as they are written."""
+    entry = External(NAME, IMAGE_URL, "precomputed", labels=(("proofread-cell-v1.0", LABEL_URL),))
+    monkeypatch.setattr(dsc, "_REGISTRY", {IMAGE_URL: entry})
+    labeled = {"name": "lab_brain_box1", "path": "gs://flyem-male-cns", "image_key": "em/em-clahe-jpeg",
+               "label_key": "v1.0/segmentation", "format": "precomputed"}
+    assert dsc.image_path(labeled) == IMAGE_URL
+    assert dsc.is_external(labeled) and dsc.volume_key(labeled) == ("em-fly-lab-brain", "full")
+    assert dsc.label_name(labeled) == "proofread-cell-v1.0"
+
+
+def _zarr3_volume(root: Path, data: np.ndarray) -> None:
+    """A one-level OME-Zarr 0.5 group at `root`, axes z, y, x at 8 nm, holding `data`."""
+    import json
+
+    import tensorstore as ts
+
+    root.mkdir()
+    ms = {"axes": [{"name": a, "type": "space", "unit": "nanometer"} for a in "zyx"],
+          "datasets": [{"path": "s0", "coordinateTransformations": [{"type": "scale", "scale": [8.0] * 3}]}]}
+    (root / "zarr.json").write_text(json.dumps({
+        "zarr_format": 3, "node_type": "group",
+        "attributes": {"ome": {"version": "0.5", "multiscales": [ms]}}}))
+    array = ts.open({"driver": "zarr3", "kvstore": {"driver": "file", "path": str(root / "s0")}},
+                    create=True, dtype=data.dtype, shape=data.shape,
+                    chunk_layout=ts.ChunkLayout(chunk_shape=[32, 32, 32])).result()
+    array[...] = data
+
+
+def test_a_volume_behind_an_address_is_read_end_to_end(tmp_path, monkeypatch):
+    """The census, the label measurement, the intensity window and miao itself read a volume
+    whose location is an address: here file://, which takes the code path of a bucket."""
+    pytest.importorskip("miao")
+    from miao.config import MiaoConfig
+    from miao.dataset import VolumeDataset
+
+    from lmd import windows
+
+    rng = np.random.default_rng(0)
+    image = rng.integers(40, 200, (64, 64, 64), dtype=np.uint8)
+    labels = np.zeros((64, 64, 64), np.uint64)
+    labels[8:40, 8:40, 8:40] = 1 + np.arange(8, dtype=np.uint64).reshape(2, 2, 2).repeat(16, 0).repeat(16, 1).repeat(16, 2)
+    _zarr3_volume(tmp_path / "image", image)
+    _zarr3_volume(tmp_path / "seg", labels)
+    root = f"file://{tmp_path}"
+    entry = External(NAME, f"{root}/image", "zarr3", labels=(("manual_gt-cell-test", f"{root}/seg"),))
+
+    monkeypatch.setattr(census_mod, "load_external", lambda: {NAME: entry})
+    (row,) = census_mod.scan_external()
+    assert row["error"] == "" and row["path"] == f"{root}/image" and row["labels"] == "manual_gt-cell-test"
+    assert row["shape"] == "64x64x64" and row["voxel_nm"] == "8,8,8"
+
+    monkeypatch.setattr(gt, "_EXTERNAL", {NAME: entry})
+    whole = gt.measure_whole(NAME, "manual_gt-cell-test")
+    assert whole["bbox_xyz"] == [[8, 40]] * 3 and whole["fg"] == 1.0 and whole["instances"] == 8
+    inside = gt.measure_box(NAME, "manual_gt-cell-test", [[0, 32], [0, 64], [0, 64]])
+    assert inside["instances"] == 8 and inside["fg"] == pytest.approx(24 * 32 * 32 / (32 * 64 * 64))
+
+    store, meta = windows.level0_store({"path": f"{root}/image", "image_key": "", "format": "zarr3"})
+    assert tuple(store.shape) == (64, 64, 64) and list(meta.axis_names) == ["z", "y", "x"]
+
+    path, image_key, label_key = bl.split_root(entry.path, entry.label_path("manual_gt-cell-test"))
+    assert (path, image_key, label_key) == (root, "image", "seg")
+    config = MiaoConfig(resolutions=[[8, 8, 8]], patch_size=[16, 16, 16], output_axes="lcxyz", volumes=[{
+        "name": "v", "path": path, "image_key": image_key, "label_key": label_key, "format": "zarr3",
+        "bounding_box": whole["bbox_xyz"]}])
+    sample = VolumeDataset(config)[0]
+    assert tuple(sample["img"].shape[-3:]) == (16, 16, 16) and tuple(sample["label"].shape[-3:]) == (16, 16, 16)
+    assert set(np.unique(np.asarray(sample["label"])).tolist()) <= set(range(1, 9))
+
+
+# --- a volume's weight ----------------------------------------------------------------------
+
+def test_a_volume_may_carry_a_weight(tmp_path):
+    """miao's `weight` of an entry: 1 when the recipe does not give one."""
+    r = load(_recipe(tmp_path, VOLUME % ("plain", "") + VOLUME % ("half", ", weight: 0.5")
+                     + VOLUME % ("double", ", weight: 2")))
+    assert [v.weight for v in r.volumes] == [None, 0.5, 2.0]
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "true", "heavy"])
+def test_a_weight_is_a_positive_number(tmp_path, value):
+    with pytest.raises(RecipeError, match="weight must be a positive number"):
+        load(_recipe(tmp_path, VOLUME % ("v", f", weight: {value}")))

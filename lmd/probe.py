@@ -65,15 +65,16 @@ def miao_version() -> str:
         return "unknown"
 
 
-MIN_MIAO = (0, 5, 0)
+MIN_MIAO = (0, 6, 0)
 
 
 def require_miao() -> str:
     """Fail fast unless the imported miao can produce a correct config.
 
-    A miao before 0.5.0 does not error on a build. It refuses the `format` key of a zarr volume,
-    the probe reads that refusal as "does not fit", and the build drops every zarr volume. The
-    result is a plausible, wrong config that holds only the N5 and precomputed volumes.
+    An older miao does not error on a build. One before 0.5.0 refuses the `format` key of a zarr
+    volume, and one before 0.6.0 refuses a volume whose `path` is a bucket address; the probe
+    reads either refusal as "does not fit", and the build drops those volumes. The result is a
+    plausible, wrong config.
 
     Easy to hit by accident: Python silently ignores a PYTHONPATH entry that does not exist, so
     pointing at a checkout on another machine or a deleted directory falls back to whatever is
@@ -82,23 +83,50 @@ def require_miao() -> str:
     checkout can report anything.
     """
     import miao
+    import miao.store
     from miao.config import VolumeConfig
 
     version = miao_version()
     parsed = tuple(int(x) for x in re.findall(r"\d+", version)[:3]) or (0,)
-    # Since 0.5.0 a volume says how it is stored with `format` alone; `zarr_version` is gone.
-    too_old = parsed < MIN_MIAO or "zarr_version" in VolumeConfig.model_fields
+    # Since 0.5.0 a volume says how it is stored with `format` alone (`zarr_version` is gone);
+    # since 0.6.0 its `path` may be a bucket address, which `miao.store.is_url` recognises.
+    too_old = (parsed < MIN_MIAO or "zarr_version" in VolumeConfig.model_fields
+               or not hasattr(miao.store, "is_url"))
     if too_old:
         raise SystemExit(
             f"miao at {miao.__file__} (version {version}) is too old to generate these configs; "
             f"need >= {'.'.join(map(str, MIN_MIAO))}.\n\n"
             "Generating anyway would silently produce a wrong config -- an older miao refuses "
-            "the `format` key of every zarr volume, and the build would drop them all.\n\n"
+            "the `format` key of every zarr volume or a volume in a bucket, and the build would "
+            "drop them.\n\n"
             "Install miao-io, or point PYTHONPATH at a recent checkout. Note that Python "
             "ignores a PYTHONPATH entry that does not exist, so check that the path above is "
             "the one you intended."
         )
     return version
+
+
+def is_url(path) -> bool:
+    """True when `path` is a bucket address (gs://, s3://, https://, file://) and not a local
+    path. miao's own test, so that this repository and miao cannot disagree about which is
+    which."""
+    from miao.store import is_url as miao_is_url
+
+    return miao_is_url(path)
+
+
+def address(text: str) -> Path | str:
+    """Where a volume is, as the code carries it: a `Path` for a local path, the string itself
+    for a bucket address, which `Path` would mangle (gs://bucket becomes gs:/bucket)."""
+    return text.rstrip("/") if is_url(text) else Path(text)
+
+
+def same_root(image: Path | str, label: Path | str) -> bool:
+    """True when miao can read `label` as the label of `image`: it opens both below one `path`,
+    so they must both be local, or both sit in the same bucket."""
+    if is_url(image) != is_url(label):
+        return False
+    return not is_url(image) or image.split("/")[:3] == label.split("/")[:3]
 
 
 def require_normalize_clip() -> None:

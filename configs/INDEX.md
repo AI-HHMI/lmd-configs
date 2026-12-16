@@ -6,7 +6,12 @@ One row per committed config. The filename already spells the settings (`<ladder
 
 | config | kind | resolution nm | patch | swe | floor | cap | selection / crop | census | volumes | recipe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `configs/lmd_ssl_v3/labeled/finetune/8nm_p256_swe0.4_census20261215.yaml` | labeled | 8 | 256 | 0.4 |  |  | whole regions | census-20261215 | 104 | `recipes/lmd_ssl_v3/labeled/finetune/8nm_p256_swe0.4.yaml` |
+| `configs/lmd_ssl_v3/labeled/finetune/4to16nm_p256_swe0.4_up8_census20261216.yaml` | labeled | 4-16 sampled | 256 | 0.4 |  | 8 | whole regions | census-20261216 | 108 | `recipes/lmd_ssl_v3/labeled/finetune/4to16nm_p256_swe0.4_up8.yaml` |
+| `configs/lmd_ssl_v3/labeled/finetune/8nm_p256_swe0.2_census20261216.yaml` | labeled | 8 | 256 | 0.2 |  |  | whole regions | census-20261216 | 109 | `recipes/lmd_ssl_v3/labeled/finetune/8nm_p256_swe0.2.yaml` |
+| `configs/lmd_ssl_v3/labeled/finetune/8nm_p256_swe0.4_census20261216.yaml` | labeled | 8 | 256 | 0.4 |  |  | whole regions | census-20261216 | 109 | `recipes/lmd_ssl_v3/labeled/finetune/8nm_p256_swe0.4.yaml` |
+| `configs/lmd_ssl_v3/labeled/finetune/8nm_p384_swe0.4_census20261216.yaml` | labeled | 8 | 384 | 0.4 |  |  | whole regions | census-20261216 | 109 | `recipes/lmd_ssl_v3/labeled/finetune/8nm_p384_swe0.4.yaml` |
+| `configs/lmd_ssl_v3/labeled/finetune/sel-em_8nm_p256_swe0.4_census20261216.yaml` | labeled | 8 | 256 | 0.4 |  |  | modality em; whole regions | census-20261216 | 96 | `recipes/lmd_ssl_v3/labeled/finetune/sel-em_8nm_p256_swe0.4.yaml` |
+| `configs/lmd_ssl_v3/labeled/finetune/sel-exm_8nm_p256_swe0.4_census20261216.yaml` | labeled | 8 | 256 | 0.4 |  |  | modality exm; whole regions | census-20261216 | 13 | `recipes/lmd_ssl_v3/labeled/finetune/sel-exm_8nm_p256_swe0.4.yaml` |
 | `configs/lmd_ssl_v3/unlabeled/ext_4to16nm_p256_swe0.4_min1e8_up8_census20261116.yaml` | unlabeled | 4-16 sampled | 256 | 0.4 | 1e8 | 8 | whole census + external volumes | census-20261116 | 428 | `recipes/lmd_ssl_v3/unlabeled/ext_4to16nm_p256_swe0.4_min1e8_up8.yaml` |
 | `configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.2_min1e8_up8_census20261116.yaml` | unlabeled | 8 | 256 | 0.2 | 1e8 | 8 | whole census + external volumes | census-20261116 | 425 | `recipes/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.2_min1e8_up8.yaml` |
 | `configs/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8_census20261116.yaml` | unlabeled | 8 | 256 | 0.4 | 1e8 | 8 | whole census + external volumes | census-20261116 | 425 | `recipes/lmd_ssl_v3/unlabeled/ext_8nm_p256_swe0.4_min1e8_up8.yaml` |

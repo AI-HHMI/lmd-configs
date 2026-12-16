@@ -860,6 +860,9 @@ em-drosophila-flyem-hemibrain/full:
 em-drosophila-flyem-malecns-16nm/full:
   normalize_max: 172
   normalize_min: 30
+em-drosophila-flyem-malecns-8nm/full:
+  normalize_max: 255
+  normalize_min: 0
 em-drosophila-flyem-manc/crop-001:
   normalize_max: 255
   normalize_min: 0

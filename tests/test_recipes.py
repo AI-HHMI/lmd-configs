@@ -147,13 +147,37 @@ def test_select_rejects_malformed_blocks(tmp_path, block, needle):
         load(_recipe(tmp_path, UNLABELED + block))
 
 
-def test_select_is_unlabeled_only(tmp_path):
-    f = _recipe(tmp_path, "kind: labeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\n"
-                          "patch: 256\ngates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n"
-                          "volumes:\n  - {store: a/b, name: n, label: l}\n"
-                          "select:\n  source: [liconn]\n")
-    with pytest.raises(RecipeError, match="unlabeled-recipe key"):
-        load(f)
+LABELED_TWO = ("kind: labeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\npatch: 256\n"
+               "size_weighting_exponent: 0.4\ngates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n"
+               "volumes:\n"
+               "  - {store: em-mouse-lab-brain/crop-001, name: em_one, label: l}\n"
+               "  - {store: exm-mouse-liconn-ExPID150/crop-001, name: exm_one, label: l}\n"
+               "  - {store: exm-mouse-liconn-ExPID150/crop-002, name: exm_two, label: l}\n")
+
+
+def test_a_labeled_recipe_takes_select(tmp_path):
+    """As in an unlabeled recipe: the selection is part of the name, and it keeps the listed
+    volumes whose store matches, in the recipe's order."""
+    r = load(_recipe(tmp_path, LABELED_TWO + "select:\n  modality: [exm]\n"))
+    assert r.select == Selection(modality=("exm",))
+    assert r.derived_name == "sel-exm_8nm_p256_swe0.4"
+    assert "select" not in r.globals()
+    kept, problems = r.selected(r.volumes)
+    assert [v.name for v in kept] == ["exm_one", "exm_two"] and problems == []
+    # Without the key every listed volume is kept, and the name has no selection part.
+    plain = load(_recipe(tmp_path, LABELED_TWO))
+    assert plain.select is None and plain.derived_name == "8nm_p256_swe0.4"
+    assert plain.selected(plain.volumes) == (list(plain.volumes), [])
+
+
+def test_a_labeled_selection_that_fits_none_of_its_volumes_is_a_problem(tmp_path):
+    """A value that matches none of the recipe's volumes is a misspelling, not a smaller set."""
+    r = load(_recipe(tmp_path, LABELED_TWO + "select:\n  modality: [lm]\n"))
+    kept, problems = r.selected(r.volumes)
+    assert kept == [] and len(problems) == 1 and "'lm'" in problems[0] and "em, exm" in problems[0]
+    r = load(_recipe(tmp_path, LABELED_TWO + "tag: second\nselect:\n  include: ['*/crop-002']\n"))
+    assert r.derived_name == "glob-second_8nm_p256_swe0.4"
+    assert [v.name for v in r.selected(r.volumes)[0]] == ["exm_two"]
 
 
 def test_select_check_names_what_is_missing():
@@ -339,11 +363,14 @@ def test_tag_only_where_nothing_could_be_derived(tmp_path):
         load(_recipe(tmp_path, UNLABELED + "tag: foo\n"))
     with pytest.raises(RecipeError, match="tag must be"):
         load(_recipe(tmp_path, UNLABELED + "tag: Bad_Tag\nselect:\n  include: ['em-*/*']\n"))
+    # The same in a labeled recipe: a tag only with a glob selection.
     ev = ("kind: labeled\ntitle: t\ncorpus: census-20260901\nladder_nm: [8]\npatch: 256\ntag: x\n"
           "gates:\n  min_gt_density: 0.3\n  budget_gvox: 25\n"
           "volumes:\n  - {store: a/b, name: n, label: l}\n")
-    with pytest.raises(RecipeError, match="not a labeled-recipe key"):
+    with pytest.raises(RecipeError, match="not allowed here"):
         load(_recipe(tmp_path, ev))
+    with pytest.raises(RecipeError, match="needs a `tag:`"):
+        load(_recipe(tmp_path, ev.replace("tag: x\n", "") + "select:\n  include: ['a/*']\n"))
 
 
 def test_discover_refuses_a_misnamed_recipe(tmp_path):

@@ -83,13 +83,16 @@ def finest(meta):
 
 def level0_store(vol: dict):
     """A volume's finest level, opened with tensorstore, and its pyramid metadata. An N5 or
-    precomputed volume goes through miao's readers for those."""
-    if vol["format"] in ("n5", "precomputed"):
+    precomputed volume goes through miao's readers for those, and so does any volume in a bucket,
+    whose `path` is an address."""
+    from miao.store import is_url, join_path
+
+    if vol["format"] in ("n5", "precomputed") or is_url(vol["path"]):
         from miao.formats import read_metadata
         from miao.store import open_store
 
         meta = read_metadata(vol["path"], vol["image_key"], vol["format"])
-        return open_store(Path(vol["path"]) / vol["image_key"] / finest(meta).path,
+        return open_store(join_path(vol["path"], vol["image_key"], finest(meta).path),
                           vol["format"]), meta
 
     from miao.zarr_meta import read_ome_metadata

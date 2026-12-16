@@ -1,0 +1,436 @@
+kind: labeled
+title: lmd-v0.0.1 lmd_ssl_v3 fine-tuning set (cells / neurons) — variable resolution, 4-16 nm per patch — p0.1-99.9 windows, clipped
+corpus: census-20261216
+
+resolution_range_nm: [4, 16]
+patch: 256
+max_upsample: 8
+
+# The pretraining rule of lmd_ssl_v3: a volume is drawn with probability proportional to
+# (reachable stored voxels)^0.4.
+size_weighting_exponent: 0.4
+
+gates:
+  # Zeros inside a box are trained as background, so a mostly unannotated box teaches
+  # boundaries that are not there.
+  min_gt_density: 0.30
+  # Effectively none: a training set is read patch by patch, never predicted whole.
+  budget_gvox: 100000
+  # Distinct labels miao must actually DELIVER per patch.
+  min_distinct_labels: 5
+
+notes: >
+  The fine-tuning set of lmd_ssl_v3 at variable resolution: 8nm_p256_swe0.4.yaml (same volumes, labels,
+  boxes, weights, rejections and gates) with each 256^3 patch read at one isotropic voxel size drawn
+  log-uniformly from 4-16 nm, the counterpart of the unlabeled ext_4to16nm_p256_swe0.4_min1e8_up8. A
+  volume that cannot supply the whole range reads a clipped one: max_upsample 8 raises its fine end to
+  native voxel / 8, and its coarse end falls to the coarsest voxel size at which its box holds a 256^3
+  patch. The delivered-id gate draws its patches at seeded random voxel sizes. For training only.
+
+volumes:
+  # ---- EM, stores of data/ ------------------------------------------------------------------
+  - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
+    name: kasthuri15_ac3
+    label: public_gt-cell-kasthuri15
+    note: mouse cortex, ATUM-SEM 6 x 6 x 29 nm. Paired with the test volume AC4.
+
+  - store: em-drosophila-cremi/crop-001_sampleA_train_padded
+    name: cremi_sample_a
+    label: proofread-cell-neuron_ids
+    note: CREMI sample A, ssTEM 4 x 4 x 40 nm. Paired with the test volume sample C.
+
+  - store: em-drosophila-cremi/crop-002_sampleB_train_padded
+    name: cremi_sample_b
+    label: proofread-cell-neuron_ids
+    note: CREMI sample B.
+
+  - store: em-zebrafish-fish2/crop-002_doublecube2_x120000_y45500_z0
+    name: fish2_doublecube2
+    label: proofread-cell-seg230927
+    note: zebrafish brain, 8 x 8 x 7.5 nm. Paired with the test cubes doublecube1 and quadcube4.
+
+  - store: em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0
+    name: fish2_quadcube1
+    label: proofread-cell-seg230927
+    note: zebrafish brain. Its central 1024^3 is a fit volume.
+
+  - store: em-zebrafish-fish2/crop-004_quadcube2_x15114_y10046_z0
+    name: fish2_quadcube2
+    label: proofread-cell-seg230927
+    note: zebrafish brain.
+
+  - store: em-zebrafish-fish2/crop-005_quadcube3_x9638_y10314_z0
+    name: fish2_quadcube3
+    label: proofread-cell-seg230927
+    note: zebrafish brain.
+
+  - store: em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000
+    name: hemibrain_crop003_10k
+    label: proofread-cell-hemibrain-v1.2
+    note: >
+      hemibrain v1.2, the 10,000^3 crop, whole. It shares no voxel with the four 1000^3 test cubes or
+      with the ellipsoid-body crop. Its central 1000^3 is a fit volume.
+
+  - store: em-drosophila-flyem-manc/crop-001
+    name: manc_crop001
+    label: proofread-cell-manc-v1.2-crop001
+    note: >
+      MANC v1.2 (male nerve cord, 8 nm), the first slab of 16,000 x 16,000 x 1,000 voxels, whole. The
+      test boxes are in the second slab. A 1000^3 box of this one is a fit volume.
+
+  - store: em-mouse-MICrONS-minnie65/crop-001
+    name: microns_minnie65
+    label: manual_gt-cell-seg_m1300-JJ-paintera
+    note: mouse visual cortex, 8 x 8 x 40 nm. The hand-checked box, the only one in this store.
+
+  - store: em-mouse-PYR-ca3-hippocampus/crop-001_ca3
+    name: pyr_ca3_crop001
+    label: proofread-cell-seg_m357
+    note: >
+      mouse CA3, 18 x 18 x 45 nm. An automated segmentation of which 40% is proofread (its paper);
+      every profile is outlined along its membrane (looked at on 2026-12-14).
+
+  - store: em-mouse-PYR-ca3-hippocampus/crop-002_ca3
+    name: pyr_ca3_crop002
+    label: proofread-cell-seg_m357
+    note: mouse CA3, the second crop.
+
+  - store: em-mouse-PYR-ca3-hippocampus/crop-003_ca3
+    name: pyr_ca3_crop003
+    label: proofread-cell-seg_m357
+    note: mouse CA3, the third crop.
+
+  # ---- EM, the 40 male-CNS mito crops (8 nm, proofread segmentation v1.0) ---------------------
+  # Of the 62 crops that hold a 256^3 patch: mostly neuropil or fibre bundle, no single body over 30%
+  # of the crop, not a test crop (164, 044, 194) and not overlapping one (198). crop-141 is also a
+  # fit volume.
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-004_box003, name: cns_mito_crop004, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-019_box018, name: cns_mito_crop019, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-031_box030, name: cns_mito_crop031, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-037_box036, name: cns_mito_crop037, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-047_box046, name: cns_mito_crop047, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-061_box060, name: cns_mito_crop061, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-066_box065, name: cns_mito_crop066, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-067_box066, name: cns_mito_crop067, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-068_box067, name: cns_mito_crop068, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-069_box068, name: cns_mito_crop069, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-074_box073, name: cns_mito_crop074, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-083_box082, name: cns_mito_crop083, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-090_box089, name: cns_mito_crop090, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-091_box090, name: cns_mito_crop091, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-092_box091, name: cns_mito_crop092, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-094_box093, name: cns_mito_crop094, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-095_box094, name: cns_mito_crop095, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-096_box095, name: cns_mito_crop096, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-098_box097, name: cns_mito_crop098, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-099_box098, name: cns_mito_crop099, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-100_box099, name: cns_mito_crop100, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-101_box100, name: cns_mito_crop101, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-102_box101, name: cns_mito_crop102, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-107_box106, name: cns_mito_crop107, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-111_box110, name: cns_mito_crop111, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-112_box111, name: cns_mito_crop112, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-113_box112, name: cns_mito_crop113, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-115_box114, name: cns_mito_crop115, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-118_box117, name: cns_mito_crop118, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-121_box120, name: cns_mito_crop121, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-129_box128, name: cns_mito_crop129, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-130_box129, name: cns_mito_crop130, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-131_box130, name: cns_mito_crop131, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140, name: cns_mito_crop141, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-142_box141, name: cns_mito_crop142, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-150_box149, name: cns_mito_crop150, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-170_box169, name: cns_mito_crop170, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-173_box172, name: cns_mito_crop173, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-174_box173, name: cns_mito_crop174, label: proofread-cell-v1.0}
+  - {store: em-drosophila-flyem-cns-mito-gt-v6/crop-188_box187, name: cns_mito_crop188, label: proofread-cell-v1.0}
+
+  # ---- EM, outside data/: the 33 zebra finch cubes of the LSD release (9 x 9 x 20 nm) ----------
+  # The image of a cube extends 1.8 um (x, y) and 2 um (z) past its labels: with label_fill a patch is
+  # centred on the labels and takes its context from the cube, and the loss ignores the fill value.
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-001_z255-383_y1407-1663_x1535-1791, name: zebrafinch_j0126_crop001, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-002_z2559-2687_y4991-5247_x4863-5119, name: zebrafinch_j0126_crop002, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-003_z2815-2943_y5631-5887_x4607-4863, name: zebrafinch_j0126_crop003, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-004_z2834-2984_y5311-5461_x5077-5227, name: zebrafinch_j0126_crop004, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-005_z2868-3018_y5744-5894_x5157-5307, name: zebrafinch_j0126_crop005, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-006_z2874-3024_y5707-5857_x5304-5454, name: zebrafinch_j0126_crop006, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-007_z2934-3084_y5115-5265_x5140-5290, name: zebrafinch_j0126_crop007, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-008_z3096-3246_y5954-6104_x5813-5963, name: zebrafinch_j0126_crop008, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-009_z3118-3268_y6538-6688_x6100-6250, name: zebrafinch_j0126_crop009, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-010_z3126-3276_y6857-7007_x5694-5844, name: zebrafinch_j0126_crop010, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-011_z3436-3586_y599-749_x2779-2929, name: zebrafinch_j0126_crop011, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-012_z3438-3588_y2775-2925_x3476-3626, name: zebrafinch_j0126_crop012, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-013_z3456-3606_y3188-3338_x4043-4193, name: zebrafinch_j0126_crop013, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-014_z3492-3642_y7888-8038_x8374-8524, name: zebrafinch_j0126_crop014, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-015_z3492-3642_y841-991_x381-531, name: zebrafinch_j0126_crop015, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-016_z3596-3746_y3888-4038_x3661-3811, name: zebrafinch_j0126_crop016, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-017_z3604-3754_y4101-4251_x3493-3643, name: zebrafinch_j0126_crop017, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-018_z3608-3758_y3829-3979_x3423-3573, name: zebrafinch_j0126_crop018, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-019_z3702-3852_y9605-9755_x2244-2394, name: zebrafinch_j0126_crop019, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-020_z3710-3860_y8691-8841_x2889-3039, name: zebrafinch_j0126_crop020, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-021_z3722-3872_y4548-4698_x2879-3029, name: zebrafinch_j0126_crop021, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-022_z3734-3884_y4315-4465_x2209-2359, name: zebrafinch_j0126_crop022, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-023_z3914-4064_y9035-9185_x2573-2723, name: zebrafinch_j0126_crop023, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-024_z4102-4252_y6330-6480_x1899-2049, name: zebrafinch_j0126_crop024, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-025_z4312-4462_y9341-9491_x2419-2569, name: zebrafinch_j0126_crop025, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-026_z4440-4590_y7294-7444_x2350-2500, name: zebrafinch_j0126_crop026, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-027_z4801-4951_y10154-10304_x1972-2122, name: zebrafinch_j0126_crop027, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-028_z4905-5055_y928-1078_x1729-1879, name: zebrafinch_j0126_crop028, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-029_z4951-5101_y9415-9565_x2272-2422, name: zebrafinch_j0126_crop029, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-030_z5001-5151_y9426-9576_x2197-2347, name: zebrafinch_j0126_crop030, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-031_z5119-5247_y1023-1279_x1663-1919, name: zebrafinch_j0126_crop031, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-032_z5405-5555_y10490-10640_x3406-3556, name: zebrafinch_j0126_crop032, label: public_gt-cell-neuron_ids, label_fill: -1}
+  - {store: em-zebrafinch-FFN-j0126-areaX/lsd-crop-033_z734-884_y9561-9711_x563-713, name: zebrafinch_j0126_crop033, label: public_gt-cell-neuron_ids, label_fill: -1}
+
+  # ---- EM, outside data/: FlyEM's optic lobe (8 nm), proofread segmentation v1.1 --------------
+  # The five tissue boxes pretraining reads this volume in (corpus/tissue_boxes.yaml), 12.0 T voxels
+  # together. No test crop lies inside them.
+  - store: em-drosophila-flyem-optic-lobe/full
+    name: flyem_optic_lobe_box1
+    label: proofread-cell-optic-lobe-v1.1
+    region: {x: [6912, 28416], y: [19584, 48384], z: [27648, 40960]}
+    note: >
+      FlyEM's optic lobe (FIB-SEM, 8 nm isotropic; one corner of the male CNS), outside LMD, with the
+      proofread neuron segmentation v1.1 on the image's own grid. The first of five tissue boxes.
+
+  - store: em-drosophila-flyem-optic-lobe/full
+    name: flyem_optic_lobe_box2
+    label: proofread-cell-optic-lobe-v1.1
+    region: {x: [15104, 24064], y: [18176, 46208], z: [21504, 27648]}
+
+  - store: em-drosophila-flyem-optic-lobe/full
+    name: flyem_optic_lobe_box3
+    label: proofread-cell-optic-lobe-v1.1
+    region: {x: [11520, 28416], y: [26496, 43776], z: [40960, 44032]}
+
+  - store: em-drosophila-flyem-optic-lobe/full
+    name: flyem_optic_lobe_box4
+    label: proofread-cell-optic-lobe-v1.1
+    region: {x: [28416, 32384], y: [25088, 42752], z: [30720, 40960]}
+
+  - store: em-drosophila-flyem-optic-lobe/full
+    name: flyem_optic_lobe_box5
+    label: proofread-cell-optic-lobe-v1.1
+    region: {x: [11392, 24448], y: [14848, 19584], z: [27648, 36864]}
+
+  # ---- EM, outside data/, in a bucket: FlyEM's male CNS (8 nm), proofread segmentation v1.0 ----
+  # Read over the network from gs://flyem-male-cns. The five boxes of corpus/tissue_boxes.yaml for
+  # this volume, 51.8 T voxels together: the tissue boxes of the 16 nm copy doubled, without the
+  # part inside the optic lobe volume (read from disk, above) and without the end of box 2 that
+  # held test crop 164. No test crop lies inside them or within 1,024 voxels of them.
+  # The weights make the five boxes count as ONE volume of their total size when drawn, each by
+  # its own size, as a volume held to several tissue boxes does in a pretraining config:
+  #   weight = (box voxels / voxels of the five boxes) ** (1 - size_weighting_exponent)
+  # They hold for these boxes and this exponent: recompute them if either changes.
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box1
+    label: proofread-cell-v1.0
+    region: {x: [36864, 88320], y: [16128, 41472], z: [22528, 39424]}
+    weight: 0.599057
+    note: >
+      FlyEM's male CNS (FIB-SEM, 8 nm isotropic), read from FlyEM's public bucket, with the proofread
+      neuron segmentation v1.0 on the image's own grid. The first of five boxes, which count as one
+      volume when drawn.
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box2
+    label: proofread-cell-v1.0
+    region: {x: [36864, 61696], y: [46336, 64512], z: [73216, 113024]}
+    weight: 0.530029
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box3
+    label: proofread-cell-v1.0
+    region: {x: [36864, 65792], y: [10496, 37632], z: [14080, 22528]}
+    weight: 0.291462
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box4
+    label: proofread-cell-v1.0
+    region: {x: [36864, 76032], y: [8960, 16128], z: [22528, 34048]}
+    weight: 0.189444
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box5
+    label: proofread-cell-v1.0
+    region: {x: [34304, 65536], y: [51968, 62720], z: [67584, 73216]}
+    weight: 0.137297
+
+  # ---- ExM (LICONN) ---------------------------------------------------------------------------
+  - store: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+    name: liconn_mouse_dg
+    label: manual_gt-cell-final
+    note: >
+      mouse dentate gyrus, LICONN. The hand-painted box; the store's second box (final_lsd_proofread)
+      is a test volume. Also a fit volume.
+
+  - store: exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001
+    name: liconn_mouse_cortex
+    label: manual_gt-cell-final_halfB
+    note: mouse cortex, LICONN. Half B of the field (expert reviewed). Also a fit volume.
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_a
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [300, 2333], y: [393, 9070], z: [158, 1254]}
+    note: >
+      mouse hippocampus CA1, LICONN at connectomic scale, dense agglomerated labels. The part of the
+      labeled box with x up to 2333: beside the strip (x 2333-3869) that holds the two test boxes. A
+      1024 x 1024 box inside this part is a fit volume. Read from the larger of LMD's two ExPID82
+      stores: the smaller, crop-002_sub, holds the same voxels with the label one image voxel off
+      along z and x (measured 2026-12-15).
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_b
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [3869, 7380], y: [393, 9070], z: [158, 1254]}
+    note: ExPID82, the part of the labeled box with x from 3869.
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_c
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [2333, 3869], y: [393, 2810], z: [158, 1254]}
+    note: >
+      ExPID82, inside the strip between a and b: the part above the first test box, 128 voxels away
+      from it (14.9 x 23.5 x 14.2 um).
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_d
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [2333, 3869], y: [4090, 6266], z: [158, 1254]}
+    note: ExPID82, inside the strip, the part between the two test boxes, 128 voxels away from each.
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_e
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [2333, 3869], y: [7546, 9070], z: [158, 1254]}
+    note: ExPID82, inside the strip, the part below the second test box, 128 voxels away from it.
+
+  - store: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001
+    name: flyid49_40xw005
+    label: manual_gt-cell-final
+    note: >
+      Drosophila LICONN, FlyID49 field 40XW005, its first box. The second box of this store
+      (manual_gt-neuron-final) and field 40XW006 are test volumes. Also a fit volume.
+
+  - store: exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol
+    name: flyid49_40xw002
+    label: manual_gt-cell-snap_11132026
+    note: FlyID49 field 40XW002. Annotation in progress, its newest snapshot.
+
+  - store: exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central
+    name: flyid49_mirrorscope_central
+    label: manual_gt-cell-snap_10022026
+    note: FlyID49 on the mirrorscope. Annotation in progress, its newest snapshot.
+
+  - store: exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol
+    name: pps_261015_002_opticlobe
+    label: manual_gt-cell-snap_11202026
+    note: >
+      Drosophila optic lobe, FlyLICONN 30x, the first box. Annotation in progress, its newest
+      snapshot. Paired with the test volume phDye19.
+
+  - store: exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol
+    name: rubinlab_lobetm1
+    label: manual_gt-cell-final
+    note: Drosophila optic lobe ExM (Rubin lab), the final export of 2026-12-04.
+
+  - store: exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol
+    name: valentina_isim_16x
+    label: manual_gt-cell-final
+    note: Drosophila optic lobe ExM on an iSIM, the final export of 2026-12-07.
+
+rejected:
+  # ---- held out: test volumes of the split proposal of 2026-12-15 ----------------------------
+  - what: test volumes whose specimen has no fine-tuning volume (LICONN hippocampus, FlyID49 40XW006, phDye19)
+    specimens:
+      - exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004
+      - exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625
+      - exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x
+    why: >
+      Held out, not turned down: test volumes of the planned lmd_neuron_instance_v3 task, each paired
+      with a similar fine-tuning volume of another specimen (DG and cortex; FlyID49 40XW005; PPS).
+  - what: test volumes and boxes inside specimens this recipe holds (Kasthuri AC4, CREMI sample C, fish2 doublecube1 and quadcube4, hemibrain crop-004 / 006 / 007 / 008, male-CNS mito crop-164 / 044 / 194, two 1000^3 boxes of MANC crop-002, the second DG box, two boxes of ExPID82, the second box of FlyID49 40XW005)
+    why: >
+      Held out, not turned down: the test side of the same proposal. Around its two test boxes ExPID82
+      also leaves out a gap of 128 voxels and the slivers of the strip x 2333-3869 beside them, which
+      are 128 to 384 voxels wide. The boxes of the male CNS in the bucket keep 1,024 voxels or more
+      from the three male-CNS test crops, which are cut from that volume.
+  - what: em-drosophila-flyem-hemibrain crop-001 (ellipsoid body), crop-002 (11000^3), crop-005 (noduli)
+    why: >
+      crop-001 and crop-002 hold the test regions of the three hemibrain ellipsoid-body tasks of
+      mia-evals. Part of the 1000^3 noduli cube carries blocky labels (looked at on 2026-12-14).
+  # ---- turned down: annotation not far enough along (the user, 2026-12-15) --------------------
+  - what: annotations in progress that are too incomplete yet (phDye20; the second and third box of PPS; the two boxes of RID19 retina)
+    specimens:
+      - exm-drosophila-flyliconn-matt-phDye20-Gel12-OpticLobe-32x
+      - exm-mouse-liconn-RID19-retina-confocal
+    why: >
+      phDye20 (snap_11132026): about half of the profiles are unpainted, and an unpainted cell is
+      trained as background. PPS bbox2 and the RID19 retina boxes (snap_12112026): 16 to 23 coarse
+      objects that each cover several structures; PPS bbox3 is 3.9% dense. They can come back with a
+      later export.
+  # ---- turned down: label quality ---------------------------------------------------------------
+  - what: em-mouse-Jiefu-cerebellum crop-001 (proofread-cell-agglom; cellshape-v20260528 the same)
+    specimens: [em-mouse-Jiefu-cerebellum]
+    why: >
+      Over-fragmented labels, many small nonsense segments: in lmd_ssl_v2's 512^3 crop, 7,620 objects
+      with a median of 3,128 voxels at 8 nm, against 25-150 k elsewhere. Every lmd_ssl_v2 arm scored
+      near zero on it.
+  - what: em-mouse-MICrONS-minnie65 proofread-cell-seg_m1300 (the store-wide label, 68.7 G voxels)
+    why: >
+      Automated segmentation with partial proofreading; this recipe takes the hand-checked box of the
+      store instead (the user's choice for lmd_ssl_v3).
+  - what: em-hydra-zhang2025 (3 crops, proofread-cell-zhang2025)
+    specimens: [em-hydra-zhang2025]
+    why: 20 proofread neurons in 610 G voxels, 0.4 to 0.8% dense (measured 2026-12-14). Not a dense segmentation.
+  - what: AxonEM (em-human-PyTC-axonem-cortex 9 stores, em-mouse-PyTC-axonem-cortex 6 stores; proofread-neurite-axonem)
+    specimens: [em-human-PyTC-axonem-cortex, em-mouse-PyTC-axonem-cortex]
+    why: It labels axons only, so dendrites and glia would be trained as background.
+  - what: sparsely proofread LSD predictions (FlyID49 40XW005 proofread-neuron-final_5neurons; RID19 retina proofread-neuron-final_ML, proofread-neuron-final_ST)
+    why: Only five named neurons of each layer were proofread; the rest of the layer is the prediction (the labels' own notes).
+  - what: exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002
+    specimens: [exm-drosophila-flyliconn-FlyID10-20250923_2ndGel_PBS_MES_B1_Atto488_40XW_002]
+    why: manual_gt-cell-combined is 1.7% dense inside its own box, a handful of traced neurons and not a dense segmentation.
+  - what: exm-drosophila-rubinlab-Valentina-multiviewSIM-101926 (two boxes, manual_gt-cell-snap_12112026_bbox1 / _bbox2)
+    specimens: [exm-drosophila-rubinlab-Valentina-multiviewSIM-101926]
+    why: First snapshots, 18.6% and 5.4% dense (measured 2026-12-14), under the density gate.
+  - what: CellMap crops with whole-cell layers (mus-liver-6, mus-liver-7, ctl-id8-2 ... -5, guard hair follicle, Meissner corpuscle 2)
+    specimens:
+      - em-mouse-CellMap-jrc-mus-liver-6
+      - em-mouse-CellMap-jrc-mus-liver-7
+      - em-mouse-CellMap-jrc-ctl-id8-2
+      - em-mouse-CellMap-jrc-ctl-id8-3
+      - em-mouse-CellMap-jrc-ctl-id8-4
+      - em-mouse-CellMap-jrc-ctl-id8-5
+      - em-mouse-CellMap-jrc-mus-guard-hair-follicle
+      - em-mouse-CellMap-jrc-mus-meissner-corpuscle-2
+    why: >
+      Not neuropil, and a few very large cells per crop (measured 2026-11-16): the liver crops hold
+      10-42 cells in 64-93 G voxels, so a 256^3 patch at 8 nm shows one or two; ctl-id8-2 ... -4 are
+      24-28% dense with 3-6 cells; ctl-id8-5 has 2 cells; the hair follicle and Meissner layers are
+      0.5-16% dense. The manual_gt-neurite-* layers of the corpuscle crops label single fibre classes.
+  - what: Betzig light-microscopy zebrafish time series (Korra 24hpf brain, example_annotations_Thayer, two mosaic-20251001 tiles)
+    specimens:
+      - lm-zebrafish-Betzig-mosaic-20260213_Korra_Foundation_20250616_mem-histone_fish1_24hpf_brain
+      - lm-zebrafish-Betzig-mosaic-example_annotations_Thayer
+      - lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish1_72hpf_roi1
+      - lm-zebrafish-Betzig-mosaic-20251001_20250324_mem-histone_fish3_24hpf_roi1
+    why: >
+      Light microscopy at 108 x 108 x 200 nm in stores with a time axis, which no config can hold.
+      mia-evals scores the Thayer series on its own (lm_zebrafish_cell_instance).
+  # ---- left out: what a patch from it would teach, or cannot be read at the model's scale --------
+  - what: em-drosophila-flyem-cns-mito-gt-v6, 158 of the 198 crops
+    why: >
+      136 crops hold no 256^3 patch at 8 nm (their smallest side is 128 or 256 voxels). Of the 62
+      that do, 22 are left out: ten are mostly cell bodies, glia or muscle, where the labels cut
+      cells into blocks (166, 184, 167, 075, 176, 193, 196, 197, 175, 195); eight are filled by one
+      very large body (162, 181, 180, 172, 006, 140, 001, 182); three are test (164, 044, 194); one
+      overlaps a test crop (198).
+  - what: em-zebrafinch-FFN-j0126-areaX crop-001 ... crop-033 (LMD's own copies of the 33 cubes)
+    why: >
+      Cut to the labels: 29 of the 33 are smaller than one 256^3 patch at 8 nm. This recipe reads the
+      same cubes from the LSD release (lsd-crop-001 ... 033 of corpus/external.yaml), whose image
+      extends past the labels.
+  - what: volumes carrying only auto_pred-* labels, and the CREMI test crops (A+, B+, C+), which carry no labels
+    why: Model output is not ground truth; the CREMI challenge withholds its test annotations.

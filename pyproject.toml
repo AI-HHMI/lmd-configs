@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "miao dataset configs for the lmd-v0.0.1 corpus, generated from recipes"
 requires-python = ">=3.11"
 dependencies = [
-    "miao-io>=0.5.0",
+    "miao-io>=0.6.0",
     "numpy>=1.24",
     "pyyaml>=6.0",
     "zarr>=2.16",

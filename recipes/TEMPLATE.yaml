@@ -37,7 +37,8 @@
 #             changes what a config contains is in the name, in this order:
 #               unlabeled    [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>_<min1e8|nofloor>
 #                            _<up8|up4x4x8|upany>[_provisional][_margin<m>]
-#               labeled      <ladder>nm_p<patch>[_swe<exp>][_crop<edge>][_arraybox]
+#               labeled      [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>[_swe<exp>][_crop<edge>]
+#                            [_arraybox]
 #             e.g. 8nm_p256_swe0.4_min1e8_up8, sel-liconn-flyliconn_8nm_p256_swe0.4_min1e8_up8,
 #             8-16-32nm_p256_swe0.4_min1e8_up16, 8nm_p256_crop512. A selection by modality /
 #             species / source is named `sel-<tokens>` from the tokens themselves, so that part
@@ -86,7 +87,7 @@
 #                for which volumes survive: the coarsest rung needs patch x rung nm of extent on
 #                every axis, so doubling it doubles the size a volume must be to qualify.
 #
-#   tag:         unlabeled only, and ONLY together with an include/exclude glob selection,
+#   tag:         ONLY together with an include/exclude glob selection, in either kind of recipe,
 #                where it is required: a short lowercase label (letters, digits, hyphens) that
 #                says what the pattern means and appears in the filename as `glob-<tag>`
 #                (`tag: no-crop1` -> glob-no-crop1_8nm_p256_...). It is refused anywhere else,
@@ -300,6 +301,11 @@
 #               for a label smaller than the patch whose image extends past it: the entry carries
 #               no bounding box, a window is centred anywhere on the label array, and the label
 #               voxels it reads outside the array take this value, which the loss has to ignore.
+#     weight:   OPTIONAL, default 1. miao's volume option of that name, a positive number: an entry
+#               is drawn with probability proportional to weight x size ** size_weighting_exponent.
+#               For the boxes of one large volume that should count as ONE volume of their total
+#               size, as a volume held to several tissue boxes does in a pretraining config:
+#               weight = (box voxels / voxels of all its boxes) ** (1 - size_weighting_exponent).
 #     note:     OPTIONAL. Why this volume is in the set. Emitted into the config header.
 #
 #   labels:     REQUIRED unless `volumes:` is given. Label-group name patterns (globs), in order of
@@ -314,6 +320,13 @@
 #                 - otherwise the store is selected, named after itself, over its whole region.
 #               A pattern that matches nothing in the census blocks the build, as a misspelt
 #               `select:` value does. `measure.py --gt` measures what the patterns select.
+#
+#   select:     OPTIONAL. Keep PART of the volumes the recipe lists and its label patterns pick, by
+#               the five keys of an unlabeled recipe's `select:` (above), matched against each
+#               entry's `store` name: `select: {modality: [em]}` keeps the EM volumes. A value that
+#               matches none of the recipe's volumes BLOCKS the build. Part of the name, in front:
+#               `sel-<tokens>_`, or `glob-<tag>_` for include / exclude globs, which need a `tag:`.
+#               A volume left out is neither measured nor counted against a gate.
 #
 #   box:        OPTIONAL, default "nonzero": a whole-region volume is boxed to its label's measured
 #               non-zero extent, which is right when zeros mean "not annotated" (LICONN DG

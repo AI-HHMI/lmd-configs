@@ -217,9 +217,10 @@ def label_box_to_image(lo, hi, read_shape, lab0_shape, lab0, img_shape, img0):
 @dataclass(frozen=True)
 class _Frame:
     """What mapping a label's box into its image needs. `img_shape` and `img0` are in the LABEL's
-    axis order; `image_axes` and `image_shape` are the image's own, for the record."""
-    store: Path
-    grp: Path
+    axis order; `image_axes` and `image_shape` are the image's own, for the record. `store` and
+    `grp` are where the image and the label are: paths, or addresses for a volume in a bucket."""
+    store: Path | str
+    grp: Path | str
     ms: dict
     lab_axes: str
     lab0: tuple
@@ -273,7 +274,7 @@ def _external_source(ext, label: str):
     zarr). miao's per-level voxel sizes and origins hold the outer transform already."""
     import tensorstore as ts
     from miao.formats import read_metadata
-    from miao.store import open_store
+    from miao.store import join_path, open_store
 
     lpath = ext.label_path(label)
     if lpath is None:
@@ -295,11 +296,12 @@ def _external_source(ext, label: str):
     # miao renamed its own helper's arguments in 0.6.0.
     ctx = ts.Context({"cache_pool": {"total_bytes_limit": 0}})
     found = [lab.scales[k] for k in sorted(lab.scales)]
-    levels = [_TsArray(open_store(Path(lpath) / s.path, ext.format, ctx, s.fixed_index))
+    # `join_path` and not `/`: the volume may be in a bucket, where its location is an address.
+    levels = [_TsArray(open_store(join_path(lpath, s.path), ext.format, ctx, s.fixed_index))
               for s in found]
     ms = {"axes": [{"name": c, "type": "space"} for c in lab_axes],
           "datasets": [{"path": s.path} for s in found]}
-    frame = _Frame(store=Path(ext.path), grp=Path(lpath), ms=ms, lab_axes=lab_axes,
+    frame = _Frame(store=ext.path, grp=lpath, ms=ms, lab_axes=lab_axes,
                    lab0=(lab_scale, lab_trans), img_shape=[img_shape[k] for k in order],
                    img0=([img_scale[k] for k in order], [img_trans[k] for k in order]),
                    image_axes=img_axes, image_shape=img_shape)
@@ -545,7 +547,8 @@ def in_subboxes(v) -> bool:
 
 def run(recipes, *, force: bool = False) -> dict:
     """Measure everything the labeled recipes ask for that is not measured yet: the volumes they
-    list, and the ones their `labels:` patterns select from the census each recipe pins."""
+    list, and the ones their `labels:` patterns select from the census each recipe pins, or the
+    part of them a recipe's `select:` keeps."""
     regions = _migrate(json.loads(REGIONS.read_text()) if REGIONS.is_file() else {})
     subboxes = _migrate(json.loads(SUBBOXES.read_text()) if SUBBOXES.is_file() else {})
 
@@ -562,6 +565,10 @@ def run(recipes, *, force: bool = False) -> dict:
                 raise SystemExit(f"{r.path}: the labels: patterns cannot be resolved against "
                                  f"{r.corpus}:\n" + "\n".join(f"  {p}" for p in sel.problems))
             vols += sel.volumes
+        vols, problems = r.selected(vols)
+        if problems:
+            raise SystemExit(f"{r.path}: the select: block cannot be satisfied by the volumes "
+                             "the recipe lists:\n" + "\n".join(f"  {p}" for p in problems))
         for v in vols:
             wanted[(entry_key(v), in_subboxes(v))] = v
 

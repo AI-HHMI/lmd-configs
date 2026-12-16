@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from .recipe import OUTPUT_ROOT, _cap_label, _short_number
+from .recipe import OUTPUT_ROOT, SELECT_KEYS, _cap_label, _short_number
 
 REPO = Path(__file__).resolve().parents[1]
 INDEX = REPO / OUTPUT_ROOT / "INDEX.md"
@@ -30,6 +30,13 @@ def _rel(p: Path) -> str:
         return str(p)
 
 
+def _selected(r) -> list[str]:
+    """What a recipe's `select:` block says, one piece per key; empty without the block."""
+    if r.select is None:
+        return []
+    return [f"{key} {', '.join(vals)}" for key in SELECT_KEYS if (vals := getattr(r.select, key))]
+
+
 def _selection(r) -> str:
     if r.kind == "labeled":
         if r.crop_regions_to:
@@ -38,17 +45,13 @@ def _selection(r) -> str:
         else:
             region = "whole label arrays" if r.box == "label_array" else "whole regions"
         # The patterns themselves are too long for a table cell; the config header lists them.
-        return f"{len(r.labels)} label patterns; {region}" if r.labels else region
+        bits = [f"{len(r.labels)} label patterns"] if r.labels else []
+        return "; ".join(_selected(r) + bits + [region])
     # `external: true`: the volumes outside data/ (corpus/external.yaml) as well as its stores.
     external = " + external volumes" if r.external else ""
     if r.select is None:
         return "whole census" + external
-    bits = []
-    for key in ("modality", "species", "source", "include", "exclude"):
-        vals = getattr(r.select, key)
-        if vals:
-            bits.append(f"{key} {', '.join(vals)}")
-    return "; ".join(bits) + external
+    return "; ".join(_selected(r)) + external
 
 
 def row(r) -> dict:

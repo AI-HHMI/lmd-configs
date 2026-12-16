@@ -459,6 +459,21 @@ em-drosophila-flyem-malecns-16nm/full:
     background, together 64% of the tissue. Blank crops (std < 0.02 as trained) of 300 drawn in each box: 3, 4,
     4, 2, 0. Approved on the non-LMD pages, 2026-11-16.
 
+em-drosophila-flyem-malecns-8nm/full:
+  boxes:
+    - {x: [36864, 88320], y: [16128, 41472], z: [22528, 39424]}
+    - {x: [36864, 61696], y: [46336, 64512], z: [73216, 113024]}
+    - {x: [36864, 65792], y: [10496, 37632], z: [14080, 22528]}
+    - {x: [36864, 76032], y: [8960, 16128], z: [22528, 34048]}
+    - {x: [34304, 65536], y: [51968, 62720], z: [67584, 73216]}
+  since: 2026-12-16
+  how: >
+    The five boxes of em-drosophila-flyem-malecns-16nm/full above, doubled to this copy's 8 nm grid, with two
+    changes. The part inside the optic lobe volume (x below 36864) is cut away from boxes 1, 3 and 4: a config
+    reads the optic lobe from disk. Box 2 ends at z 113024, 1,024 voxels before LMD's cns-mito crop-164, a
+    test crop that lay inside it. 92% to 95% of each box is labeled and under 0.1% of its image is 0 (counted
+    on the 256 and 512 nm levels). Approved on the split page of the affinity fine-tunes, 2026-12-16.
+
 em-drosophila-flyem-optic-lobe/full:
   boxes:
     - {x: [6912, 28416], y: [19584, 48384], z: [27648, 40960]}

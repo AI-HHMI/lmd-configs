@@ -1,12 +1,12 @@
 kind: labeled
 title: lmd-v0.0.1 lmd_ssl_v3 fine-tuning set (cells / neurons) — single scale (8 nm) — p0.1-99.9 windows, clipped
-corpus: census-20261215
+corpus: census-20261216
 
 ladder_nm: [8]
 patch: 256
 
 # The pretraining rule of lmd_ssl_v3: a volume is drawn with probability proportional to
-# (reachable stored voxels)^0.4. The entries here span 0.03 to 8,200 G voxels.
+# (reachable stored voxels)^0.4. The entries here span 0.03 to 22,000 G voxels.
 size_weighting_exponent: 0.4
 
 gates:
@@ -27,8 +27,10 @@ notes: >
   finch cubes of the LSD release, whose image extends past their labels (label_fill -1). A store that
   supplies several pieces is listed once per piece with a box: ExPID82 gives two test boxes, a fit box
   and the five parts listed here. Test and fit volumes are not in this recipe; the fit volumes are
-  fine-tuning volumes or boxes inside them. Not here yet: the male CNS at 16 nm (image N5, labels
-  precomputed, which miao cannot pair).
+  fine-tuning volumes or boxes inside them. Since 2026-12-16 it also holds FlyEM's male CNS at 8 nm,
+  image and proofread segmentation v1.0, read from FlyEM's public bucket in five boxes that count as
+  one volume when drawn. The 16 nm copy of that CNS on disk is not here: its image is an N5 group and
+  its labels a precomputed volume, which miao cannot pair.
 
 volumes:
   # ---- EM, stores of data/ ------------------------------------------------------------------
@@ -216,6 +218,49 @@ volumes:
     label: proofread-cell-optic-lobe-v1.1
     region: {x: [11392, 24448], y: [14848, 19584], z: [27648, 36864]}
 
+  # ---- EM, outside data/, in a bucket: FlyEM's male CNS (8 nm), proofread segmentation v1.0 ----
+  # Read over the network from gs://flyem-male-cns. The five boxes of corpus/tissue_boxes.yaml for
+  # this volume, 51.8 T voxels together: the tissue boxes of the 16 nm copy doubled, without the
+  # part inside the optic lobe volume (read from disk, above) and without the end of box 2 that
+  # held test crop 164. No test crop lies inside them or within 1,024 voxels of them.
+  # The weights make the five boxes count as ONE volume of their total size when drawn, each by
+  # its own size, as a volume held to several tissue boxes does in a pretraining config:
+  #   weight = (box voxels / voxels of the five boxes) ** (1 - size_weighting_exponent)
+  # They hold for these boxes and this exponent: recompute them if either changes.
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box1
+    label: proofread-cell-v1.0
+    region: {x: [36864, 88320], y: [16128, 41472], z: [22528, 39424]}
+    weight: 0.599057
+    note: >
+      FlyEM's male CNS (FIB-SEM, 8 nm isotropic), read from FlyEM's public bucket, with the proofread
+      neuron segmentation v1.0 on the image's own grid. The first of five boxes, which count as one
+      volume when drawn.
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box2
+    label: proofread-cell-v1.0
+    region: {x: [36864, 61696], y: [46336, 64512], z: [73216, 113024]}
+    weight: 0.530029
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box3
+    label: proofread-cell-v1.0
+    region: {x: [36864, 65792], y: [10496, 37632], z: [14080, 22528]}
+    weight: 0.291462
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box4
+    label: proofread-cell-v1.0
+    region: {x: [36864, 76032], y: [8960, 16128], z: [22528, 34048]}
+    weight: 0.189444
+
+  - store: em-drosophila-flyem-malecns-8nm/full
+    name: flyem_malecns_box5
+    label: proofread-cell-v1.0
+    region: {x: [34304, 65536], y: [51968, 62720], z: [67584, 73216]}
+    weight: 0.137297
+
   # ---- ExM (LICONN) ---------------------------------------------------------------------------
   - store: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
     name: liconn_mouse_dg
@@ -314,7 +359,8 @@ rejected:
     why: >
       Held out, not turned down: the test side of the same proposal. Around its two test boxes ExPID82
       also leaves out a gap of 128 voxels and the slivers of the strip x 2333-3869 beside them, which
-      are 128 to 384 voxels wide.
+      are 128 to 384 voxels wide. The boxes of the male CNS in the bucket keep 1,024 voxels or more
+      from the three male-CNS test crops, which are cut from that volume.
   - what: em-drosophila-flyem-hemibrain crop-001 (ellipsoid body), crop-002 (11000^3), crop-005 (noduli)
     why: >
       crop-001 and crop-002 hold the test regions of the three hemibrain ellipsoid-body tasks of

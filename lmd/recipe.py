@@ -90,6 +90,10 @@ COMMON_OPTIONAL = {
     # by the experiment directory it lives in. Lowercase letters, digits and hyphens;
     # underscores are the separator between the parts of a derived name.
     "tag": "",
+    # Which part to draw from: of the census for an unlabeled recipe, of the volumes it lists (or
+    # its label patterns pick) for a labeled one. Absent means all of it, which is what every
+    # recipe meant before this key existed. See `Selection`.
+    "select": None,
     "output_axes": "lcxyz",
     "samples_per_epoch": 1000,
     "notes": "",
@@ -126,9 +130,6 @@ UNLABELED_OPTIONAL: dict = {
     # container holding ~9-13 bits crushes contrast ~100x, and for a uint8 volume using a
     # narrow band of grey levels several-fold, so neither policy is "just use the default".
     "on_missing_window": "refuse",
-    # Which part of the census to draw from. Absent means all of it, which is what every recipe
-    # meant before this key existed. See `Selection`.
-    "select": None,
     # Resolution cap: how far a volume may be UPSAMPLED to reach the finest rung, per axis.
     # A number applies the same cap on x, y and z; a three-list [x, y, z] sets each. None (the
     # default) is no cap, which is what every recipe meant before this key existed. Judged
@@ -151,7 +152,9 @@ SELECT_KEYS = ("modality", "species", "source", "include", "exclude")
 
 LABELED_REQUIRED = ("gates",)
 # A labeled recipe names its volumes under `volumes:`, selects them by label name under `labels:`,
-# or both; see `select_by_labels`. `box` decides what a whole-region volume's bounding box is: the
+# or both; see `select_by_labels`. A `select:` block then keeps the part of them it names, by
+# modality, species, source or name, as it does for an unlabeled recipe; see `Recipe.selected`.
+# `box` decides what a whole-region volume's bounding box is: the
 # label's measured non-zero extent (the default), or the whole label array for labels that
 # annotate all of it, where every zero is annotated background. `size_weighting_exponent` is the
 # unlabeled key, optional here; unset, miao samples every volume equally.
@@ -186,7 +189,7 @@ REJECTION_KEYS = {"what", "why", "specimens"}
 GATE_KEYS = {"min_gt_density", "budget_gvox", "min_distinct_labels", "patch_probes",
              "min_region_gvox", "fit_patch"}
 VOLUME_REQUIRED = ("store", "name", "label")
-VOLUME_OPTIONAL = {"region": "whole", "note": "", "label_fill": None}
+VOLUME_OPTIONAL = {"region": "whole", "note": "", "label_fill": None, "weight": None}
 
 
 class RecipeError(Exception):
@@ -231,6 +234,11 @@ class LabeledVolume:
     window only has to have its centre on the label array, and the part of its label outside the
     array takes this value (one the loss ignores, such as -1). For a label smaller than the patch
     whose image extends past it.
+
+    `weight` is miao's volume option of that name: an entry is drawn with probability proportional
+    to weight x size ** size_weighting_exponent, and the weight is 1 when the key is left out. It
+    is how the boxes of one large volume are made to count as one volume of their total size
+    (`build_unlabeled.box_weights` gives those weights).
     """
 
     store: str
@@ -240,6 +248,7 @@ class LabeledVolume:
     note: str = ""
     pattern: str = ""            # the `labels:` pattern that selected it; "" if listed by hand
     label_fill: int | None = None
+    weight: float | None = None
 
     @property
     def is_subbox(self) -> bool:
@@ -261,7 +270,8 @@ class LabeledVolume:
 
 @dataclass(frozen=True)
 class Selection:
-    """Which part of the census an unlabeled recipe draws from.
+    """Which part a recipe draws from: of the census for an unlabeled recipe, of the volumes it
+    lists and its label patterns pick for a labeled one (`Recipe.selected`).
 
     Absent from a recipe, the selection is the whole census, which is what every recipe meant
     before this existed. Stated, it narrows: every key given must be satisfied, and within a key
@@ -426,8 +436,8 @@ class Recipe:
             unlabeled    [ext_][sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>_swe<exp>
                          _<min1e8|nofloor>_<up8|up4x4x8|upany>[_provisional][_margin<m>]
                          [_win<lo>-<hi>][_noclip]
-            labeled      <ladder>nm_p<patch>[_swe<exp>][_up<cap>][_crop<edge>][_arraybox]
-                         [_win<lo>-<hi>][_noclip]
+            labeled      [sel-<tokens>_][glob-<tag>_]<ladder>nm_p<patch>[_swe<exp>][_up<cap>]
+                         [_crop<edge>][_arraybox][_win<lo>-<hi>][_noclip]
 
         `<ladder>nm` is `8nm` or `8-16-32nm` for a ladder and `4to16nm` for a resolution range.
         `ext` says the recipe also takes the volumes outside data/ (`external: true`).
@@ -491,6 +501,18 @@ class Recipe:
                 f"\n    {want}.yaml\n"
                 "Rename the file (git mv) -- or, if the NAME is what you meant, change the "
                 "settings to match it.")
+
+    def selected(self, volumes) -> tuple[list, list[str]]:
+        """(kept, problems) for a labeled recipe: the entries of `volumes` -- the ones it lists and
+        the ones its label patterns pick -- that `select:` keeps, by the name of their store, and
+        why the selection cannot be satisfied by them, if it cannot (`Selection.check`). Without
+        `select:` every entry is kept. The builder and the label measurement both go through
+        this, so that what is measured is what is built."""
+        volumes = list(volumes)
+        if self.select is None:
+            return volumes, []
+        return ([v for v in volumes if self.select.matches(v.store)],
+                self.select.check(v.store for v in volumes))
 
     @property
     def corpus_tag(self) -> str:
@@ -716,7 +738,8 @@ def _check_gates(path: Path, raw) -> Gates:
 def _check_volumes(path: Path, raw) -> list[LabeledVolume]:
     if not isinstance(raw, list) or not raw:
         _fail(path, "volumes must be a non-empty list of {store, name, label[, region, "
-                    "label_fill, note]} entries. Omit the key to select volumes by `labels:` alone.")
+                    "label_fill, weight, note]} entries. Omit the key to select volumes by "
+                    "`labels:` alone.")
     allowed = set(VOLUME_REQUIRED) | set(VOLUME_OPTIONAL)
     out: list[LabeledVolume] = []
     seen: set[str] = set()
@@ -757,8 +780,14 @@ def _check_volumes(path: Path, raw) -> list[LabeledVolume]:
             if region != "whole":
                 _fail(path, f"{where}: label_fill goes with region: whole. The entry then carries "
                             "no bounding box, and a window is centred anywhere on the label array.")
+        weight = v.get("weight")
+        if weight is not None and (isinstance(weight, bool) or not isinstance(weight, (int, float))
+                                   or not weight > 0):
+            _fail(path, f"{where}.weight must be a positive number, miao's `weight` of the entry "
+                        f"(1 when the key is left out), got {weight!r}")
         out.append(LabeledVolume(store=str(v["store"]), name=name, label=str(v["label"]),
-                              region=region, note=str(v.get("note", "")), label_fill=fill))
+                              region=region, note=str(v.get("note", "")), label_fill=fill,
+                              weight=None if weight is None else float(weight)))
     return out
 
 
@@ -895,11 +924,6 @@ def load(path: Path | str) -> Recipe:
                     "`tensorstore_context` (cache_pool: {total_bytes_limit: <bytes>}) and refuses "
                     "a config that still carries `cache_bytes`. Remove the line; miao's default is "
                     "1 GB per worker.")
-    if kind == "labeled" and "select" in raw:
-        _fail(path, "select is an unlabeled-recipe key. A labeled recipe lists its volumes under "
-                    "`volumes:` or selects them by label name under `labels:`, and leaves out a "
-                    "specimen by naming it in `rejected: specimens:`.")
-
     per_kind_req = UNLABELED_REQUIRED if kind == "unlabeled" else LABELED_REQUIRED
     per_kind_opt = UNLABELED_OPTIONAL if kind == "unlabeled" else LABELED_OPTIONAL
     allowed = (set(COMMON_REQUIRED) | set(RESOLUTION_KEYS) | set(COMMON_OPTIONAL)
@@ -941,10 +965,19 @@ def load(path: Path | str) -> Recipe:
         _fail(path, f"tag must be lowercase letters, digits and hyphens (it becomes the "
                     f"`glob-<tag>` part of the filename; underscores separate the parts), "
                     f"got {tag!r}")
-    if tag and kind == "labeled":
-        _fail(path, "tag is not a labeled-recipe key. A labeled set is identified by the "
-                    "experiment directory it lives in (e.g. recipes/lmd_ssl_v3/labeled/); "
-                    "a different set is a new version, not a differently named file.")
+    # `select:` means the same in both kinds: a part of the census for an unlabeled recipe, a part
+    # of the volumes it lists (or its label patterns pick) for a labeled one.
+    select = _check_select(path, raw["select"]) if "select" in raw else None
+    has_glob = select is not None and bool(select.include or select.exclude)
+    if has_glob and not tag:
+        _fail(path, "a selection by include/exclude globs needs a `tag:` naming what the "
+                    "pattern means (it appears in the filename as glob-<tag>); nothing "
+                    "derivable can say what \"*-liconn-*\" is for")
+    if tag and not has_glob:
+        _fail(path, f"tag {tag!r} is not allowed here: a tag only names a glob selection. "
+                    "A selection by modality/species/source is named sel-<tokens> from the "
+                    "tokens themselves, and a recipe without select: has no free-text name "
+                    "part -- the experiment directory is where a human names things.")
 
     clip = raw.get("normalize_clip", COMMON_OPTIONAL["normalize_clip"])
     if not isinstance(clip, bool):
@@ -970,17 +1003,6 @@ def load(path: Path | str) -> Recipe:
         if mv < 0:
             _fail(path, f"min_voxels must be >= 0, got {mv!r}. Omit it, or set 0, for no "
                         "size constraint at all.")
-        select = _check_select(path, raw["select"]) if "select" in raw else None
-        has_glob = select is not None and bool(select.include or select.exclude)
-        if has_glob and not tag:
-            _fail(path, "a selection by include/exclude globs needs a `tag:` naming what the "
-                        "pattern means (it appears in the filename as glob-<tag>); nothing "
-                        "derivable can say what \"*-liconn-*\" is for")
-        if tag and not has_glob:
-            _fail(path, f"tag {tag!r} is not allowed here: a tag only names a glob selection. "
-                        "A selection by modality/species/source is named sel-<tokens> from the "
-                        "tokens themselves, and a recipe without select: has no free-text name "
-                        "part -- the experiment directory is where a human names things.")
         external = raw.get("external", UNLABELED_OPTIONAL["external"])
         if not isinstance(external, bool):
             _fail(path, f"external must be true or false, got {external!r}. true also takes the "
@@ -1020,7 +1042,7 @@ def load(path: Path | str) -> Recipe:
         if res_range is not None and crop is not None:
             _fail(path, "crop_regions_to is not implemented for resolution_range_nm: its crop "
                         "floor is sized from a fixed coarsest rung")
-        kw.update(gates=gates, volumes=volumes, labels=labels, box=box,
+        kw.update(gates=gates, volumes=volumes, labels=labels, box=box, select=select,
                   rejected=_check_rejected(path, raw.get("rejected", [])),
                   crop_regions_to=crop, max_upsample=cap,
                   size_weighting_exponent=None if swe is None else _check_swe(path, swe))

@@ -51,6 +51,7 @@ import numpy as np
 import yaml
 
 from .ome import OmeError, read_store
+from .probe import is_url
 
 REPO = Path(__file__).resolve().parents[1]
 GT_REGIONS = REPO / "corpus" / "gt_regions.json"
@@ -160,6 +161,14 @@ def store_key(vol_path: str) -> tuple[str, str]:
 _REGISTRY: dict | None = None
 
 
+def _joined(path, key: str = "") -> str:
+    """`path` / `key` as one string, the same for every spelling of a location: a local path
+    through os.path, a bucket address as it is written (os.path would make gs:/bucket of it)."""
+    if is_url(path):
+        return "/".join(p for p in (path.rstrip("/"), key.strip("/")) if p)
+    return os.path.normpath(os.path.join(str(path), key))
+
+
 def _registry() -> dict:
     """corpus/external.yaml as {image path: entry}, read once; empty when it cannot be read."""
     global _REGISTRY
@@ -167,7 +176,7 @@ def _registry() -> dict:
         try:
             from .corpus import load_external
 
-            _REGISTRY = {os.path.normpath(str(e.path)): e for e in load_external().values()}
+            _REGISTRY = {_joined(e.path): e for e in load_external().values()}
         except (SystemExit, OSError, yaml.YAMLError):
             _REGISTRY = {}
     return _REGISTRY
@@ -175,7 +184,7 @@ def _registry() -> dict:
 
 def image_path(vc: dict) -> str:
     """Where a config volume's image pyramid is: its `path` and `image_key`, joined."""
-    return os.path.normpath(os.path.join(vc["path"], vc.get("image_key") or ""))
+    return _joined(vc["path"], vc.get("image_key") or "")
 
 
 def registered(vc: dict):
@@ -220,9 +229,9 @@ def label_name(vc: dict) -> str:
         return ""
     entry = registered(vc)
     if entry is not None:
-        where = os.path.normpath(os.path.join(vc["path"], key))
+        where = _joined(vc["path"], key)
         for name, p in entry.labels:
-            if os.path.normpath(str(p)) == where:
+            if _joined(p) == where:
                 return name
     return key.split("/")[-1]
 
@@ -576,7 +585,8 @@ def build(cfg: dict, check_paths: bool) -> list[Vol]:
             label_fill=vc.get("label_fill"),
             fill_centres_xyz=label_centres_xyz(vc) if vc.get("label_fill") is not None else None,
             bbox_xyz=[list(b) for b in to_xyz(vc["bounding_box"], out_sp)] if "bounding_box" in vc else None,
-            exists=Path(vc["path"]).exists() if check_paths else True,
+            # A volume in a bucket is not looked for here: the probe below reads it or fails.
+            exists=Path(vc["path"]).exists() if check_paths and not is_url(vc["path"]) else True,
         )
         info = probe_external(vc) if is_external(vc) else probe_store(vc["path"])
         if info:
@@ -619,7 +629,7 @@ def build_from_census(name: str, check_paths: bool) -> list[Vol]:
                 modality=mod, species=sp, source=src,
                 ladder=[], ladder_overridden=False, patch_xyz=[], window=None,
                 label_key=None, bbox_xyz=None,
-                exists=st.path.exists() if check_paths else True)
+                exists=st.path.exists() if check_paths and not is_url(st.path) else True)
         if st.readable and st.shape and st.spatial_axes:
             try:
                 v.shape_xyz = [int(x) for x in to_xyz(list(st.shape), st.spatial_axes)]
