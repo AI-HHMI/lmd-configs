@@ -1,0 +1,149 @@
+kind: labeled
+title: lmd-v0.0.1 lmd_ssl_v3 test set (cells / neurons), ExM only — single scale (8 nm) — p0.1-99.9 windows, clipped
+corpus: census-20261216
+
+ladder_nm: [8]
+patch: 256
+
+# The ExM volumes of the list below, which is the list of 8nm_p256.yaml.
+select:
+  modality: [exm]
+
+gates:
+  # A test volume is scored voxel by voxel, so a mostly unannotated box cannot be one.
+  min_gt_density: 0.30
+  # Every volume is predicted whole. The list holds 27.2 G level-0 voxels.
+  budget_gvox: 30
+  # Distinct labels miao must actually DELIVER per patch.
+  min_distinct_labels: 5
+
+notes: >
+  The ExM volumes of the test set of lmd_ssl_v3: 8nm_p256.yaml (same list, labels, boxes and gates) with
+  a selection by modality. They are the test volumes of mia-evals' exm_neuron_instance_v1. The list is kept whole, so
+  that the two recipes differ in their selection only.
+
+volumes:
+  # ---- EM -------------------------------------------------------------------------------------
+  - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices
+    name: kasthuri15_ac4
+    label: public_gt-cell-kasthuri15
+    note: mouse cortex, ATUM-SEM 6 x 6 x 29 nm. Fine-tuning partner AC3.
+
+  - store: em-drosophila-cremi/crop-003_sampleC_train_padded
+    name: cremi_sample_c
+    label: proofread-cell-neuron_ids
+    note: CREMI sample C, ssTEM 4 x 4 x 40 nm. Fine-tuning partners samples A and B.
+
+  - store: em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0
+    name: fish2_doublecube1
+    label: proofread-cell-seg230927
+    note: zebrafish brain, 8 x 8 x 7.5 nm. Fine-tuning partner doublecube2.
+
+  - store: em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0
+    name: fish2_quadcube4
+    label: proofread-cell-seg230927
+    note: zebrafish brain, a second test cube, away from the fine-tuning cubes quadcube1 to 3.
+
+  - store: em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000
+    name: hemibrain_al
+    label: proofread-cell-hemibrain-v1.2
+    note: >
+      hemibrain v1.2, a 1000^3 cube in the alpha lobe (also the cube of the alpha-lobe tracing task).
+      The four hemibrain cubes share no voxel with the 10,000^3 fine-tuning crop.
+
+  - store: em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000
+    name: hemibrain_ca
+    label: proofread-cell-hemibrain-v1.2
+    note: hemibrain v1.2, a 1000^3 cube in the calyx.
+
+  - store: em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000
+    name: hemibrain_pb
+    label: proofread-cell-hemibrain-v1.2
+    note: hemibrain v1.2, a 1000^3 cube in the protocerebral bridge.
+
+  - store: em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000
+    name: hemibrain_gl
+    label: proofread-cell-hemibrain-v1.2
+    note: hemibrain v1.2, a 1000^3 cube in the gamma lobe.
+
+  - store: em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163
+    name: cns_mito_crop164
+    label: proofread-cell-v1.0
+    note: >
+      male CNS, 8 nm, neuron segmentation v1.0: 96% neuropil. The fine-tuning recipes hold 40 other
+      crops of this volume, and its boxes read from the bucket keep 1,024 voxels or more from the
+      three test crops.
+
+  - store: em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043
+    name: cns_mito_crop044
+    label: proofread-cell-v1.0
+    note: male CNS, neuropil and a fibre bundle.
+
+  - store: em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193
+    name: cns_mito_crop194
+    label: proofread-cell-v1.0
+    note: male CNS, 98% neuropil.
+
+  - store: em-drosophila-flyem-manc/crop-002
+    name: manc_crop002_box1
+    label: proofread-cell-manc-v1.2-crop002
+    region: {x: [4000, 5000], y: [13000, 14000], z: [0, 1000]}
+    note: >
+      MANC v1.2 (male nerve cord, 8 nm), a 1000^3 box of the second slab. The first slab, crop-001, is
+      the fine-tuning volume.
+
+  - store: em-drosophila-flyem-manc/crop-002
+    name: manc_crop002_box2
+    label: proofread-cell-manc-v1.2-crop002
+    region: {x: [15000, 16000], y: [11000, 12000], z: [0, 1000]}
+    note: MANC v1.2, a second 1000^3 box of the second slab.
+
+  # ---- ExM (LICONN) ---------------------------------------------------------------------------
+  - store: exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001
+    name: liconn_mouse_hippocampus
+    label: manual_gt-cell-final
+    note: >
+      mouse hippocampus CA1, LICONN. Its specimen has no fine-tuning volume; the similar ones are the
+      dentate gyrus and cortex boxes.
+
+  - store: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+    name: liconn_mouse_dg_box2
+    label: manual_gt-cell-final_lsd_proofread
+    note: >
+      mouse dentate gyrus, LICONN: the store's second box, a proofread segmentation, expert reviewed
+      (exported 2026-12-09). The hand-painted box of this store is the fine-tuning volume.
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_box1
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [2461, 3485], y: [2938, 3962], z: [158, 1209]}
+    note: >
+      mouse hippocampus CA1, LICONN at connectomic scale, dense agglomerated labels: a 1024 x 1024
+      box, 1,051 planes deep. The fine-tuning parts of this store keep 128 voxels from the two test
+      boxes. Read from crop-001_fullvol: crop-002_sub holds the same voxels with the label one image
+      voxel off along z and x (measured 2026-12-15).
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_box2
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [2717, 3741], y: [6394, 7418], z: [158, 1209]}
+    note: ExPID82, a second 1024 x 1024 box, 1,051 planes deep, 24 um from the first.
+
+  - store: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001
+    name: flyid49_40xw006
+    label: manual_gt-cell-final
+    note: Drosophila LICONN, FlyID49 field 40XW006. Fine-tuning partner field 40XW005.
+
+  - store: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001
+    name: flyid49_40xw005_box2
+    label: manual_gt-neuron-final
+    note: >
+      FlyID49 field 40XW005, its second box (a proofread segmentation, expert reviewed). The first box
+      of this store (manual_gt-cell-final) is the fine-tuning volume.
+
+  - store: exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol
+    name: phdye19_opticlobes
+    label: manual_gt-cell-final
+    note: >
+      Drosophila optic lobe, FlyLICONN 60x, the annotator's final export. Its specimen has no
+      fine-tuning volume; the similar one is the PPS optic-lobe box.

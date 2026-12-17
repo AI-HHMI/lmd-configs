@@ -534,5 +534,237 @@
    134576
   ],
   "located_by": "given"
+ },
+ "em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000::proofread-cell-hemibrain-v1.2::x4500-5500,y4500-5500,z4500-5500": {
+  "label": "proofread-cell-hemibrain-v1.2",
+  "bbox_xyz": [
+   [
+    4500,
+    5500
+   ],
+   [
+    4500,
+    5500
+   ],
+   [
+    4500,
+    5500
+   ]
+  ],
+  "fg": 0.967158093,
+  "gvox": 1.0,
+  "instances": 9285,
+  "level": 0,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   10000,
+   10000,
+   10000
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-manc/crop-001::proofread-cell-manc-v1.2-crop001::x10000-11000,y14000-15000,z0-1000": {
+  "label": "proofread-cell-manc-v1.2-crop001",
+  "bbox_xyz": [
+   [
+    10000,
+    11000
+   ],
+   [
+    14000,
+    15000
+   ],
+   [
+    0,
+    1000
+   ]
+  ],
+  "fg": 0.998716385,
+  "gvox": 1.0,
+  "instances": 8229,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1000,
+   16000,
+   16000
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-manc/crop-002::proofread-cell-manc-v1.2-crop002::x15000-16000,y11000-12000,z0-1000": {
+  "label": "proofread-cell-manc-v1.2-crop002",
+  "bbox_xyz": [
+   [
+    15000,
+    16000
+   ],
+   [
+    11000,
+    12000
+   ],
+   [
+    0,
+    1000
+   ]
+  ],
+  "fg": 0.999658507,
+  "gvox": 1.0,
+  "instances": 8569,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1000,
+   16000,
+   16000
+  ],
+  "located_by": "given"
+ },
+ "em-drosophila-flyem-manc/crop-002::proofread-cell-manc-v1.2-crop002::x4000-5000,y13000-14000,z0-1000": {
+  "label": "proofread-cell-manc-v1.2-crop002",
+  "bbox_xyz": [
+   [
+    4000,
+    5000
+   ],
+   [
+    13000,
+    14000
+   ],
+   [
+    0,
+    1000
+   ]
+  ],
+  "fg": 0.999960311,
+  "gvox": 1.0,
+  "instances": 8570,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1000,
+   16000,
+   16000
+  ],
+  "located_by": "given"
+ },
+ "em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0::proofread-cell-seg230927::x488-1512,y488-1512,z170-1194": {
+  "label": "proofread-cell-seg230927",
+  "bbox_xyz": [
+   [
+    488,
+    1512
+   ],
+   [
+    488,
+    1512
+   ],
+   [
+    170,
+    1194
+   ]
+  ],
+  "fg": 0.6557149924192911,
+  "gvox": 1.073741824,
+  "instances": 1395,
+  "level": 0,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2000,
+   2000,
+   1364
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x2461-3485,y2938-3962,z158-1209": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    2461,
+    3485
+   ],
+   [
+    2938,
+    3962
+   ],
+   [
+    158,
+    1209
+   ]
+  ],
+  "fg": 0.5980018783839748,
+  "gvox": 1.102053376,
+  "instances": 1672,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x2717-3741,y6394-7418,z158-1209": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    2717,
+    3741
+   ],
+   [
+    6394,
+    7418
+   ],
+   [
+    158,
+    1209
+   ]
+  ],
+  "fg": 0.6017584726182932,
+  "gvox": 1.102053376,
+  "instances": 1631,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
+ },
+ "exm-mouse-liconn-ExPID82-1/crop-001_fullvol::proofread-cell-agglom-dense-v20240123::x413-1437,y5754-6778,z158-1209": {
+  "label": "proofread-cell-agglom-dense-v20240123",
+  "bbox_xyz": [
+   [
+    413,
+    1437
+   ],
+   [
+    5754,
+    6778
+   ],
+   [
+    158,
+    1209
+   ]
+  ],
+  "fg": 0.5959910871291293,
+  "gvox": 1.102053376,
+  "instances": 1815,
+  "level": 0,
+  "label_axes": "zyx",
+  "image_axes": "zyx",
+  "image_shape": [
+   1590,
+   9740,
+   7650
+  ],
+  "located_by": "given"
  }
 }

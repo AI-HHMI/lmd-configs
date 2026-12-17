@@ -17033,5 +17033,35 @@
    2070
   ],
   "located_by": "shape-ratio"
+ },
+ "exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001::manual_gt-cell-final_lsd_proofread": {
+  "label": "manual_gt-cell-final_lsd_proofread",
+  "bbox_xyz": [
+   [
+    751,
+    1382
+   ],
+   [
+    1282,
+    1913
+   ],
+   [
+    155,
+    381
+   ]
+  ],
+  "fg": 0.5853922946101517,
+  "gvox": 0.089984386,
+  "instances": 616,
+  "level": 0,
+  "located_level": 1,
+  "label_axes": "xyz",
+  "image_axes": "xyz",
+  "image_shape": [
+   2304,
+   2304,
+   393
+  ],
+  "located_by": "translation"
  }
 }

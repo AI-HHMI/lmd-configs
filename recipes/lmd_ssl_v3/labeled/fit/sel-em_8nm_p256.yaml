@@ -1,0 +1,87 @@
+kind: labeled
+title: lmd-v0.0.1 lmd_ssl_v3 fit set (cells / neurons), EM only — single scale (8 nm) — p0.1-99.9 windows, clipped
+corpus: census-20261216
+
+ladder_nm: [8]
+patch: 256
+
+# The EM volumes of the list below, which is the list of 8nm_p256.yaml.
+select:
+  modality: [em]
+
+gates:
+  # A fit volume is scored voxel by voxel, so a mostly unannotated box cannot be one.
+  min_gt_density: 0.30
+  # Every volume is predicted whole. The list holds 5.9 G level-0 voxels.
+  budget_gvox: 10
+  # Distinct labels miao must actually DELIVER per patch.
+  min_distinct_labels: 5
+
+notes: >
+  The EM volumes of the fit set of lmd_ssl_v3: 8nm_p256.yaml (same list, labels, boxes and gates) with
+  a selection by modality. They are the fit volumes of mia-evals' em_neuron_instance_v1. The list is kept whole, so
+  that the two recipes differ in their selection only.
+
+volumes:
+  # ---- EM -------------------------------------------------------------------------------------
+  - store: em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices
+    name: kasthuri15_ac3
+    label: public_gt-cell-kasthuri15
+    note: mouse cortex, ATUM-SEM 6 x 6 x 29 nm. The whole fine-tuning volume.
+
+  - store: em-drosophila-cremi/crop-001_sampleA_train_padded
+    name: cremi_sample_a
+    label: proofread-cell-neuron_ids
+    note: CREMI sample A, ssTEM 4 x 4 x 40 nm. The whole fine-tuning volume.
+
+  - store: em-drosophila-cremi/crop-002_sampleB_train_padded
+    name: cremi_sample_b
+    label: proofread-cell-neuron_ids
+    note: CREMI sample B. The whole fine-tuning volume.
+
+  - store: em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0
+    name: fish2_quadcube1_fit
+    label: proofread-cell-seg230927
+    region: {x: [488, 1512], y: [488, 1512], z: [170, 1194]}
+    note: zebrafish brain, 8 x 8 x 7.5 nm. The central 1024^3 of the fine-tuning cube quadcube1.
+
+  - store: em-drosophila-flyem-hemibrain/crop-003_10k_x8000_y17000_z11000
+    name: hemibrain_crop003_fit
+    label: proofread-cell-hemibrain-v1.2
+    region: {x: [4500, 5500], y: [4500, 5500], z: [4500, 5500]}
+    note: hemibrain v1.2. The central 1000^3 of the 10,000^3 fine-tuning crop.
+
+  - store: em-drosophila-flyem-cns-mito-gt-v6/crop-141_box140
+    name: cns_mito_crop141
+    label: proofread-cell-v1.0
+    note: male CNS, 8 nm, neuron segmentation v1.0. The whole fine-tuning crop.
+
+  - store: em-drosophila-flyem-manc/crop-001
+    name: manc_crop001_fit
+    label: proofread-cell-manc-v1.2-crop001
+    region: {x: [10000, 11000], y: [14000, 15000], z: [0, 1000]}
+    note: MANC v1.2 (male nerve cord, 8 nm). A 1000^3 box of the first slab, the fine-tuning volume.
+
+  # ---- ExM (LICONN) ---------------------------------------------------------------------------
+  - store: exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001
+    name: liconn_mouse_dg
+    label: manual_gt-cell-final
+    note: mouse dentate gyrus, LICONN. The hand-painted box, the whole fine-tuning volume.
+
+  - store: exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001
+    name: liconn_mouse_cortex
+    label: manual_gt-cell-final_halfB
+    note: mouse cortex, LICONN. Half B of the field, the whole fine-tuning volume.
+
+  - store: exm-mouse-liconn-ExPID82-1/crop-001_fullvol
+    name: liconn_expid82_fit
+    label: proofread-cell-agglom-dense-v20240123
+    region: {x: [413, 1437], y: [5754, 6778], z: [158, 1209]}
+    note: >
+      mouse hippocampus CA1, LICONN at connectomic scale. A 1024 x 1024 box, 1,051 planes deep, inside
+      the fine-tuning part liconn_expid82_a.
+
+  - store: exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001
+    name: flyid49_40xw005
+    label: manual_gt-cell-final
+    note: Drosophila LICONN, FlyID49 field 40XW005, its first box. The whole fine-tuning volume.
